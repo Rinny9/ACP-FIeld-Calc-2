@@ -66,6 +66,10 @@
       else if(button.dataset.homeGroup)openCriticalCare(button.dataset.homeGroup);
       else if(button.hasAttribute('data-home-all'))showAllCalculations();
       else if(button.hasAttribute('data-home-edit'))editPatient();
+      else if(button.hasAttribute('data-home-reference')){
+        const reference=detail.querySelector('#homeReferenceTitle');
+        reference.focus({preventScroll:true});reference.scrollIntoView({block:'start'});
+      }
     });
   }
   function directoryEntries(items,group=''){
@@ -137,13 +141,13 @@
     const p=S.pt,hasPatient=!!p&&(p.ageYears!=null||p.weightKg!=null),valid=hasPatient&&!S.validation.length;
     const data=valid?calculationsFor(d,p):{rows:[],electrical:[]};
     const pediatricChart=d.id==='tachy'&&p?.ageYears!=null&&p.ageYears<18;
-    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${hasPatient?'':'<button type="button" class="home-action" data-home-edit>Enter patient</button>'}</div>`;
+    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${hasPatient?'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>':'<button type="button" class="home-action" data-home-edit>Enter patient</button>'}</div><p class="care-indication">${esc(d.ind)}</p>`;
     if(!hasPatient)html+='<div class="warnbanner"><b>Enter the patient to see applicable calculations.</b> The complete directive reference remains available below; selecting a directive does not establish treatment eligibility.</div>';
     else html+=patientNotices(p,d.id);
     if(d.patch)html+=`<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}</div>`;
     if(REFERENCE_REVIEW[d.id])html+=`<div class="warnbanner red">${referenceHTML(REFERENCE_REVIEW[d.id])}</div>`;
     if(data.rows.length){
-      html+=`<section class="home-calculations" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Apply the full directive conditions, contraindications and patch requirements. Calculated values do not establish eligibility.'}</p><div class="home-dose-list">${data.rows.map(row=>calculatorRowHTML({...row,directive:d.n})).join('')}</div></section>`;
+      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(data.rows,d.n)}</div></section>`;
     }else{
       html+=`<section class="home-calculations home-reference-only"><h2 id="homeCalculationTitle">${hasPatient?'No patient-specific treatment calculation available':'Directive reference'}</h2><p>${hasPatient?'No calculated treatment card is returned for this directive and the entered patient. Confirm patient data and directive eligibility; do not infer a dose from another pathway.':'Enter age and weight to populate supported calculations. This reference can still be read without a patient.'}</p><button type="button" class="home-action" data-home-all>Open all calculations</button></section>`;
     }
@@ -151,14 +155,14 @@
     // The separate References tab contains its own copy of this card. Keep
     // accordion target IDs unique while preserving the original renderer.
     const reference=document.createElement('template');
-    reference.innerHTML=dirCardHTML(d,true).replaceAll(`"directive-${d.id}"`,`"home-reference-directive-${d.id}"`);
+    reference.innerHTML=dirCardHTML(d,true,false).replaceAll(`"directive-${d.id}"`,`"home-reference-directive-${d.id}"`);
     const referenceButton=reference.content.querySelector('button.dhead');
     if(referenceButton){
       const heading=document.createElement('div');heading.className=referenceButton.className;
       heading.append(...referenceButton.childNodes);heading.querySelector('.dchevron')?.remove();
       referenceButton.replaceWith(heading);
     }
-    html+=`<section class="home-reference" aria-labelledby="homeReferenceTitle"><h2 id="homeReferenceTitle">Full directive reference</h2>${reference.innerHTML}</section>`;
+    html+=`<section class="home-reference" aria-labelledby="homeReferenceTitle"><h2 id="homeReferenceTitle" tabindex="-1">Full directive reference</h2>${reference.innerHTML}</section>`;
     detail.innerHTML=html;
   }
   function renderHome(){
@@ -186,7 +190,10 @@
     switchPane('calc');renderResults();
     requestAnimationFrame(()=>{
       if(state.mode!=='detail'||state.selectedId!==id)return;
-      window.scrollTo(0,state.detailScroll[id]||0);
+      if(state.detailScroll[id]!=null)window.scrollTo(0,state.detailScroll[id]);
+      else if(S.pt&&(S.pt.ageYears!=null||S.pt.weightKg!=null)&&!S.validation.length){
+        detail.querySelector('.home-heading')?.scrollIntoView({block:'start'});
+      }else window.scrollTo(0,0);
       if(!document.activeElement?.closest('#fieldPatientControls'))document.getElementById('homeDetailTitle')?.focus({preventScroll:true});
     });
     return true;

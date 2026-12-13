@@ -54,6 +54,139 @@
     $('ptcard').classList.toggle('field-estimated',!!p?.weightKg&&p.weightSrc!=='entered');
   };
   const baseCriticalPatient=critPatientCard;critPatientCard=function(p){const template=document.createElement('template');template.innerHTML=baseCriticalPatient(p);template.content.querySelector('.cpw')?.insertAdjacentHTML('afterbegin','<small class="field-summary-label">Weight used</small>');return template.innerHTML;};
+  // The calculator already supplies route groups. Never deduplicate on a
+  // rounded number: sequences, different drugs and titrations can look alike.
+  const careSymbols={
+    rcond:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    rcontra:'<circle cx="12" cy="12" r="9"/><path d="m6 6 12 12"/>',
+    rsub:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+    'care-pearls':'<path d="M12 3 3 9l9 12 9-12-9-6ZM3 9h18M12 3 8 9l4 12 4-12-4-6Z"/>'
+  };
+  function scheduleLayout(row,r){
+    const repeat=row.querySelector('.rrep');
+    if(!repeat)return;
+    const parts=repeat.textContent.split(' · ');
+    const lines=[...row.querySelectorAll('.rline')];
+    const seizure=r.name==='Midazolam — active seizure';
+    // Only split limits when both named route groups and their order agree.
+    const caps=lines.length===2&&(
+      seizure&&r.lines[0].l.startsWith('IV/IO (')&&r.lines[1].l.startsWith('IM/IN/buccal (')
+        ?parts[0].match(/^max ([\d.]+ mg) IV \/ ([\d.]+ mg) IM-IN$/)
+        :/^Ketamine /.test(r.name)&&r.lines[0].l.startsWith('IV (')&&r.lines[1].l.startsWith('IN (')
+          ?parts[0].match(/^max ([\d.]+ mg) IV \/ ([\d.]+ mg) IN$/):null);
+    if(caps){
+      parts.shift();
+      lines.forEach((line,i)=>{
+        const label=line.querySelector('.rlL');
+        label.setAttribute('role','heading');label.setAttribute('aria-level','4');
+        label.insertAdjacentHTML('beforeend',`<span class="care-cap">Single max ${doseTextHTML(caps[i+1])}</span>`);
+      });
+    }
+    // Leave complex or conditional instructions verbatim, including patch points.
+    const stats=[],other=[];
+    for(const part of parts){
+      let m;
+      if((m=part.match(/^q(\d+(?:[–-]\d+)?) min( PRN)?$/))){
+        const label=r.name==='EPINEPHrine IM — anaphylaxis'?'Minimum interval':'Repeat interval';
+        stats.push([label,m[1]+' min'+(m[2]||'')]);
+      }
+      else if((m=part.match(/^max (\d+)(?: doses)?$/))&&(+m[1]<=6)&&!/^DOPamine/.test(r.name))stats.push(['Max doses',m[1]]);
+      else if(part==='×1')stats.push(['Max doses','1']);
+      else if((m=part.match(/^max (?:single )?(\d+(?:\.\d+)? (?:mg|mcg|g)(?: \([\d,.]+ mL\))?)$/)))stats.push(['Single max',m[1]]);
+      else if((m=part.match(/^(?:max (?:total|cumulative)|cum) ([\d,.]+ (?:mg|mcg|g))$/)))stats.push(['Cumulative max',m[1]]);
+      else other.push(part);
+    }
+    if(stats.length){
+      repeat.insertAdjacentHTML('beforebegin',`<dl class="care-stats">${stats.map(([label,value])=>`<div><dt>${label}</dt><dd>${doseTextHTML(value)}</dd></div>`).join('')}</dl>`);
+    }
+    if(other.length)repeat.textContent=other.join(' · ');else repeat.remove();
+  }
+  function careLayout(row,r){
+    row.classList.add('care-row');
+    scheduleLayout(row,r);
+    // Longer ranges, formulations and precision warnings get full-width lines.
+    const compact=(dose,draw)=>/^\d{1,3}(?:\.\d{1,2})? (?:g|mcg|mg)(?: IV| IM| PO)?$/.test(dose)&&/^\d{1,3}(?:\.\d{1,2})? mL$/.test(draw);
+    const main=row.querySelector('.rmain');
+    // Multi-route amounts that arrive in one dose string are already one
+    // regimen. Move the complete route suffix intact into a static heading.
+    const grouped=main&&String(r.dose).match(/^(.*\b(?:mg|mcg|units?)) ((?:IV|IO|IM|IN|PO|SC|SL|BUC|CVAD)(?:\/(?:IV|IO|IM|IN|PO|SC|SL|BUC|CVAD))+)$/);
+    if(grouped){
+      main.insertAdjacentHTML('beforebegin',`<div class="care-route" role="heading" aria-level="4">${esc(grouped[2])}</div>`);
+      main.querySelector('.rdose').innerHTML=doseTextHTML(grouped[1]);
+    }
+    if(compact(grouped?grouped[1]:r.dose,r.ml))main?.classList.add('care-pair');
+    for(const [i,line] of row.querySelectorAll('.rline').entries()){
+      const v=r.lines[i];
+      if(compact(v.d,v.m))line.classList.add('care-pair');
+    }
+    const dose=document.createElement('div'),guide=document.createElement('div');
+    dose.className='care-dose';guide.className='care-guide';
+    const header=document.createElement('div');header.className='care-drug';
+    const name=row.querySelector('.rname'),stock=row.querySelector('.field-stock');
+    if(r.name.includes(' — ')&&name.firstChild?.nodeType===Node.TEXT_NODE){
+      const cut=r.name.indexOf(' — ');
+      const title=document.createElement('span');
+      title.append(r.name.slice(0,cut));
+      const context=document.createElement('span');context.className='care-purpose';
+      context.textContent=r.name.slice(cut);title.append(context);
+      name.firstChild.replaceWith(title);
+    }
+    header.append(name);
+    if(stock){
+      const detail=stock.textContent.replace(/^Concentration used · /,'');
+      const match=detail.match(/^[^:·]+: ([\d.]+ (?:mg|mcg|units|mEq|mmol)\/mL)$/);
+      if(match&&r.name!=='Lidocaine (if not amiodarone)'){
+        stock.title=detail;stock.textContent=match[1];
+      }else stock.textContent=detail;
+      header.append(stock);
+    }
+    dose.append(header);
+    for(const child of [...row.children]){
+      if(child.matches('.rcond,.rcontra,.rsub'))guide.append(child);
+      else if(!child.matches('.card-details'))dose.append(child);
+    }
+    const details=row.querySelector('.card-details');
+    if(r.administration&&r.lines){
+      const notes=guide.querySelector('.rsub');
+      if(notes&&r.sub==='IN split between nares'){
+        notes.innerHTML='<b>Administration</b>'+r.administration.split(' · ').map(text=>`<div>${esc(text)}</div>`).join('');
+      }else if(notes)notes.insertAdjacentHTML('beforeend',`<div>${esc(r.administration)}</div>`);
+    }
+    if(r.pearls)guide.insertAdjacentHTML('beforeend',r.pearls);
+    for(const entry of guide.children){
+      const key=Object.keys(careSymbols).find(k=>entry.classList.contains(k));
+      if(!key)continue;
+      const heading=entry.querySelector('b');
+      heading.insertAdjacentHTML('afterbegin',svg(careSymbols[key]));
+      if(key==='rsub'&&!entry.classList.contains('field-ett-route'))entry.querySelector('br')?.remove();
+    }
+    if(details){
+      // Show the actual rule and stock used, never recompute from a rounded display value.
+      const rules=(r.lines||[]).filter(line=>/mg\/kg\)$/.test(line.l)&&drawLabel(line.m));
+      if(rules.length&&stock&&S.pt?.weightKg!=null){
+        details.querySelector('summary').textContent='View calculation & references';
+        const breakdown=rules.map(line=>`<div class="care-rule"><strong>${esc(line.l)}</strong>${doseTextHTML(line.d)} · ${drawHTML(line.m)}</div>`).join('');
+        details.querySelector('summary').insertAdjacentHTML('afterend',`<div class="care-formula">Weight used · ${esc(fmt(S.pt.weightKg))} kg<br>Dose by weight, limited to the single maximum. Draw volume uses the unrounded dose divided by the concentration.${breakdown}</div>`);
+      }
+      if(guide.childElementCount&&r.src){
+        const link=details.querySelector('.rsrc');
+        if(link)guide.append(link);
+      }
+      if(!details.querySelector('.rsrc')){
+        const hint=details.querySelector('.source-hint');
+        if(hint)guide.append(hint);
+      }
+      if(details.children.length>1){
+        if(!details.querySelector('.rsrc')){
+          const summary=details.querySelector('summary');
+          summary.textContent=rules.length?'View calculation':'Concentration & reference details';
+        }
+        dose.append(details);
+      }else details.remove();
+    }
+    row.replaceChildren(dose);
+    if(guide.childElementCount)row.append(guide);
+  }
   const baseRow=rowHTML;
   rowHTML=function(r){
     const lidocaineAlternative=r.name==='Lidocaine (if not amiodarone)';
@@ -80,6 +213,7 @@
         const rate=String(r.lines?.[index]?.l||'').match(/^(5|10|15|20) mcg\/kg\/min$/);if(rate){line.classList.add('field-infusion-step');line.dataset.infusionRate=rate[1];}
       }
     }
+    if(r.treatment)careLayout(template.content.querySelector('.row'),displayRow);
     return template.innerHTML;
   };
   const basePeds=renderPeds;

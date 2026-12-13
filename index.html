@@ -485,7 +485,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.11.17.1">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.13.1">
 </head>
 <body>
 
@@ -493,7 +493,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.11.17.1</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.13.1</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -577,7 +577,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.11.17.1</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.13.1</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -593,7 +593,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Offline scope:</b> once the offline pack is ready, calculations and in-app summaries work offline. Linked source PDFs require an internet connection or separately downloaded copies.</p>
       <p class="p"><b>Draw-volume display:</b> calculated medication draws use the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Adult defibrillation energies are deliberately shown as “per RBHP / manufacturer” — the PCS joule table is intentionally blank (p.107). Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.11.17.1 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.13.1 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -1695,6 +1695,30 @@ function calculatorDrawText(name,value){
 function calculatorRowHTML(r){
   return rowHTML({...r,concentrationDetails:concentrationDetails(r),ml:calculatorDrawText(r.name,r.ml),ml2:calculatorDrawText(r.name,r.ml2)});
 }
+// Show a directive's shared guidance once. A filtered result is not proof
+// that more general advice belongs to that particular drug or patient.
+function treatmentRowsHTML(rows,directive,critical=false){
+  const d=DIR.find(item=>item.n===directive);
+  const adultOnly=['brady','cshock','tachy','ischemia'].includes(d?.id);
+  const inline=rows.length===1&&d?.tx.length===1;
+  const canShare=d?.cc&&!REFERENCE_REVIEW[d.id]&&d.id!=='nausea'
+    &&(!adultOnly||S.pt?.ageYears>=18)&&!rows.some(r=>/^PDC/.test(r.src||''))
+    &&(inline||((critical||!S.query.trim())&&rows.length>1&&S.pt?.ageYears!=null));
+  let notes=canShare?d.cc:'',administration='';
+  if(inline&&d.id==='seizure'&&rows[0].name==='Midazolam — active seizure'&&rows[0].lines&&rows[0].sub==='IN split between nares'){
+    // Move existing route-specific instructions beside the safety checks.
+    const split=notes.indexOf(' (CD p.62). ');
+    if(split>0){
+      administration=notes.slice(0,split);
+      notes=notes.slice(split+' (CD p.62). '.length);
+    }
+  }
+  const pearls=notes?`<div class="care-pearls"><b>Clinical pearls${inline?'':' · '+esc(d.n)}</b><p>${referenceHTML(notes)}</p></div>`:'';
+  return rows.map(r=>{
+    const card={...r,treatment:true,pearls:inline?pearls:'',administration};
+    return critical?rowHTML(card):calculatorRowHTML({...card,directive});
+  }).join('')+(inline?'':pearls);
+}
 function kvHTML(k,v,s,cls){
   return `<div class="kv"><span class="k">${k}</span><span class="v num ${cls||''}">${v}${s?`<span class="s">${referenceHTML(s)}</span>`:''}</span></div>`;
 }
@@ -2011,7 +2035,7 @@ function renderResults(){
   const groupMeta=new Map(DIR_GROUPS.map(g=>[g.t,g]));
   for(const t of [...groups.keys()].sort((a,b)=>a.localeCompare(b))){
     const rows=groups.get(t),g=groupMeta.get(t)||{i:'⚠',c:'#F0A429'};
-    html+=secCard(slugSec(t),t,g.i,g.c,rows.map(r=>calculatorRowHTML({...r,directive:t})).join(''),rows.length);
+    html+=secCard(slugSec(t),t,g.i,g.c,treatmentRowsHTML(rows,t),rows.length);
   }
   if(!html.includes('data-sec='))html+=pedsExactKeys.length?'<div class="pathway-notice calcnotice warnbanner" tabindex="-1"><b>No matching patient-specific calculation available.</b> The selected chart medication is not returned by the Calculator for this patient. Confirm age, weight and the full directive / BHP direction; chart values do not establish treatment eligibility.</div>':'<p class="p" style="padding:24px;text-align:center">No calculation matches. Try a drug, condition, or route.</p>';
   box.innerHTML=html;
@@ -2210,7 +2234,8 @@ const REFERENCE_REVIEW={
   ischemia:'Reference review needed: the older blanket rule below about never restarting a drug after vital signs recover was not confirmed in current CD p.27–28 or PCS p.121–123. Follow the current directive conditions and BHP direction.',
   hypogly:'Reference review needed: the older D50-to-D10 preparation example below was not found in current CD p.40–41. PCS p.148 permits dilution but does not give that recipe. Verify preparation against approved local guidance before use.'
 };
-function dirCardHTML(d,searching=false){
+const doseDirectiveNames=new Set([...Object.values(ROW_DIR),...Object.values(SEC_DIR_DEFAULT)].flat());
+function dirCardHTML(d,searching=false,fromLibrary=true){
   const list=a=>a&&a.length?`<ul>${a.map(x=>`<li>${referenceHTML(x,s=>esc(s).replaceAll('/','/<wbr>'))}</li>`).join('')}</ul>`:'';
   const listT=a=>a&&a.length?`<ul class="dir-treatment-list">${a.map((x,index)=>`<li>${directiveTreatmentHTML(d.id,index,x)}</li>`).join('')}</ul>`:'';
   const open=searching||!!directiveOpen[d.id];
@@ -2221,10 +2246,11 @@ function dirCardHTML(d,searching=false){
     </button>
     <div class="dbody" id="directive-${d.id}">
       <div class="dsec dir-indication"><h4 class="ind">Indication</h4><p>${esc(d.ind)}</p></div>
+      ${fromLibrary&&doseDirectiveNames.has(d.n)?`<button type="button" class="home-action dir-open-dose" onclick="FIELD_UI.openDirective('${d.id}')">Open in Calculator</button>`:''}
       <div class="dir-safety"><div class="dsec dir-conditions"><h4 class="con">Conditions</h4>${list(d.cond)}</div><div class="dsec dir-contra"><h4 class="contra">Contraindications</h4>${list(d.contra)}</div></div>
       ${d.patch?`<div class="dsec"><h4 class="pp">Patch point</h4><div class="patchbox">☎ ${esc(d.patch)}</div></div>`:''}
       <div class="dsec dir-treatment"><h4 class="tx">Treatment</h4>${listT(d.tx)}</div>
-      ${d.cc?`<div class="dsec dir-notes"><h4 class="cc">Clinical notes &amp; cautions</h4>${REFERENCE_REVIEW[d.id]?`<div class="dir-review"><div class="warnbanner red">${referenceHTML(REFERENCE_REVIEW[d.id])}</div></div>`:''}<p>${referenceHTML(d.cc)}</p></div>`:''}
+      ${d.cc?`<div class="dsec dir-notes"><h4 class="cc">Clinical pearls &amp; cautions</h4>${REFERENCE_REVIEW[d.id]?`<div class="dir-review"><div class="warnbanner red">${referenceHTML(REFERENCE_REVIEW[d.id])}</div></div>`:''}<p>${referenceHTML(d.cc)}</p></div>`:''}
       <div class="dir-source"><span>Source</span>${srcLink('PCS '+d.pg)}</div>
     </div></div>`;
 }
@@ -2596,7 +2622,7 @@ function critRowsForPath(p,id){
 }
 function critSection(title,rows,note,id,footer=''){
   if(!rows.length)return'';
-  return`<section class="crit-section" id="${id}" tabindex="-1" aria-labelledby="${id}-title"><div class="crit-sectiontitle"><h3 id="${id}-title">${esc(title)}</h3>${note?`<span>${esc(note)}</span>`:''}</div><div class="crit-dosegrid">${rows.map(rowHTML).join('')}</div>${footer}</section>`;
+  return`<section class="crit-section" id="${id}" tabindex="-1" aria-labelledby="${id}-title"><div class="crit-sectiontitle"><h3 id="${id}-title">${esc(title)}</h3>${note?`<span>${esc(note)}</span>`:''}</div><div class="crit-dosegrid">${id==='crit-treatment'?treatmentRowsHTML(rows,DIR.find(d=>d.id===critPath()?.directives[0])?.n,true):rows.map(rowHTML).join('')}</div>${footer}</section>`;
 }
 function critAirwayPanel(p,rows){
   if(!rows.length)return'';
@@ -3118,7 +3144,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.11.17.1';
+const APP_BUILD='2026.12.13.1';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3207,7 +3233,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.11.17.1"></script>
-<script src="./field-home.js?v=2026.11.17.1"></script>
+<script src="./field-shell.js?v=2026.12.13.1"></script>
+<script src="./field-home.js?v=2026.12.13.1"></script>
 </body>
 </html>

@@ -52,3 +52,155 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 @media(min-width:680px){.field-interface .crit-dosegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-interface .crit-dosegrid .row:has(.rlines),.field-interface .crit-dosegrid .row:has(.rseq){grid-column:1/-1}.field-interface .crit-paths{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:390px){.field-interface .rmain:has(>.rml),.field-interface .field-dose-pair{grid-template-columns:minmax(0,1fr);row-gap:10px}.field-interface .rmain:has(>.rml) .dose-label{grid-column:1;grid-row:1}.field-interface .rmain:has(>.rml) .rdose{grid-column:1;grid-row:2}.field-interface .rmain:has(>.rml) .rml{grid-column:1;grid-row:3;border-left:0;padding-left:0}.field-interface .field-dose-pair .rlM{grid-column:1;grid-row:3;border-left:0;padding-left:0}.field-interface .row{padding:14px}.field-interface .rname{font-size:21px}.field-interface .field-patient-main{gap:8px}.field-interface .field-patient-meta{padding-left:8px;font-size:12px}.field-interface .field-weight{font-size:25px}.field-interface .ptedit{font-size:12px;padding:8px}.field-interface #critChange{max-width:125px;font-size:12px;padding:8px}.field-interface #critChange svg{display:none}.field-interface .crit-condition-label{font-size:23px}.field-interface .crit-top{grid-template-columns:minmax(0,1fr) auto 44px}.field-interface .crit-target b{font-size:14px}.field-interface .crit-target small{font-size:10px}.field-interface .logo{display:none}}
 @media(max-height:550px){.field-interface .field-header{padding-top:3px;min-height:48px}.field-interface .crit-sticky{padding-top:0}.field-interface .crit-ptcard{padding:4px 0}.field-interface .crit-context{padding:7px 0}.field-interface .crit-top{min-height:44px}.field-interface #fieldNav button{min-height:48px}.field-interface .crit-picker{max-height:calc(100dvh - var(--critical-header-height,180px) - 76px)}}
+
+/* Medication and directive reading view. Each route group is always visible. */
+.field-interface .care-row.row {
+  display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr);gap:12px;
+  background:transparent;border:0;border-radius:0;padding:0;margin:0 0 16px;
+  --care-value:27px;--care-label:14px;--care-copy:15px;
+}
+.field-interface.large-text .care-row {--care-value:31px;--care-label:16px;--care-copy:17px}
+.field-interface .home-dose-list,.field-interface #crit-treatment .crit-dosegrid {grid-template-columns:minmax(0,1fr);gap:4px}
+.care-dose,.care-guide,.care-pearls {
+  border:1px solid var(--border);border-radius:16px;background:var(--card);min-width:0;
+  padding:17px;overflow-wrap:anywhere;
+}
+.care-dose{container-type:inline-size}
+.field-interface.estwt .care-row .care-dose{border-color:var(--amber)}
+.care-row:is(.patch,.warn) .care-dose{border-color:var(--purple)}
+.care-drug{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 10px}
+.field-interface .care-drug .rname{font-size:calc(var(--care-value) - 5px);letter-spacing:-.55px;line-height:1.27;flex:1 1 175px}
+.care-drug .care-purpose{display:block;font-size:var(--care-label);line-height:1.45;font-weight:550;letter-spacing:0;color:var(--mut);margin-top:3px}
+.care-row:is(.patch,.warn) .care-purpose{color:var(--amber);font-weight:700}
+.field-interface .care-row .rname .badge{align-self:flex-start}
+.field-interface .care-row .field-ett-route p{white-space:pre-wrap}
+.field-interface .care-guide>.source-hint{font-size:13px;color:var(--mut)}
+.field-interface .care-guide>.rsrc .source-page{display:inline-flex;align-items:center;min-height:40px;gap:3px;flex-wrap:wrap}
+.field-interface .home-dose-list .care-dose .rdirective{display:none}
+.field-interface .care-drug .field-stock{
+  color:var(--mut);background:var(--raise);border:1px solid var(--border);border-radius:8px;
+  font-size:var(--care-label);font-weight:650;line-height:1.4;padding:4px 9px;margin:0;
+}
+.field-interface .care-dose .rdirective{font-size:var(--care-label);margin-top:7px}
+.care-route{margin:14px 0 0;font-size:var(--care-copy);font-weight:700;color:var(--text)}
+.field-interface .care-dose .care-route+.rmain{margin-top:6px}
+.field-interface .care-dose .rlines,.field-interface .care-dose .rseq{display:grid;gap:11px;margin:14px 0 0}
+.field-interface .care-dose .rline:not(.field-infusion-step),
+.field-interface .care-dose .rmain,.field-interface .care-dose .rseq .rsv {
+  display:flex;flex-direction:column;align-items:stretch;gap:3px;border:1px solid var(--border);
+  background:var(--bg)!important;padding:13px 14px;border-radius:12px;min-width:0;
+}
+.field-interface .care-dose .field-infusion-step{margin-top:0}
+.field-interface .care-dose .rline:not(.field-infusion-step) .rlL,
+.field-interface .care-dose .rseq .rsv small{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  gap:6px 8px;line-height:1.35;font-weight:700;font-size:var(--care-copy);color:var(--text);
+  padding-bottom:10px;margin-bottom:5px;border-bottom:1px solid var(--border);
+}
+.care-cap{color:var(--mut);font-size:var(--care-label);font-weight:550}
+.care-cap .dose-amount{font-weight:750;color:var(--text)}
+.field-interface .care-dose .rline:not(.field-infusion-step) .rlD,.field-interface .care-dose .rmain .rdose,
+.field-interface .care-dose .rsv>.num,.field-interface .care-dose .rmain .rml,
+.field-interface .care-dose .field-dose-pair .rlM{
+  margin:0;padding:0;min-width:0;line-height:1.3;border-left:0;
+  font-size:var(--care-value);font-weight:750;letter-spacing:-.55px;
+}
+.field-interface .care-dose .rmain .rml,.field-interface .care-dose .field-dose-pair .rlM,
+.field-interface .care-dose .rsv .rsml.num{color:var(--teal);margin-top:6px}
+.field-interface .care-dose :is(.dose-label,.field-dose-label,.draw-label){
+  display:block;font-weight:600;font-size:var(--care-label);color:var(--mut);text-transform:none;
+  letter-spacing:0;line-height:1.45;margin:0 0 4px
+}
+.field-interface .care-dose .draw-label{color:var(--teal)}
+.field-interface .care-dose .rmain.field-long-dose :is(.rdose,.rml),
+.field-interface .care-dose .rlM:has(.draw-rounding-note){font-size:calc(var(--care-value) - 4px)}
+.field-interface .care-dose .rline.field-dose-pair.care-pair,
+.field-interface .care-dose .rmain.care-pair{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:0;column-gap:10px;
+}
+.field-interface .care-dose .rline.care-pair .rlL{grid-column:1/-1;grid-row:1;margin-bottom:10px}
+.field-interface .care-dose .care-pair .rlD,.field-interface .care-dose .care-pair .rdose{grid-column:1;grid-row:2}
+.field-interface .care-dose .care-pair .dose-label{grid-row:1;grid-column:1}
+.field-interface .care-dose .rline.care-pair .rlM,.field-interface .care-dose .rmain.care-pair .rml{
+  grid-column:2;grid-row:2;border-left:1px solid var(--border);padding-left:13px;margin-top:0
+}
+.field-interface .care-dose .rmain.care-pair .rml{grid-row:1/span 2}
+.field-interface .care-dose .rlM:empty{display:none}
+.care-stats{display:flex;flex-wrap:wrap;gap:12px 0;justify-content:center;margin:16px 0 3px}
+.care-stats div{flex:1 0 auto;max-width:100%;text-align:center;padding:0 8px}
+.care-stats div+div{border-left:1px solid var(--border)}
+.care-stats dt{font-size:var(--care-label);font-weight:500;color:var(--mut)}
+.care-stats dd{font-size:calc(var(--care-copy) + 1px);font-weight:750;margin:3px 0 0;line-height:1.4}
+.care-guide{display:flex;flex-direction:column}
+.field-interface .care-guide :is(.rcond,.rcontra,.rsub,.care-pearls){
+  border:0;border-radius:0;margin:0;padding:0 0 0 28px;position:relative;background:none;
+  font-size:var(--care-copy);color:var(--mut);line-height:1.55;font-weight:500;
+}
+.field-interface .care-guide>:is(.rcond,.rcontra,.rsub,.care-pearls)+:is(.rcond,.rcontra,.rsub,.care-pearls){
+  border-top:1px solid var(--border);margin-top:15px;padding-top:15px
+}
+.field-interface .care-guide :is(.rcond,.rcontra,.rsub,.care-pearls)>b,.care-pearls>b{
+  display:block;position:relative;text-transform:none;letter-spacing:-.25px;margin-bottom:5px;
+  font-size:calc(var(--care-copy,15px) + 1px);color:var(--text);font-weight:740;line-height:1.35
+}
+.care-guide b>svg{width:20px;height:20px;position:absolute;left:-28px;top:1px;color:var(--teal)}
+.care-guide .rcontra b>svg{color:var(--red)}
+.care-guide .rsub b>svg{color:#91c1ff}
+.daylight .care-guide .rsub b>svg{color:#1756a8}
+.care-guide .care-pearls b>svg{color:var(--amber)}
+.field-interface .care-guide ul.criteria{padding:0;margin:0;display:grid;gap:4px}
+.field-interface .care-guide ul.criteria li{font-weight:500;line-height:1.55;padding:0;margin:0;list-style:inside disc}
+.field-interface .care-guide ul.criteria li:only-child{list-style:none}
+.field-interface .care-guide ul.criteria li::before{display:none}
+.care-pearls{grid-column:1/-1;line-height:1.55}
+.care-pearls p{margin:0;line-height:1.6;font-size:var(--care-copy,15px);color:var(--mut)}
+.large-text .care-pearls p{font-size:17px}
+.field-interface .care-guide>.rsrc{padding-top:15px;margin-top:auto;line-height:1.7;font-size:var(--care-label)}
+.field-interface .care-dose .card-details{font-size:var(--care-label);margin:15px 0 -5px}
+.field-interface .care-dose .card-details>summary{font-size:var(--care-label);font-weight:650}
+.care-rule{margin:8px 0}.care-rule strong{display:block;color:var(--text)}
+.field-interface .care-indication{color:var(--mut);font-size:16px;margin:-10px 0 14px;line-height:1.5}
+.field-interface .home-heading:has(.care-jump){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.field-interface .care-jump{width:auto;min-height:46px;padding:10px 15px}
+#homeReferenceTitle,#homeDirectiveDetail .home-heading{scroll-margin-top:calc(var(--field-header-height,58px) + var(--patient-bar-height,90px) + 12px)}
+.field-interface .home-calculations>p{color:var(--mut);line-height:1.5;font-size:14px;margin:5px 0 12px}
+.field-interface .home-calculations>h2{font-size:17px;letter-spacing:-.25px}
+.field-interface .care-summary{margin:8px 0 12px}
+.field-interface .care-summary #homeCalculationTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.field-interface .care-summary>p{font-size:14px;color:var(--mut);margin:0 0 12px}
+.field-interface .care-indication{margin-bottom:7px}
+.field-interface .home-heading:has(.care-jump) h1{margin-block:0 4px}
+.field-interface .care-guide>.rsrc+.source-hint{line-height:1.45}
+.field-interface .care-drug .rname:has(.care-purpose){align-items:flex-start}
+.field-interface .dbody .dir-open-dose{display:flex;width:100%;align-items:center;justify-content:center;margin:10px 0 0;font-size:15px}
+@media(max-width:440px){
+  .field-interface .care-dose .rline:not(.field-infusion-step) .rlL{font-size:14px}
+  .field-interface .care-dose .care-cap{font-size:13px}
+  .field-interface.large-text .care-dose .rline:not(.field-infusion-step) .rlL{font-size:17px}
+  .field-interface.large-text .care-dose .care-cap{font-size:16px}
+}
+.field-interface .dbody .dir-safety{border-radius:13px;border:1px solid var(--border);gap:0;background:var(--bg)}
+.field-interface .dbody .dir-safety .dsec{border:0;border-radius:0;background:none;padding:14px}
+.field-interface .dbody .dir-safety .dsec+.dsec{border-top:1px solid var(--border)}
+.field-interface .dbody .dir-safety .dsec h4,.field-interface .dbody .dir-notes h4,.field-interface .dbody .dir-treatment h4{font-size:calc(15px * var(--clinical-scale));text-transform:none;letter-spacing:0}
+@media(min-width:680px){.field-interface:not(.large-text) .dbody .dir-safety .dsec+.dsec{border:0;border-left:1px solid var(--border)}}
+.field-interface .dbody .dir-notes{border-top:1px solid var(--border);padding-top:15px}
+.field-interface .dbody .dir-notes .cc{color:var(--teal)}
+@media(min-width:730px){
+  .field-interface .care-row:has(>.care-guide){grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:14px}
+  .field-interface .care-dose,.field-interface .care-guide{padding:19px}
+}
+@media(max-width:440px){
+  .field-interface .care-row.row{gap:9px;--care-value:25px}
+  .field-interface.large-text .care-row.row{--care-value:29px}
+  .field-interface .care-dose,.field-interface .care-guide{padding:13px}
+  .field-interface .care-dose .rline:not(.field-infusion-step),.field-interface .care-dose .rmain{padding:11px}
+  .care-stats div{padding-inline:6px}
+}
+@container (max-width:325px){
+  .field-interface .care-dose .rmain.care-pair,.field-interface .care-dose .rline.field-dose-pair.care-pair{display:flex}
+  .field-interface .care-dose .rmain.care-pair .rml,.field-interface .care-dose .rline.care-pair .rlM{border:0;padding:6px 0 0}
+  .field-interface .care-dose .rmain .rdose,.field-interface .care-dose .rmain .rml,
+  .field-interface .care-dose .rseq .rsv>.num,.field-interface .care-dose .rline:not(.field-infusion-step) .rlD,
+  .field-interface .care-dose .field-dose-pair .rlM{font-size:calc(var(--care-value) - 3px)}
+}

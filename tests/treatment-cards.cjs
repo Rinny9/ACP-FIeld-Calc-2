@@ -1,0 +1,91 @@
+// Run with Node + Playwright. TEST_WEBKIT=1 includes the phone layout engine.
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {chromium,webkit}=require('playwright');
+const url=process.env.CARD_TEST_URL||pathToFileURL(path.resolve(__dirname,'../index.html')).href;
+
+function inspect(){
+  const issues=[];
+  const fail=(node,msg)=>issues.push(node.closest('.care-row')?.querySelector('.rname')?.textContent+' '+msg);
+  for(const row of document.querySelectorAll('.care-row')){
+    if(!row.getClientRects().length)continue;
+    for(const el of row.querySelectorAll('.care-drug,.care-guide,.rmain,.rline,.rsv,.care-stats,.care-dose,.rlD,.rlM,.rml,.rdose')){
+      if(!el.getClientRects().length)continue;
+      if(el.scrollWidth>el.clientWidth+2)fail(el,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);
+    }
+    for(const amount of row.querySelectorAll('.dose-amount')){
+      if(!amount.getClientRects().length)continue;
+      const b=amount.getBoundingClientRect(),box=amount.closest('.care-dose,.care-guide').getBoundingClientRect();
+      if(b.left<box.left-1||b.right>box.right+1||b.height>parseFloat(getComputedStyle(amount).fontSize)*2)fail(amount,'split or clipped '+amount.textContent);
+    }
+  }
+  return [...new Set(issues)];
+}
+async function check(engine){
+  const browser=await engine.launch({headless:true,...(engine===chromium&&process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:393,height:852},isMobile:engine===webkit});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(url);await page.waitForSelector('#ageIn');
+    await page.fill('#ageIn','5');await page.fill('#wtIn','20');
+    await page.evaluate(()=>switchPane('dir'));
+    await page.fill('#dirSearch','seizure');
+    await page.locator('#dirList .dcard[data-id=seizure] .dir-open-dose').click();
+    const card=page.locator('#homeDirectiveDetail .care-row');
+    async function seizure(row){
+      const lines=row.locator('.rline');
+      assert.equal(await lines.count(),2);
+      for(const [i,route,cap,dose,draw] of [[0,'IV/IO','5 mg','2 mg','0.4 mL'],[1,'IM/IN/buccal','10 mg','4 mg','0.8 mL']]){
+        const line=lines.nth(i);
+        assert.ok(await line.isVisible());
+        assert.ok((await line.locator('.rlL').innerText()).startsWith(route));
+        assert.equal(await line.locator('.care-cap').innerText(),'Single max '+cap);
+        assert.ok((await line.locator('.rlD').innerText()).endsWith(dose));
+        assert.ok((await line.locator('.rlM').innerText()).endsWith(draw));
+      }
+      assert.equal(await row.locator('.rlines button').count(),0);
+      for(const sel of ['.rcond','.rcontra','.rsub','.care-pearls','.care-stats','.rsrc [data-source=PCS]'])assert.ok(await row.locator(sel).first().isVisible(),sel);
+      assert.match(await row.locator('.rsub').innerText(),/IO pre-arrest only/);
+      assert.deepEqual(await row.locator('.care-stats dd').allTextContents(),['5 min','2']);
+    }
+    await seizure(card);
+    await card.locator('.card-details summary').click();
+    assert.match(await card.locator('.care-formula').innerText(),/20 kg/);
+    await page.locator('.care-jump').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'homeReferenceTitle');
+    await page.evaluate(()=>{switchPane('critical');selectCriticalPath('seizure')});
+    await seizure(page.locator('#crit-treatment .care-row'));
+    await page.evaluate(()=>FIELD_UI.openDirective('bronch'));
+    const dex=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Dexamethasone'});
+    assert.equal(await dex.locator('.care-route').innerText(),'PO/IM/IV');
+    await page.evaluate(()=>FIELD_UI.openDirective('opioid'));
+    const nal=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Naloxone — opioid toxicity'});
+    assert.deepEqual(await nal.locator('.rlL').allTextContents(),['IV/IO','IM','IN','SC'],'Fixed and titrated doses stay separate');
+    const safety=await page.evaluate(()=>{
+      const adult=drugCalcs(buildPatient({ageYears:28,weightKg:80}));
+      const names=Object.values(adult).flat();
+      const make=(n,d)=>treatmentRowsHTML([names.find(r=>r.name===n)],d);
+      return [make('Ondansetron','Nausea / Vomiting'),make('Atropine — symptomatic bradycardia','Symptomatic Bradycardia'),make('Dextrose D10W','Hypoglycemia')];
+    });
+    for(const html of safety)assert.doesNotMatch(html,/care-pearls|Dilute 1:9|Pace at 80|legacy preparation/);
+    // Exercise all displayed groups, including large text and rounded draws.
+    await page.evaluate(()=>{
+      const wrap=document.createElement('div');wrap.id='testCards';wrap.style='max-width:768px;width:calc(100% - 34px);margin:auto';
+      document.body.append(wrap);
+      for(const [ageYears,weightKg] of [[5,11],[28,80],[28,99.5],[1,8.1]]){
+        const grouped=Object.values(drugCalcs(buildPatient({ageYears,weightKg}))).flat();
+        wrap.insertAdjacentHTML('beforeend',treatmentRowsHTML(grouped,''));
+      }
+    });
+    for(const width of [320,375,393,430,768,1024]){
+      await page.setViewportSize({width,height:852});
+      for(const large of [false,true]){
+        await page.evaluate(on=>{document.body.classList.toggle('large-text',on);applyDaylight(on)},large);
+        const issues=await page.evaluate(inspect);assert.deepEqual(issues,[],width+'px '+(large?'large':'normal')+' '+issues.join(', '));
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS '+engine.name()+' treatment cards, clinical context, navigation and dose layout at 320–1024px.');
+  }finally{await browser.close()}
+}
+(async()=>{await check(chromium);if(process.env.TEST_WEBKIT)await check(webkit)})().catch(e=>{console.error(e);process.exitCode=1});
