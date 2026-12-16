@@ -36,6 +36,7 @@
     }else if(patientControls.previousElementSibling!==header)header.after(patientControls);
   }
   function openPatient(){
+    closeCriticalPicker(false);
     placePatientControls();renderEntryState();renderEstNote();
     if(activePane==='critical')$('critical').scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:0,behavior:'instant'});
     const input=$(S.mode==='wt'?'wtIn':'ageIn');input.focus({preventScroll:true});
@@ -249,10 +250,8 @@
   const refButton=nav.querySelector('[data-pane="dir"]');refButton.childNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.textContent='Reference';});
   for(const b of nav.querySelectorAll('button')){b.type='button';b.onclick=()=>b.dataset.pane==='calc'&&UI.goHome?UI.goHome():switchPane(b.dataset.pane);}
   $('critClose').innerHTML=icons.arrow+'Calculator';$('critClose').onclick=()=>UI.goHome?UI.goHome():switchPane('calc');$('critClose').setAttribute('aria-label','Exit Critical and return to the Calculator home');
-  const basePaths=renderCritPaths;renderCritPaths=function(){
-    basePaths();$('critChangeLabel').textContent=critPickerMode?'Close chooser':'Change condition';
-    for(const button of $('critical').querySelectorAll('[data-path]')){const path=CRIT_PATHS.find(p=>p.id===button.dataset.path);if(path)button.innerHTML=esc(path.label).replace('Bronchoconstriction','Broncho<wbr>constriction');}
-  };
+  // A tap outside the menu dismisses it without activating a covered control.
+  $('critShade').addEventListener('click',()=>closeCriticalPicker());
   const baseCritical=renderCritGrid;
   renderCritGrid=function(){
     baseCritical();const path=critPath();

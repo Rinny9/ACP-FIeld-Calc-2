@@ -264,7 +264,7 @@
   // Keep the shell's accepted-reset navigation/focus cleanup. Its handler calls the
   // wrapped global function; only a directly bound legacy handler needs repair.
   if(resetButton.onclick===base.newPatient)resetButton.onclick=window.newPatient;
-  Object.assign(ui,{goHome,browseDirectives,openDirective,showAllCalculations,openCriticalCare});
+  Object.assign(ui,{problemIcon,goHome,browseDirectives,openDirective,showAllCalculations,openCriticalCare});
   Object.defineProperty(ui,'directoryState',{configurable:true,get:()=>({mode:state.mode,query:state.query,selectedId:state.selectedId,startScroll:state.startScroll,directoryScroll:state.directoryScroll,returnMode:state.returnMode})});
   // Exposed for read-only regression checks; values still come from the shared
   // engine, never from an alternate formula or hand-copied dose table.
