@@ -664,3 +664,30 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   .field-interface.large-text .care-dose .rline.route-pair .rlM{padding:6px 0 0;border:0}
   .field-interface.large-text .care-dose .rline.route-pair :is(.rlD,.rlM){font-size:var(--care-value)}
 }
+
+/* Calculator disclosures leave eligibility, cautions, stock and checks in place. */
+#homeDirectiveDetail .home-heading{margin:0 0 7px}
+.home-detail-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 9px}
+.home-detail-actions .home-back{min-width:0;line-height:1.35}
+.calc-details-toggle{
+  flex:none;min-height:44px;padding:8px 12px;border:1px solid var(--border2);
+  border-radius:10px;font-size:14px;font-weight:700;background:var(--card);color:var(--text);
+}
+.calc-details-toggle[aria-expanded="true"]{color:var(--teal);background:var(--blue-dim);border-color:var(--teal)}
+.large-text .calc-details-toggle{font-size:16px}
+#homeDetailBody .directive-meta{color:var(--mut);font-size:14px;margin-bottom:7px}
+#homeDetailBody .care-indication{margin:0 0 11px}
+#pane-calc .critical-formula{font-size:var(--care-copy);color:var(--mut);margin-top:10px}
+#pane-calc .critical-formula b{color:var(--text)}
+#pane-calc .scenario-current{flex-wrap:wrap;gap:3px 9px;overflow-wrap:anywhere}
+body.reference-view #pane-calc .crit-summary,
+body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directive-meta,.dir-source,.card-details,.source-hint,.rsrc:has(a),.dilution-info),
+#critical.crit-compact .dilution-info{display:none}
+.dilution-title{display:block;font-weight:700;font-size:var(--care-label);margin-bottom:4px;color:var(--amber)}
+.dilution-alert.urgent .dilution-title{color:var(--red)}
+/* The pinned header already provides the same Aa menu on phones. */
+@media(max-width:520px){
+  .field-interface:has(#globalDisplay) #calcDisplay{display:none}
+  #pane-calc .scenario-current{flex-direction:column;align-items:flex-start;justify-content:center}
+}
+#pane-calc .calc-details-toggle{scroll-margin-top:calc(var(--field-header-height,58px) + var(--patient-bar-height,90px) + 12px)}

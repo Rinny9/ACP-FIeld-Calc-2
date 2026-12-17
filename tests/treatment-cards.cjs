@@ -49,8 +49,17 @@ async function check(engine){
       assert.match(await row.locator('.rsub').innerText(),/IO pre-arrest only/);
       assert.deepEqual(await row.locator('.care-stats dd').allTextContents(),['5 min','2']);
     }
+    const details=page.locator('#homeDetails');
+    assert.equal(await details.innerText(),'Show Details');
+    assert.equal(await details.getAttribute('aria-expanded'),'false');
+    assert.equal(await card.locator('.card-details').isVisible(),false);
+    assert.equal(await card.locator('.rsrc [data-source=PCS]').first().isVisible(),false);
+    for(const sel of ['.rcond','.rcontra','.rsub','.care-pearls','.care-stats','.field-stock'])assert.ok(await card.locator(sel).first().isVisible(),sel);
+    await details.click();
     await seizure(card);
-    await card.locator('.card-details summary').click();
+    assert.equal(await details.innerText(),'Hide Details');
+    assert.equal(await details.getAttribute('aria-expanded'),'true');
+    assert.ok(await card.locator('.care-formula').isVisible());
     assert.match(await card.locator('.care-formula').innerText(),/20 kg/);
     assert.equal(await page.locator('#homeDirectiveDetail .care-jump,#homeDirectiveDetail .dcard').count(),0);
     assert.ok(await page.locator('#dirList .dcard[data-id=seizure] .dir-source a').count()>0);
@@ -91,7 +100,18 @@ async function check(engine){
       return lines;
     }
     await sedation('#homeDirectiveDetail');
+    assert.ok(await card.locator('.rsrc a').first().isVisible());
+    await details.click();
+    await sedation('#homeDirectiveDetail');
+    assert.ok(!(await card.locator('.rsrc a').first().isVisible()));
+    assert.ok(await card.locator('.rcontra').isVisible());
     await page.evaluate(()=>{FIELD_UI.showAllCalculations();updateCalcSearch('Procedural sedation');});
+    await sedation('#results');
+    const allToggle=page.locator('#calcDetails');
+    assert.equal(await allToggle.innerText(),'Show Details');
+    await allToggle.click();
+    assert.equal(await allToggle.innerText(),'Hide Details');
+    assert.ok(await page.locator('#results .care-row .rsrc a').first().isVisible());
     await sedation('#results');
     await page.evaluate(()=>{switchPane('critical');selectCriticalPath('psed');});
     const procedural=await sedation('#crit-treatment');
@@ -125,6 +145,11 @@ async function check(engine){
         const issues=await page.evaluate(inspect);assert.deepEqual(issues,[],width+'px '+(large?'large':'normal')+' '+issues.join(', '));
       }
     }
+    await page.reload();
+    await page.evaluate(()=>FIELD_UI.openDirective('psed'));
+    assert.equal(await details.innerText(),'Hide Details','Calculator remembers the display preference');
+    await details.click();
+    assert.equal(await page.locator('#critDetails').getAttribute('aria-expanded'),'true','Critical preference remains independent');
     assert.deepEqual(errors,[]);
     console.log('PASS '+engine.name()+' treatment cards, clinical context, navigation and dose layout at 320–1024px.');
   }finally{await browser.close()}

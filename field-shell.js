@@ -389,9 +389,9 @@
       const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
       const concise=result.level==='small'&&!result.plan;
       const html=`<div class="dilution">
-        <div class="dilution-alert ${small?'urgent':''}"><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
+        <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${result.plan?dilutionPlan(result,ctx):''}${rights}</div>`;
+        ${result.plan?dilutionPlan(result,ctx):'<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.</p>'}${rights}</div>`;
       prompts.push({slot,index,html});
     }
     return {r,prompts};

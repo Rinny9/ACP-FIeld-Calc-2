@@ -46,6 +46,7 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.match(await iv.innerText(),/3\.5 mg/);assert.match(await iv.innerText(),/0\.07 mL/);
         assert.doesNotMatch(await iv.textContent(),/0\.05 mL/);
         assert.equal(await iv.locator('.dilution-alert.urgent').count(),1);
+        assert.equal(await iv.locator('.dilution-title').innerText(),'Smart Dilution Assistant');
         assert.equal(await card.locator('.rline').last().locator('.dilution').count(),0);
         assert.equal(await iv.locator('.dilution-plan').count(),+simulated,region);
         if(!simulated){
@@ -90,6 +91,16 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
       const checks=iv.locator('.dilution-rights input');
       assert.equal(await checks.count(),5);
       await iv.locator('.dilution-rights summary').click();await checks.first().check();
+      const disclosure=page.locator('#homeDetails');
+      for(const expanded of [true,false]){
+        await disclosure.click();
+        assert.equal(await checks.first().isChecked(),true,'Changing detail level preserves the five rights');
+        assert.ok(await iv.locator('.dilution-alert').isVisible());
+        assert.ok(await page.locator('#homeDirectiveDetail .pain-patch').isVisible());
+        assert.ok(await card.locator('.rcontra').isVisible());
+        assert.equal(await iv.locator('.dilution-plan').count(),+simulated);
+        if(!simulated)assert.equal(await iv.locator('.dilution-info').isVisible(),expanded);
+      }
       await patient(2,16);
       assert.equal(await checks.first().isChecked(),false);
       assert.equal(await iv.locator('details[open]').count(),0);

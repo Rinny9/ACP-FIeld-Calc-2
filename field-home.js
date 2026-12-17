@@ -98,6 +98,7 @@
     container.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button||!container.contains(button))return;
       if(button.dataset.homeDirective)openDirective(button.dataset.homeDirective);
+      else if(button.id==='homeDetails')applyViewMode(S.viewMode==='field'?'reference':'field');
       else if(button.hasAttribute('data-home-back'))returnFromDetail();
       else if(button.hasAttribute('data-home-start'))goHome();
       else if(button.hasAttribute('data-home-browse'))browseDirectives();
@@ -258,10 +259,23 @@
     const pediatricChart=d.id==='tachy'&&p?.ageYears!=null&&p.ageYears<18;
     const hasCalculations=doseDirectiveNames.has(d.n);
     const action=hasCalculations&&!hasPatient?'<button type="button" class="home-action" data-home-edit>Enter patient</button>':'';
-    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.group?'‹ '+esc(state.group.label):state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${action}</div><p class="care-indication">${esc(d.ind)}</p>`;
+    const show=S.viewMode==='reference';
+    const back=state.group?esc(state.group.label):state.returnMode==='directory'?'All directives':'Home';
+    const heading=`<div class="home-heading">
+      <div class="home-detail-actions">
+        <button type="button" class="home-back" data-home-back>‹ ${back}</button>
+        <button type="button" id="homeDetails" class="calc-details-toggle" aria-controls="homeDetailBody" aria-expanded="${show}">${show?'Hide Details':'Show Details'}</button>
+      </div>
+      <h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1>
+    </div>`;
+    let html=`<p class="directive-meta">${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p><p class="care-indication">${esc(d.ind)}</p>${action}`;
+    const display=content=>{
+      detail.innerHTML=heading+'<div id="homeDetailBody">'+content+'</div>';
+      syncCalculatorPanels(detail);
+    };
     // Procedures have no dose cards. Show their instructions once under the existing heading.
     if(!hasCalculations){
-      detail.innerHTML=html+directiveSectionsHTML(d);
+      display(html+directiveSectionsHTML(d));
       return;
     }
     if(hasPatient)html+=patientNotices(p,d.id);
@@ -276,7 +290,7 @@
       html+=`<p class="home-empty">${hasPatient?'No patient-specific calculation available.':'Enter age and weight to see applicable calculations.'} See ${esc(d.n)} in the Reference tab for the full directive.</p>`;
     }
     if(data.electrical.length)html+=`<section class="home-calculations"><h2>Pediatric electrical therapy — BHP patch reference</h2>${data.electrical.map(calculatorRowHTML).join('')}</section>`;
-    detail.innerHTML=html;
+    display(html);
   }
   function renderHome(){
     ensureHome();if(!container)return;
@@ -358,6 +372,7 @@
       }else{
         delete results.dataset.patientValidation;
         base.renderResults.apply(this,args);
+        syncCalculatorPanels(results);
       }
     }
     renderHome();shellSync();
