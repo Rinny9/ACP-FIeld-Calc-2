@@ -16,7 +16,7 @@ assert.equal(normalizeChildbirthSummaryFixture(normalized),normalized,'Fixed fix
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.replace("cond:['Oxytocin: after delivery of all fetuses and/or placenta, ≤4 h post-placenta'],","cond:['Unexpected unapproved condition'],")),/Only the fixed, audited cond/,'Fixture cannot allow an unapproved condition change');
 const oldObStart=baseline.indexOf("{id:'ob',n:'Emergency Childbirth'");
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.slice(0,oldObStart)+baseline.slice(oldObStart).replace("contra:['See directive text'],","contra:['Unexpected unapproved contraindication'],")),/Only the fixed, audited contra/,'Fixture cannot allow an unapproved contraindication change');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.7'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.8'/);
 const model=source=>{const context=vm.createContext({module:{exports:{}}});vm.runInContext(clinical(source)+'\nglobalThis.engine={...module.exports,DIR};',context);return context.engine;};
 const current=model(html),previous=model(baseline),plain=value=>JSON.parse(JSON.stringify(value));
 assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').cond),approvedChildbirthSummary.cond);assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').contra),approvedChildbirthSummary.contra);
@@ -62,9 +62,18 @@ function readableSummary({selector,large}){
           if(view==='reference'){
             await page.locator('#fieldNav [data-pane="dir"]').click();await page.locator('#dirSearch').fill('Emergency Childbirth');selector='#dirList .dcard[data-id="ob"]';
           }else if(view==='calculator'){
-            await page.evaluate(()=>FIELD_UI.browseDirectives());await settle();await page.locator('#homeDirectory [data-home-directive="ob"]').click();selector='#homeDirectiveDetail .dcard[data-id="ob"]';
+            await page.evaluate(()=>FIELD_UI.browseDirectives());await settle();await page.locator('#homeDirectory [data-home-directive="ob"]').click();const dose=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Oxytocin — post-delivery'});
+            assert.equal(await page.locator('#homeDirectiveDetail .dcard').count(),0);
+            const withoutLabel=items=>items.map(item=>item.replace(/^Oxytocin: /,''));
+            assert.deepEqual(await dose.locator('.rcond li').allTextContents(),['Childbearing years','SBP <160 mmHg',...withoutLabel(approvedChildbirthSummary.cond)]);
+            assert.deepEqual(await dose.locator('.rcontra li').allTextContents(),withoutLabel(approvedChildbirthSummary.contra));
+            for(const item of await dose.locator('.rcond li,.rcontra li').all())assert.ok(await item.isVisible());
+            assert.match(await dose.locator('a[data-page="175"]').first().getAttribute('href'),/#page=187$/);
+            continue;
           }else{
-            await page.locator('#fieldNav [data-pane="critical"]').click();await page.evaluate(()=>selectCriticalPath('ob'));await settle();await page.getByRole('button',{name:'Full directive',exact:true}).click();assert.equal(await page.evaluate(()=>activePane),'dir');selector='#dirList .dcard[data-id="ob"]';
+            await page.locator('#fieldNav [data-pane="critical"]').click();await page.evaluate(()=>selectCriticalPath('ob'));await settle();
+            if(!await page.locator('#crit-references').isVisible())await page.locator('#critDetails').click();
+            await page.getByRole('button',{name:'Full directive',exact:true}).click();assert.equal(await page.evaluate(()=>activePane),'dir');selector='#dirList .dcard[data-id="ob"]';
           }
           await settle();const card=page.locator(selector);
           assert.deepEqual(await card.locator('.dir-conditions li').allTextContents(),approvedChildbirthSummary.cond,view+': corrected condition is visible');assert.deepEqual(await card.locator('.dir-contra li').allTextContents(),approvedChildbirthSummary.contra,view+': five audited contraindications in source order');assert.doesNotMatch(await card.locator('.dir-contra').innerText(),/See directive text/i);assert.doesNotMatch(await card.locator('.dir-conditions').textContent(),/≤4/);

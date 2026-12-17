@@ -105,10 +105,6 @@
       else if(button.dataset.homeGroup)showBrowse('directory',homeGroups.find(g=>g.id===button.dataset.homeGroup));
       else if(button.hasAttribute('data-home-all'))showAllCalculations();
       else if(button.hasAttribute('data-home-edit'))editPatient();
-      else if(button.hasAttribute('data-home-reference')){
-        const reference=detail.querySelector('#homeReferenceTitle');
-        reference.focus({preventScroll:true});reference.scrollIntoView({block:'start'});
-      }
     });
   }
   function categoryCards(items){
@@ -226,43 +222,61 @@
     if(p?.weightKg==null)html+='<div class="warnbanner"><b>Weight required:</b> weight-based doses and draw volumes cannot be populated.</div>';
     return html;
   }
+  // Some safety information used to appear only in the appended source card.
+  // Carry it on the relevant treatment without modifying the calculation engine.
+  function homeTreatmentRows(d,rows){
+    return rows.flatMap(r=>{
+      // The shared eligibility warning already precedes both shock cards.
+      if(d.id==='cshock'&&r.sub)return {...r,sub:r.sub.replace(' · Contact BHP if bradycardic.','')};
+      if(d.id==='ivft'&&r.name==='DKA <12 y — MANDATORY PATCH')return []; // Shown before the bolus.
+      if(d.id==='ivft'&&r.name==='Bolus — hypotension')return {...r,contra:d.contra.join(' · ')};
+      if(d.id==='txa')return {...r,contra:d.contra.join(' · ')};
+      if(d.id==='ob'&&r.name==='Oxytocin — post-delivery'){
+        const criteria=items=>items.map(item=>item.replace(/^Oxytocin: /,'')).join(' · ');
+        const when=r.when.replace('after delivery of all fetuses and/or placenta',criteria(d.cond));
+        return {...r,when,contra:criteria(d.contra)};
+      }
+      if(d.id==='arrest'&&r.name==='Defibrillation — manual')return {...r,when:d.cond[0],contra:d.contra[0]};
+      if(d.id==='nrp'&&r.name==='EPINEPHrine IV/IO')return {...r,when:d.cond[0],contra:d.contra.join(' · ')};
+      return r;
+    });
+  }
+  function homePatch(d,p){
+    // Analgesia, cardiogenic shock and pediatric tachycardia already have
+    // patient-specific notices. Keep the IV bolus warning before any dose.
+    if(!d.patch||['analgesia','cshock'].includes(d.id))return '';
+    if(d.id==='arrest'&&!(p.ageYears>=16))return '';
+    if(d.id==='tachy'&&!(p.ageYears>=18))return '';
+    if(d.id==='ivft'&&p.ageYears>=12)return '';
+    return `<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}${d.id==='ivft'?' '+referenceHTML('PCS p.142'):''}</div>`;
+  }
   function renderDetail(){
     const d=DIR.find(item=>item.id===state.selectedId);
     if(!d){state.mode='start';renderDirectory();return;}
     const p=S.pt,hasPatient=!!p&&(p.ageYears!=null||p.weightKg!=null),valid=hasPatient&&!S.validation.length;
     const data=valid?calculationsFor(d,p):{rows:[],electrical:[]};
     const pediatricChart=d.id==='tachy'&&p?.ageYears!=null&&p.ageYears<18;
-    const analgesia=d.id==='analgesia';
-    const action=!hasPatient?'<button type="button" class="home-action" data-home-edit>Enter patient</button>'
-      :analgesia?'':'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>';
+    const hasCalculations=doseDirectiveNames.has(d.n);
+    const action=hasCalculations&&!hasPatient?'<button type="button" class="home-action" data-home-edit>Enter patient</button>':'';
     let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.group?'‹ '+esc(state.group.label):state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${action}</div><p class="care-indication">${esc(d.ind)}</p>`;
-    if(!hasPatient&&!analgesia)html+='<div class="warnbanner"><b>Enter the patient to see applicable calculations.</b> The complete directive reference remains available below; selecting a directive does not establish treatment eligibility.</div>';
+    // Procedures have no dose cards. Show their instructions once under the existing heading.
+    if(!hasCalculations){
+      detail.innerHTML=html+directiveSectionsHTML(d);
+      return;
+    }
     if(hasPatient)html+=patientNotices(p,d.id);
-    if(d.patch&&!analgesia)html+=`<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}</div>`;
-    if(REFERENCE_REVIEW[d.id])html+=`<div class="warnbanner red">${referenceHTML(REFERENCE_REVIEW[d.id])}</div>`;
+    if(valid)html+=homePatch(d,p);
+    if(REFERENCE_REVIEW[d.id]){
+      const review=REFERENCE_REVIEW[d.id].replace(' below',' in Reference');
+      html+=`<div class="warnbanner red">${referenceHTML(review)}</div>`;
+    }
     if(data.rows.length){
-      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(data.rows,d.n,'home')}</div></section>`;
-    }else if(analgesia){
-      html+=`<p class="home-empty">${hasPatient?'No patient-specific calculation available.':'Enter age and weight to see applicable calculations.'} See Analgesia in the Reference tab for the full directive.</p>`;
-    }else{
-      html+=`<section class="home-calculations home-reference-only"><h2 id="homeCalculationTitle">${hasPatient?'No patient-specific treatment calculation available':'Directive reference'}</h2><p>${hasPatient?'No calculated treatment card is returned for this directive and the entered patient. Confirm patient data and directive eligibility; do not infer a dose from another pathway.':'Enter age and weight to populate supported calculations. This reference can still be read without a patient.'}</p><button type="button" class="home-action" data-home-all>Open all calculations</button></section>`;
+      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(homeTreatmentRows(d,data.rows),d.n,'home')}</div></section>`;
+    }else if(!data.electrical.length){
+      html+=`<p class="home-empty">${hasPatient?'No patient-specific calculation available.':'Enter age and weight to see applicable calculations.'} See ${esc(d.n)} in the Reference tab for the full directive.</p>`;
     }
     if(data.electrical.length)html+=`<section class="home-calculations"><h2>Pediatric electrical therapy — BHP patch reference</h2>${data.electrical.map(calculatorRowHTML).join('')}</section>`;
-    if(!analgesia)html+=fullReference(d);
     detail.innerHTML=html;
-  }
-  function fullReference(d){
-    // The separate References tab contains its own copy of this card. Keep
-    // accordion target IDs unique while preserving the original renderer.
-    const reference=document.createElement('template');
-    reference.innerHTML=dirCardHTML(d,true,false).replaceAll(`"directive-${d.id}"`,`"home-reference-directive-${d.id}"`);
-    const referenceButton=reference.content.querySelector('button.dhead');
-    if(referenceButton){
-      const heading=document.createElement('div');heading.className=referenceButton.className;
-      heading.append(...referenceButton.childNodes);heading.querySelector('.dchevron')?.remove();
-      referenceButton.replaceWith(heading);
-    }
-    return `<section class="home-reference" aria-labelledby="homeReferenceTitle"><h2 id="homeReferenceTitle" tabindex="-1">Full directive reference</h2>${reference.innerHTML}</section>`;
   }
   function renderHome(){
     ensureHome();if(!container)return;

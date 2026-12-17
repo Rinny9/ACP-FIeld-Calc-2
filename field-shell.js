@@ -388,7 +388,6 @@
       defib.before(start);
       const drugStart=document.createElement('div');
       drugStart.id='drugStart';
-      if(estimate)drugStart.innerHTML='<div class="crit-alert">Estimated weight. Confirm actual weight and independently cross-check every dose.</div>';
       drugStart.append(profile);
       drugs.before(drugStart);
     }else{

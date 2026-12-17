@@ -52,7 +52,8 @@ async function check(engine){
     await seizure(card);
     await card.locator('.card-details summary').click();
     assert.match(await card.locator('.care-formula').innerText(),/20 kg/);
-    await page.locator('.care-jump').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'homeReferenceTitle');
+    assert.equal(await page.locator('#homeDirectiveDetail .care-jump,#homeDirectiveDetail .dcard').count(),0);
+    assert.ok(await page.locator('#dirList .dcard[data-id=seizure] .dir-source a').count()>0);
     await page.evaluate(()=>{switchPane('critical');selectCriticalPath('seizure')});
     assert.equal(await page.locator('#crit-treatment .care-row .rsrc [data-source=PCS]').first().isVisible(),false);
     await page.locator('#critDetails').click();

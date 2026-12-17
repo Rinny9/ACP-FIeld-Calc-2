@@ -65,6 +65,12 @@ const server=http.createServer((req,res)=>{
     await page.fill('#ageIn','6');await page.fill('#wtIn','');await tap('#patientDone');
     assert.match(await page.innerText('#airwayPreview'),/cuffed 5.0 mm/);
     assert.ok(await visible('#defibStart .estimated-check'));
+    assert.equal((await page.innerText('#critContent')).match(/Estimated weight/gi)?.length,1);
+    assert.ok(await visible('#critPt .preview-estimate'));
+    assert.equal(await page.locator('#drugStart .crit-alert').count(),0);
+    await tap('[data-jump="drugStart"]');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'drugStart');
+    assert.ok(await visible('#drugStart #critProfile'));
     assert.ok(!await visible('#defibStart .crit-extra'));
     assert.ok(!await visible('#firstArrestDrug .critical-formula'));
     await tap('#critDetails');
