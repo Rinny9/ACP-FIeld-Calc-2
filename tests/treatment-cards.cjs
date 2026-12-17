@@ -54,6 +54,8 @@ async function check(engine){
     assert.match(await card.locator('.care-formula').innerText(),/20 kg/);
     await page.locator('.care-jump').click();assert.equal(await page.evaluate(()=>document.activeElement.id),'homeReferenceTitle');
     await page.evaluate(()=>{switchPane('critical');selectCriticalPath('seizure')});
+    assert.equal(await page.locator('#crit-treatment .care-row .rsrc [data-source=PCS]').first().isVisible(),false);
+    await page.locator('#critDetails').click();
     await seizure(page.locator('#crit-treatment .care-row'));
     await page.evaluate(()=>FIELD_UI.openDirective('bronch'));
     const dex=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Dexamethasone'});

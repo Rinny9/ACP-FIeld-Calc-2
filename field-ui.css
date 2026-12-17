@@ -333,3 +333,43 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   .field-interface .crit-picker-head{position:static}
   .field-interface #critPicker{scroll-padding-block:8px}
 }
+
+/* Critical reference visibility is independent of the Calculator and Reference tabs. */
+.field-interface .crit-top:has(#critDetails:not([hidden])){
+  grid-template-columns:minmax(max-content,1fr) auto auto 44px;
+}
+.field-interface #critDetails{
+  grid-column:3;grid-row:1;min-height:44px;border:1px solid var(--choice-edge);
+  padding:7px 10px;border-radius:9px;background:var(--bg);color:var(--text);
+  font-size:14px;font-weight:700;line-height:1.3;white-space:nowrap;
+}
+.field-interface #critDetails[aria-expanded="true"]{border-color:var(--teal);background:var(--blue-dim);color:var(--teal)}
+.field-interface #critDetails:not([hidden])+#critDisplay{grid-column:4}
+.field-interface.large-text #critDetails{font-size:16px}
+@media(max-width:379px){
+  .field-interface .crit-top:has(#critDetails:not([hidden])){grid-template-columns:minmax(max-content,1fr) 0 auto 44px;gap:4px}
+  .field-interface .crit-top:has(#critDetails:not([hidden])) h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+}
+/* Only supplemental material is optional. Keep stock, warnings, route-specific
+   advice, airway guidance, clinical pearls and direct access to directives. */
+#critical:not(.crit-compact) .crit-summary,
+#critical.crit-compact #critContent :is(.crit-extra,.rsrc:has(a),.source-hint,.card-details:not(#critAirwayGuidance)){display:none}
+
+/* Three explicitly numbered manual shocks, even at phone width. */
+.field-interface #critical .local .rlines{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:12px 0;
+}
+.field-interface #critical .local .rline{
+  border:0;border-radius:0;text-align:center;margin:0;padding:0 2px;gap:4px;
+}
+.field-interface #critical .local .rline+.rline{border-left:1px solid var(--border)}
+.field-interface #critical .local .rlL{
+  display:block;color:var(--mut);font-size:var(--care-label);border:0;padding:0;margin:0;
+}
+.field-interface #critical .local .rlD{font-size:clamp(20px,7cqi,var(--care-value));white-space:nowrap}
+.field-interface #critical .local .rlM:empty{display:none}
+@container(max-width:275px){
+  .field-interface #critical .local .rlD{font-size:21px}
+  .field-interface #critical .local .rlL{font-size:14px}
+}
