@@ -12,7 +12,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Clinical source unchanged except the two fixed, audited Emergency Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Existing source URLs, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
-const build='2026.12.17.5',assets=['field-ui.css','field-shell.js','field-home.js'];
+const build='2026.12.17.6',assets=['field-ui.css','field-shell.js','field-home.js'];
 for(const name of assets)assert.ok(html.includes(name+'?v='+build),'Versioned asset linked: '+name);
 const files=new Map([['/index.html',html],['/',html],['/baseline.html',baseline],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')]),...['manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname,body=files.get(pathname);res.writeHead(body?200:404,{'Content-Type':pathname.endsWith('.css')?'text/css; charset=utf-8':pathname.endsWith('.js')?'text/javascript; charset=utf-8':pathname.endsWith('.svg')?'image/svg+xml':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8'});res.end(body||'Not found');});
@@ -172,12 +172,12 @@ async function runDirectoryChecks(page,settle,name){
       const nav=async pane=>{await click(`#fieldNav [data-pane="${pane}"]`);assert.equal(await page.evaluate(()=>activePane),pane);};
       const browse=async()=>{await page.evaluate(()=>FIELD_UI.browseDirectives());await settle();assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'directory');};
       const patient=async(age,weight)=>{if(!await page.locator('#ageIn').isVisible())await click(await page.locator('#critical').isVisible()?'#critPt .crit-edit':'#fieldEditPatient');assert.equal(await page.locator('#ageIn').isVisible(),true,'Age is a primary visible control');assert.equal(await page.locator('#wtIn').isVisible(),true,'Weight is a primary visible control');await page.locator('#ageIn').fill(String(age));if(!await page.locator('#ageIn').evaluate(el=>el===document.activeElement))focusFailures.push('Age input lost focus during recompute');await page.locator('#wtIn').fill(String(weight));if(!await page.locator('#wtIn').evaluate(el=>el===document.activeElement))focusFailures.push('Weight input lost focus during recompute');await settle();assert.equal(await page.locator('#patientDialog').count(),0);};
-      await page.goto(url);await page.waitForFunction(()=>typeof FIELD_UI!=='undefined'&&typeof FIELD_UI.browseDirectives==='function'&&document.querySelectorAll('#homeProblemGrid [data-home-group]').length===10);
+      await page.goto(url);await page.waitForFunction(()=>typeof FIELD_UI!=='undefined'&&typeof FIELD_UI.browseDirectives==='function'&&document.querySelector('#homeProblemGrid [data-home-group]'));
       if(process.env.DIRECTORY_ONLY){await runDirectoryChecks(page,settle,name);assert.deepEqual(errors,[]);console.log(`PASS ${name}: all34 directives grouped Core then Auxiliary, alphabetical within groups, source tags, search/no-results/clear, return query/scroll/focus, unchanged patient and320–844px theme/text layouts; Home search remains globally alphabetical.`);await context.close();continue;}
       assert.equal(await page.locator('#patientDialog').count(),0,'Patient controls no longer require a popup');assert.equal(await page.locator('#patientEntry').count(),1);const patientEntry=await page.locator('#patientEntry').elementHandle();
       assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'start','Calculator opens on the category start screen');assert.equal(await page.locator('#ageIn').isVisible(),true);assert.equal(await page.locator('#wtIn').isVisible(),true);
       const groups=await page.locator('#homeProblemGrid [data-home-group]').evaluateAll(es=>es.map(e=>e.dataset.homeGroup));
-      assert.equal(groups.length,10);
+      assert.deepEqual(groups,['arrest','rhythm','airbreath','neurometab','toxicology','painsedation','access','obnewborn']);
       assert.equal(await page.locator('#homeSearch').getAttribute('placeholder'),'Find a medical directive or medication');
       const covered=new Set();
       for(const group of groups){
@@ -186,7 +186,26 @@ async function runDirectoryChecks(page,settle,name){
         assert.equal(await page.evaluate(()=>activePane),'calc');
         const ids=await page.locator('#homeDirectiveList [data-home-directive]').evaluateAll(es=>es.map(e=>e.dataset.homeDirective));
         assert.ok(ids.length&&new Set(ids).size===ids.length,group+' contains distinct directives');
-        ids.forEach(id=>covered.add(id));
+        const cards=page.locator('#homeDirectiveList button.home-directive-card');
+        assert.equal(await cards.count(),ids.length);
+        assert.equal(await cards.evaluateAll(buttons=>buttons.every(b=>{
+          const d=DIR.find(d=>d.id===b.dataset.homeDirective);
+          return b.querySelector('span').textContent===d.n&&!!b.querySelector('svg')&&
+            (b.querySelector('small')?.textContent==='Aux')===(d.tag==='aux')&&
+            b.getBoundingClientRect().height>=44&&getComputedStyle(b).borderTopStyle==='solid';
+        })),true);
+        for(const id of ids){
+          assert.ok(!covered.has(id),id+' has only one Home category');
+          covered.add(id);
+        }
+        if(group==='airbreath'||group==='access'){
+          const target=group==='access'?'txa':'acpe';
+          assert.ok(ids.includes(target));
+          await click(`[data-home-directive="${target}"] svg`);
+          assert.equal(await page.locator('#homeDetailTitle').innerText(),target==='txa'?'Traumatic Hemorrhage (TXA)':'Acute Cardiogenic Pulmonary Edema');
+          await click('[data-home-back]');
+          assert.equal(await page.evaluate(()=>document.activeElement.dataset.homeDirective),target);
+        }
         if(group==='painsedation'){
           assert.deepEqual(ids,['analgesia','nausea','combative','psed']);
           await click('[data-home-directive="nausea"]');
@@ -197,7 +216,8 @@ async function runDirectoryChecks(page,settle,name){
         await click('#homeProblemBack');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.homeGroup),group);
       }
-      assert.deepEqual([...covered].sort(),await page.evaluate(()=>DIR.map(d=>d.id).sort()),'Every directive is reachable by category');
+      const directoryOnly=['oti','nti','sga','suction','cric','trauma'];
+      assert.deepEqual([...covered,...directoryOnly].sort(),await page.evaluate(()=>DIR.map(d=>d.id).sort()),'Only airway procedures and trauma arrest are omitted from the Home shortcuts');
       await click('#homeOpenCritical');assert.equal(await page.evaluate(()=>activePane),'critical');assert.equal(await page.evaluate(()=>critScenario),null,'Generic Critical entry does not invent a scenario');await nav('calc');
       await page.locator('#homeSearch').fill('midazolam');await click('#homeDirectory [data-home-directive="seizure"]');await click('[data-home-back]');assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'start');assert.equal(await page.locator('#homeSearch').inputValue(),'midazolam','Detail Back restores the category-start search');await page.locator('#homeSearch').fill('');assert.equal(await page.locator('#homeDirectory [data-home-directive]').count(),0,'Empty start search does not append the A–Z directory');
       assert.deepEqual(await page.locator('#fieldNav button[data-pane]').evaluateAll(es=>es.map(e=>e.dataset.pane)),['calc','critical','dir','tools']);
@@ -211,20 +231,37 @@ async function runDirectoryChecks(page,settle,name){
       assert.equal(await summary.isVisible(),false);
       await patient(2,'');await click('#patientDone');
       assert.equal(await summary.evaluate(el=>el.open),false);
-      await click('#homePatientSummary summary');
-      assert.deepEqual(await summary.locator('.patient-vitals b').allTextContents(),['75–130','20–30','≥94']);
+      const preview=summary.locator('summary .patient-vitals'),extra=summary.locator('.patient-summary-body');
+      assert.equal(await preview.isVisible(),true);
+      assert.equal(await extra.isVisible(),false);
+      assert.deepEqual(await preview.locator('b').allTextContents(),['75–130','20–30','≥94']);
+      await click('#homePatientSummary .patient-vitals >span:first-child b');
+      assert.equal(await extra.isVisible(),true);
       for(const text of ['1–3 years','Estimated weight','14 kg','SBP < 74 mmHg','< 4.0 mmol/L','Yellow','verify with tape']){
         assert.ok((await summary.textContent()).includes(text),text);
       }
       assert.match(await summary.locator('.patient-vitals-source a').getAttribute('href'),/#page=27$/);
       await patient(1,10);await click('#patientDone');
       assert.ok((await summary.innerText()).includes('< 3.0 mmol/L'));
-      await patient(28,80);await click('#patientDone');
-      assert.deepEqual(await summary.locator('.patient-vitals b').allTextContents(),['50–99','12–20','≥100']);
+      await click('#fieldEditPatient');
+      await page.locator('#ageIn').fill('28');
+      assert.equal(await summary.isVisible(),false,'Invalid age and weight hide stale vitals');
+      await page.locator('#wtIn').fill('80');await click('#patientDone');
+      assert.equal(await preview.isVisible(),true);
+      assert.equal(await extra.isVisible(),false);
+      assert.match(await preview.innerText(),/HR \(PCS\)/);
+      assert.match(await preview.innerText(),/Resting RR/);
+      assert.deepEqual(await preview.locator('b').allTextContents(),['50–99','12–20','≥100']);
+      await click('#homePatientSummary summary');
+      assert.equal(await extra.isVisible(),true);
       assert.ok(!(await summary.innerText()).includes('Broselow'));
+      await click('#homePatientSummary summary');
+      assert.equal(await extra.isVisible(),false);
+      assert.equal(await preview.isVisible(),true);
       await patient('',14);await click('#patientDone');
       assert.match(await summary.innerText(),/Age required/);
-      assert.equal(await summary.locator('.patient-vitals').count(),0);
+      assert.equal(await preview.isVisible(),false);
+      assert.equal(await preview.textContent(),'');
       await click('#newPtTop');
       assert.equal(await summary.isVisible(),false);
       assert.equal(await summary.evaluate(el=>el.open),false);

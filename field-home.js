@@ -19,25 +19,21 @@
   const guardedCriticalRows = new Set(['brady','cshock','tachy']);
   const byName = (a,b) => a.n.localeCompare(b.n,'en',{sensitivity:'base'});
   const directives = DIR.slice().sort(byName);
-  // Home covers the entire directory. Critical's high-acuity pathways are independent.
+  // Home shortcuts are a subset of the complete searchable A–Z directory.
   const homeGroups=[
     {id:'arrest',icon:'medicalArrest',label:'Medical Arrest / ROSC',ids:['arrest','rosc']},
-    {id:'rhythm',icon:'cardiac',label:'Cardiac',ids:['ischemia','brady','tachy','cshock','acpe']},
-    {id:'airway',label:'Airway Procedures',ids:['oti','nti','sga','suction','cric']},
+    {id:'rhythm',icon:'cardiac',label:'Cardiac',ids:['ischemia','brady','tachy','cshock']},
     {id:'airbreath',label:'Respiratory',ids:['bronch','croup','acpe','cpap','tension']},
     {id:'neurometab',label:'Neuro / Metabolic',ids:['seizure','hypogly','hyperk','adrenal']},
     {id:'toxicology',label:'Allergy / Toxicology',ids:['allergy','opioid']},
-    {id:'trauma',label:'Trauma',ids:['trauma','txa','tension']},
     {id:'painsedation',icon:'pill',label:'Pain, Nausea & Sedation',ids:['analgesia','nausea','combative','psed']},
-    {id:'access',label:'Fluids / Access',ids:['ivft','cvad','aio','pio']},
+    {id:'access',label:'Fluids, Access & Hemorrhage',ids:['ivft','txa','cvad','aio','pio']},
     {id:'obnewborn',label:'OB / Newborn',ids:['ob','nrp']}
   ];
   const problemIcons={
     medicalArrest:'<path d="M3 12C-1 4 8 1 12 6c4-5 13-2 9 6l-9 9-7-7M2 12h5l2-4 4 8 2-4h7"/>',
     cardiac:'<path d="M2 12h5l3-9 4 18 3-9h5"/>',
-    airway:'<path d="M4 3v7a10 10 0 0 0 10 10h5M8 3v7a6 6 0 0 0 6 6h5M2 3h8m5 12v6m-1-10V5a2 2 0 0 1 4 0v6m-4-1h4"/><rect x="18" y="15" width="4" height="6" rx="1"/>',
     toxicology:'<path d="M8 3h8m-6 0v6L4 19a1.5 1.5 0 0 0 1.5 2h13a1.5 1.5 0 0 0 1.5-2L14 9V3M8 13h8M10 17h.1m4 1h.1"/>',
-    trauma:'<path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/><path d="M12 9v4.5m0 3.5v.1"/>',
     access:'<path d="M12 2c-2 4-7.5 9-7.5 13a7.5 7.5 0 0 0 15 0c0-4-5.5-9-7.5-13ZM8 15a4 4 0 0 0 3 3.8"/>',
     pill:'<path d="M3.5 13.5a5 5 0 0 0 7 7l10-10a5 5 0 0 0-7-7Z M8.5 8.5l7 7"/>',
     calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.1m4 0h.1m4 0h.1M8 16h.1m4 0h.1m4 0h.1"/>',
@@ -69,7 +65,10 @@
     container.setAttribute('aria-label','Field workspace');
     container.innerHTML=`<div id="homeDirectoryBrowse">
       <details id="homePatientSummary" hidden>
-        <summary>${problemIcon('cardiac')}<span>Patient Summary</span><small></small>${problemIcon('next')}</summary>
+        <summary>
+          <span class="patient-summary-heading">${problemIcon('cardiac')}<span>Patient Summary</span><small></small>${problemIcon('next')}</span>
+          <span class="patient-vitals"></span>
+        </summary>
         <div class="patient-summary-body"></div>
       </details>
       <div class="home-heading"><div><div class="field-page-kicker" id="homeBrowseKicker">FIELD WORKSPACE</div><h1 id="homeBrowseTitle" tabindex="-1">What do you need?</h1><p id="homeBrowseDescription">Search or browse by category.</p></div></div>
@@ -112,12 +111,23 @@
       }
     });
   }
-  function directoryEntries(items,group='',letters=true){
+  function categoryCards(items){
+    return `<div class="home-directive-cards">${items.map(d=>{
+      const aux=d.tag==='aux';
+      return `<button type="button" class="home-directive-card" data-home-directive="${esc(d.id)}">
+        <span>${esc(d.n)}</span>
+        ${aux?'<small aria-hidden="true">Aux</small>':''}
+        <span class="home-screen-reader-only"> · ${aux?'Auxiliary':'ACP core'} · ${esc(d.pg)}</span>
+        ${problemIcon('next')}
+      </button>`;
+    }).join('')}</div>`;
+  }
+  function directoryEntries(items,group=''){
     let last='',html='';
     const heading=group?'h3':'h2';
     for(const d of items){
       const letter=d.n.slice(0,1).toLocaleUpperCase();
-      if(letters&&letter!==last){html+=`<${heading} class="home-letter" id="home-letter-${group?group+'-':''}${esc(letter)}">${esc(letter)}</${heading}>`;last=letter;}
+      if(letter!==last){html+=`<${heading} class="home-letter" id="home-letter-${group?group+'-':''}${esc(letter)}">${esc(letter)}</${heading}>`;last=letter;}
       html+=`<button type="button" class="home-directive-row" data-home-directive="${esc(d.id)}"><span>${esc(d.n)}</span><small>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</small><span aria-hidden="true">›</span></button>`;
     }
     return html;
@@ -125,11 +135,13 @@
   function renderPatientSummary(){
     const card=browse.querySelector('#homePatientSummary'),p=S.pt;
     const body=card.querySelector('.patient-summary-body');
-    const band=card.querySelector('summary small');
+    const band=card.querySelector('.patient-summary-heading small');
+    const vitals=card.querySelector('.patient-vitals');
     if(!p||S.validation.length||(p.ageYears==null&&p.weightKg==null)){
       card.open=false;
       card.hidden=true;
       band.textContent='';
+      vitals.replaceChildren();
       body.replaceChildren();
       return;
     }
@@ -141,16 +153,15 @@
       // The adult ranges include parenthetical thresholds. Keep these with the source note.
       const [hr,hrNote]=v.hr.split(' (');
       const [rr,rrNote]=v.rr.split(' (');
-      const metric=(name,value,unit)=>`<div><span>${name}</span><b class="num">${esc(value)}</b><small>${unit}</small></div>`;
-      metrics=`<div class="patient-vitals">
-        ${metric('Normal HR',hr,'bpm')}
-        ${metric(p.isPeds?'Normal RR':'Resting RR',rr,p.isPeds?'breaths/min':'breaths/min · EXT')}
-        ${metric('SBP cutoff','≥'+p.normoSBP,'mmHg')}
-      </div>`;
+      const metric=(name,value,unit)=>`<span><span>${name}</span><b class="num">${esc(value)}</b><small>${unit}</small></span>`;
+      metrics=metric(p.isPeds?'Normal HR':'HR (PCS)',hr,'bpm')
+        +metric(p.isPeds?'Normal RR':'Resting RR',rr,p.isPeds?'breaths/min':'breaths/min · EXT')
+        +metric('SBP cutoff','≥'+p.normoSBP,'mmHg');
       const notes=[hrNote,rrNote].filter(Boolean).map(note=>esc(note.replace(/\)$/,'')));
       source=`<div class="patient-vitals-source">${notes.length?notes.join(' · ')+'<br>':''}${esc(SRC_LINKS.PCS.name)} · ${referenceHTML(v.src)}</div>`;
     }
-    body.innerHTML=metrics+summaryRows(p,{home:true})+source;
+    vitals.innerHTML=metrics;
+    body.innerHTML=summaryRows(p,{home:true})+source;
   }
   function renderDirectory(){
     if(!directoryList)return;
@@ -170,7 +181,7 @@
     container.querySelector('#homeClearSearch').hidden=!state.query;
     if(group){
       const items=group.ids.map(id=>DIR.find(d=>d.id===id)).filter(Boolean);
-      directoryList.innerHTML=directoryEntries(items,'',false);
+      directoryList.innerHTML=categoryCards(items);
       count.textContent=`${items.length} directives`;
       return;
     }
