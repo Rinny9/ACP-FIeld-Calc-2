@@ -47,12 +47,13 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .field-interface #fieldNav{position:fixed;z-index:120;left:0;right:0;bottom:0;max-width:800px;margin:auto;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--card);border-top:1px solid var(--border);backdrop-filter:none;padding:7px 8px calc(8px + env(safe-area-inset-bottom));opacity:1;visibility:visible}.field-interface #fieldNav button{min-height:57px;font-size:12px;line-height:1.3;padding:8px 2px;gap:5px;color:var(--mut);border-radius:9px;min-width:0}.field-interface #fieldNav button svg{width:21px;height:21px}.field-interface #fieldNav button.on{background:var(--blue-dim);color:var(--teal)}
 /* Keep Critical easy to spot from every tab, in both display modes. */
 .field-interface #fieldNav button.crit{
-  background:#ff777d;color:#102331;border-radius:10px;justify-content:center;
+  background:transparent;color:#ff777d;border-radius:10px;justify-content:center;
   padding:6px 2px;gap:4px;font-size:14px;line-height:1.25;font-weight:600;
 }
 .field-interface #fieldNav button.crit svg{width:22px;height:22px}
-.field-interface #fieldNav button.crit.on{box-shadow:inset 0 0 0 2px currentColor}
-.field-interface #fieldNav button.crit:active{background:#f2636b}
+.field-interface.daylight #fieldNav button.crit:not(.on){color:var(--red)}
+.field-interface #fieldNav button.crit.on{background:#ff777d;color:#102331}
+.field-interface #fieldNav button.crit:active{background:var(--red-dim)}
 .field-interface #fieldPatientControls{max-width:800px;margin:auto;padding:12px 16px 10px;background:var(--card);scroll-margin-top:var(--field-header-height,64px)}
 .field-patient-panel{border:1px solid var(--border);border-radius:14px;padding:12px;background:var(--card)}.field-patient-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px;margin-bottom:12px}.field-patient-heading h2{font-size:16px;line-height:1.5;margin:0;color:var(--text)}.field-patient-heading>span{font-size:11px;color:var(--mut)}
 .field-interface #patientEntry{display:grid!important;grid-template-columns:minmax(0,1fr);gap:10px;border:0;border-radius:0;padding:0;margin:0;background:none;box-shadow:none}
@@ -424,3 +425,99 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   font-size:var(--care-label);letter-spacing:.4px;line-height:1.3;white-space:normal;
 }
 .care-guide .pain-sequence{margin-top:6px}
+
+/* Keep the summary and encounter actions within one thumb reach. */
+.field-interface #ptcard{flex-wrap:wrap;padding-block:7px}
+.field-patient-main{flex:1 1 204px}
+.patient-actions{display:flex;gap:7px;flex:1 0 auto}
+.field-interface .patient-actions button,#patientDone{
+  flex:1;min-height:44px;font-size:13px;font-weight:700;padding:6px 10px;border-radius:9px;line-height:1.3;
+}
+.field-interface #newPtTop{border:1px solid var(--border2);background:transparent;color:var(--text)}
+#patientDone{background:var(--blue-dim);color:var(--teal);flex:none;min-width:64px}
+#patientDone:disabled{opacity:.65}
+.field-interface .field-patient-heading{align-items:center;margin-bottom:6px}
+.field-interface #fieldPatientControls{padding-top:4px}
+.field-interface .field-patient-panel{padding-top:6px}
+.field-interface #patientEntry .fieldrow{padding-block:6px}
+.field-interface #patientEntry .advancedtoggle{min-height:44px;padding-top:6px}
+.field-interface #fieldPatientControls:not([hidden])+#ptbar:has(#fieldEditPatient[aria-expanded="true"]) .ptedit{display:none}
+.field-interface #fieldPatientControls:not([hidden])+#ptbar .patient-actions{flex:0 0 auto}
+@media(max-width:375px){
+  .field-interface #fieldPatientControls:not([hidden])+#ptbar .patient-actions{flex:auto}
+}
+
+/* Critical patient and airway preview */
+#critical{--preview:#83d3ff;--preview-fill:#1b3547}
+.daylight #critical{--preview:#125885;--preview-fill:#e1f0fa}
+#critical .crit-sticky{margin-bottom:8px}
+#critical .crit-context{padding-block:6px}
+#critical .crit-condition-label{font-size:calc(19px * var(--clinical-scale));line-height:1.2}
+#critical #critPt:has(#airwayPreview){
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0;
+  padding:0;border:1px solid var(--border2);border-radius:12px;background:var(--raise)
+}
+#critPt:has(#airwayPreview) button{
+  background:none;color:var(--text);border:0;border-radius:0;min-width:0;max-width:none;
+  min-height:54px;text-align:left;padding:7px 11px;font-size:calc(15px * var(--clinical-scale));
+  line-height:1.3;font-weight:700;overflow-wrap:anywhere
+}
+#critical #critPt:has(#airwayPreview) #airwayPreview{border-left:1px solid var(--border2)}
+#critical .preview-label{display:flex;align-items:center;gap:5px;color:var(--preview);font-size:.86em;margin-bottom:3px}
+.preview-label svg,#criticalJumps svg{width:17px;height:17px}
+.preview-label svg:last-child{margin-left:auto}
+#critical #critPt .crit-edit .cpw{font-size:inherit;line-height:inherit}
+.cpw i{border-left:1px solid var(--border2);margin:0 3px}
+.preview-estimate{display:block;font-size:.83em;color:var(--amber)}
+.edit-hint{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#criticalJumps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding-bottom:7px;grid-column:1/-1}
+#criticalJumps button{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;
+  font-weight:700;border:1px solid var(--border2);border-radius:9px;font-size:calc(14px * var(--clinical-scale));
+  color:var(--preview);background:var(--preview-fill)
+}
+#criticalJumps button:active,#critPt:has(#airwayPreview) button:active{background:var(--blue-dim)}
+#critical.crit-compact #critSubpaths,#critical.crit-compact .crit-overview>details,
+#critical.crit-compact .crit-overview:not(:has(.crit-targets)),
+#critical.crit-compact #crit-references,#critical.crit-compact .refonly,
+#critical.crit-compact #critContent .source-page,#critical .crit-sticky:has(.crit-picker:not([hidden])) #criticalJumps{display:none}
+#critical .crit-profile{padding:0;margin:4px 0 8px}
+#critical .crit-sectiontitle{margin:8px 0}
+#critical .crit-alert{line-height:1.45;padding:10px 12px}
+#critical .arrest-patch{border:1px solid var(--border2);background:var(--amber-dim);color:var(--text);font-weight:500}
+.arrest-patch strong{color:var(--amber);margin-right:.3em}
+#critical #defibCard.local .care-dose{padding:12px}
+#critical #defibCard.local .rname{font-size:calc(18px * var(--clinical-scale))}
+#critical #defibCard.local .rlines{margin-top:9px;padding-block:8px}
+#critical #defibCard.local .care-stats{margin:8px 0 0}
+#critical #defibCard.local .care-stats div{display:flex;align-items:center;justify-content:center;gap:6px}
+#critical #defibCard.local .care-stats dd{margin:0}
+@media(max-width:365px){
+  #critical #critPt:has(#airwayPreview) button{padding:6px;font-size:calc(13px * var(--clinical-scale))}
+  #criticalJumps button{gap:3px;font-size:calc(13px * var(--clinical-scale))}
+  #critical .preview-label svg:first-child{display:none}
+}
+@media(max-height:500px) and (min-width:540px){
+  #critical .crit-sticky{grid-template-columns:1fr 1fr}
+  #critical #critPt:has(#airwayPreview) button{font-size:13px;padding:4px 6px}
+  #critical .preview-label svg:first-child{display:none}
+  #criticalJumps{padding:3px 0}
+}
+.field-interface #fieldPatientControls:not([hidden])+#ptbar:has(.empty-patient){display:none}
+#critical:has(#critPicker:not([hidden])){overflow-anchor:none}
+#critical #critChange{padding:5px;font-size:13px}
+#critical #critChange span{flex:none;max-width:100%}
+@media(max-width:390px){#critical #critChange svg{display:none}}
+@media(max-height:500px) and (min-width:540px){#critical #critChange span{flex:1}}
+#critical.crit-compact #crit-treatment:has(#defibCard)>.crit-sectiontitle{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#critical #defibCard .rseq{grid-template-columns:repeat(2,minmax(0,1fr))}
+#critical #defibCard .rseq .rsv{padding:9px}
+#critical .crit-alert.arrest-patch{line-height:1.38}
+#critical .critical-formula{font-size:var(--care-copy);color:var(--mut);margin-top:10px}
+#critical .critical-formula b{color:var(--text)}
+#critical .care-dose .crit-profile{margin:10px 0 0;padding-top:9px;border-top:1px solid var(--border)}
+#critical .crit-alert.pain-patch{padding:0}
+#critical .crit-alert.pain-criteria{padding:0}
+#critical.crit-compact .crit-alert.pain-estimate{padding:8px 11px}
+#critical .pain-estimate>span.crit-extra{display:block}
+#critical.crit-compact .pain-patch p{padding:9px 12px}

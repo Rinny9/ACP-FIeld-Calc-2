@@ -27,8 +27,59 @@
   $('sexIn').previousElementSibling.textContent='Sex (adult airway)';$('htIn').previousElementSibling.textContent='Height (cm)';
   $('patientEntry').insertBefore($('estNote'),$('advancedToggle'));
   for(const input of [$('ageIn'),$('wtIn')])input.setAttribute('aria-describedby','estNote');
-  $('newPtTop').textContent='New patient';
-  const patientReset=document.createElement('div');patientReset.className='settingsrow';patientReset.innerHTML='<div class="sl">New patient<small>Clear this encounter; keep your service stock and display settings.</small></div>';patientReset.append($('newPtTop'));$('pane-info').querySelector('.inputcard').append(patientReset);
+  // One set of live inputs, with a persistent summary and reset action.
+  const reset=$('newPtTop'),actions=document.createElement('div');
+  actions.className='patient-actions';
+  actions.innerHTML='<button id="fieldEditPatient" type="button" class="ptedit" aria-controls="fieldPatientControls">Enter patient</button>';
+  actions.append(reset);
+  $('ptcard').replaceChildren(actions);
+  $('fieldEditPatient').onclick=openPatient;
+  const done=document.createElement('button');
+  done.type='button';done.id='patientDone';done.textContent='Done';
+  patientControls.querySelector('.field-patient-heading span').replaceWith(done);
+  function setEntry(open){
+    patientControls.hidden=!open;
+    for(const button of document.querySelectorAll('#fieldEditPatient,#critPt .crit-edit'))button.setAttribute('aria-expanded',String(open));
+  }
+  function finishEntry(){
+    if(S.validation.length)return;
+    setEntry(false);
+    const critical=activePane==='critical';
+    (critical?$('critical'):window).scrollTo(0,0);
+    (critical?$('critPt').querySelector('.crit-edit'):$('fieldEditPatient')).focus({preventScroll:true});
+  }
+  done.onclick=finishEntry;
+  patientControls.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();finishEntry();}
+  });
+  // Wait for the tap to land before moving the content under a finger.
+  let tapping=false;
+  document.addEventListener('pointerdown',()=>{tapping=true;},true);
+  document.addEventListener('pointercancel',()=>{tapping=false;},true);
+  document.addEventListener('pointerup',()=>{tapping=false;},true);
+  document.addEventListener('click',e=>{
+    if(!patientControls.hidden&&!S.validation.length&&!patientControls.contains(e.target)&&
+       !e.target.closest('#fieldEditPatient,.crit-edit,#newPtTop'))setEntry(false);
+  },true);
+  patientControls.addEventListener('focusout',()=>{
+    if(tapping)return;
+    requestAnimationFrame(()=>{
+      if(!tapping&&!patientControls.contains(document.activeElement)&&!S.validation.length)setEntry(false);
+    });
+  });
+  // Swiping past the entry panel also leaves it. Preserve the visible content
+  // on browsers without scroll anchoring, without interrupting input focus.
+  function checkEntryScroll(){
+    if(patientControls.hidden||S.validation.length||patientControls.contains(document.activeElement))return;
+    const critical=activePane==='critical',edge=critical?document.querySelector('.crit-sticky'):header;
+    if(patientControls.getBoundingClientRect().bottom>edge.getBoundingClientRect().bottom)return;
+    const anchor=critical?$('critContent'):document.querySelector('main');
+    const before=anchor.getBoundingClientRect().top;
+    setEntry(false);
+    (critical?$('critical'):window).scrollBy(0,anchor.getBoundingClientRect().top-before);
+  }
+  window.addEventListener('scroll',checkEntryScroll,{passive:true});
+  $('critical').addEventListener('scroll',checkEntryScroll,{passive:true});
   const baseEntryState=renderEntryState;renderEntryState=function(){S.entryCollapsed=false;baseEntryState();$('advancedToggle').innerHTML=`<span>Airway details (optional)<small>Adult ETT and ideal body weight</small></span><span class="field-airway-toggle-mark" aria-hidden="true">${S.advancedOpen?'−':'+'}</span>`;};
   const baseEstNote=renderEstNote;renderEstNote=function(){baseEstNote();if($('estNote').textContent==='Doses recompute live as you type.')$('estNote').style.display='none';};
   function placePatientControls(){
@@ -38,24 +89,67 @@
   }
   function openPatient(){
     closeCriticalPicker(false);
-    placePatientControls();renderEntryState();renderEstNote();
+    placePatientControls();setEntry(true);renderEntryState();renderEstNote();
     if(activePane==='critical')$('critical').scrollTo({top:0,behavior:'instant'});else window.scrollTo({top:0,behavior:'instant'});
     const input=$(S.mode==='wt'?'wtIn':'ageIn');input.focus({preventScroll:true});
   }
   window.editPatient=openPatient;window.criticalEditPatient=openPatient;
   $('newPtTop').onclick=()=>{const before=S.pt;newPatient();if(S.pt!==before){UI.goHome?.();requestAnimationFrame(openPatient);}};
 
+  const summary=document.createElement('div');
+  summary.className='field-patient-main';$('ptcard').prepend(summary);
   renderPtBar=function(){
     const p=S.pt,has=p&&(p.weightKg!=null||p.ageYears!=null),weight=p?.weightKg!=null?`${fmt(p.weightKg)}<span>kg</span>`:'—';
     const age=p?.ageYears!=null?critAgeLabel(p):'Age not entered';
-    const kind=p?.isPeds==null?'Age required':p.isPeds?'Pediatric':'Adult',source=p?.weightKg!=null?(p.weightSrc==='entered'?(S.wtUnit==='lb'?'Entered in lbs · converted to kg':'Entered weight'):`ESTIMATED · ${p.weightSrc}`):'Weight not entered';
-    const markup=`<div class="field-patient-main"><div class="field-weight"><small class="field-summary-label">Weight used</small><div class="num">${weight}</div></div><div class="field-patient-meta">${has?esc(age)+' · '+esc(kind):'Patient not entered'}<small>${esc(source)}</small></div></div><button id="fieldEditPatient" type="button" class="ptedit" onclick="editPatient()">${has?'Edit patient':'Enter patient'}</button>`;
-    // Stock input blur can recompute between pointerdown and click. Keep an
-    // unchanged patient strip (and its actual button) alive through that event.
-    if($('ptcard').innerHTML!==markup)$('ptcard').innerHTML=markup;
+    const kind=p?.isPeds==null?'Age required':p.isPeds?'Pediatric':'Adult',source=p?.weightKg!=null?(p.weightSrc==='entered'?(S.wtUnit==='lb'?'Entered in lbs · converted to kg':'Entered weight'):'ESTIMATED · Verify weight'):'Weight not entered';
+    summary.innerHTML=`<div class="field-weight"><small class="field-summary-label">Weight used</small><div class="num">${weight}</div></div><div class="field-patient-meta">${has?esc(age)+' · '+esc(kind):'Patient not entered'}<small>${esc(source)}</small></div>`;
+    $('ptcard').classList.toggle('empty-patient',!has&&!S.validation.length);
+    $('fieldEditPatient').textContent=has?'Edit patient':'Enter patient';
+    done.disabled=!!S.validation.length;
+    if(S.validation.length)setEntry(true);
     $('ptcard').classList.toggle('field-estimated',!!p?.weightKg&&p.weightSrc!=='entered');
   };
-  const baseCriticalPatient=critPatientCard;critPatientCard=function(p){const template=document.createElement('template');template.innerHTML=baseCriticalPatient(p);template.content.querySelector('.cpw')?.insertAdjacentHTML('afterbegin','<small class="field-summary-label">Weight used</small>');return template.innerHTML;};
+  const pencil=svg('<path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/>');
+  const lungs=svg('<path d="M12 2v8m-4 3 4-4 4 4M9 7C6 6 2 14 2 19c0 3 8 1 8-3V8Zm6 0c3-1 7 7 7 12 0 3-8 1-8-3V8Z"/>');
+  const baseCriticalPatient=critPatientCard;
+  critPatientCard=function(p){
+    const has=p&&(p.ageYears!=null||p.weightKg!=null);
+    if(!has||S.validation.length)return baseCriticalPatient(p);
+    const estimated=p.weightKg!=null&&p.weightSrc!=='entered';
+    const tube=critEssentialAirway(p).find(r=>r.name.startsWith('ETT —'));
+    const size=tube?.dose.split(' (')[0];
+    const airwayLabel=tube?'ETT '+(tube.name.includes('uncuffed')?'uncuffed ':p.ageYears<=12?'cuffed ':'')+size:'Age required';
+    const group=p.isPeds==null?'Age required':p.isPeds?'Pediatric':'Adult';
+    return `<button type="button" class="crit-edit crit-ptmain" onclick="criticalEditPatient()" aria-controls="fieldPatientControls" aria-expanded="${!patientControls.hidden}">
+      <span class="preview-label">${svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>')}${group} ${pencil}</span>
+      <span class="cpw num">${p.ageYears!=null?esc(critAgeLabel(p))+' <i></i> ':''}${p.weightKg!=null?fmt(p.weightKg)+' kg':'Weight required'}</span>
+      ${estimated?'<span class="preview-estimate">Estimated weight</span>':''}
+      <span class="edit-hint">Edit patient</span></button>
+      <button type="button" id="airwayPreview" data-jump="crit-airway">
+      <span class="preview-label">${lungs}Airway${svg('<path d="m6 9 6 6 6-6"/>')}</span>
+      <span class="num">${esc(airwayLabel)}</span></button>`;
+  };
+  const shortcuts=document.createElement('div');
+  shortcuts.id='criticalJumps';shortcuts.hidden=true;
+  shortcuts.setAttribute('role','group');shortcuts.setAttribute('aria-label','Jump to arrest treatment');
+  shortcuts.innerHTML=[
+    ['defibStart','Defib',svg('<path d="M14 2 4 14h7l-1 8 10-12h-7Z"/>')],
+    ['drugStart','Drugs',svg('<path d="m16 3 5 5m-2.5-2.5-4 4M10 6l8 8M12 8l-8 8 4 4 8-8M6 18l-4 4m6-10 2 2"/>')],
+    ['crit-airway','Airway',lungs]
+  ].map(([id,label,icon])=>`<button type="button" data-jump="${id}">${icon}${label}</button>`).join('');
+  $('critPicker').before(shortcuts);
+  $('critical').addEventListener('click',e=>{
+    const jump=e.target.closest('[data-jump]');
+    if(!jump)return;
+    closeCriticalPicker(false);
+    let target=$(jump.dataset.jump);
+    if(target?.id==='defibStart'&&!target.childElementCount)target=$('defibCard');
+    if(!target)return;
+    const panel=$('critical'),edge=panel.querySelector('.crit-sticky').getBoundingClientRect().bottom;
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    panel.scrollTop+=target.getBoundingClientRect().top-edge-8;
+  });
   // The calculator already supplies route groups. Never deduplicate on a
   // rounded number: sequences, different drugs and titrations can look alike.
   const careSymbols={
@@ -105,6 +199,7 @@
   }
   function careLayout(row,r){
     row.classList.add('care-row');
+    if(r.jumpId)row.id=r.jumpId;
     scheduleLayout(row,r);
     // Longer ranges, formulations and precision warnings get full-width lines.
     const compact=(dose,draw)=>/^\d{1,3}(?:\.\d{1,2})? (?:g|mcg|mg)(?: IV| IM| PO)?$/.test(dose)&&/^\d{1,3}(?:\.\d{1,2})? mL$/.test(draw);
@@ -119,6 +214,13 @@
     if(compact(grouped?grouped[1]:r.dose,r.ml))main?.classList.add('care-pair');
     for(const [i,line] of row.querySelectorAll('.rline').entries()){
       const v=r.lines[i];
+      // A calculated route still needs its name and maximum in compact mode.
+      const rule=r.critical&&v.m&&v.l.match(/^(.+?)( \([\d.]+ (?:mg|mcg)\/kg\))$/);
+      if(rule){
+        const label=line.querySelector('.rlL');
+        label.firstChild.textContent=rule[1];
+        label.firstChild.after(Object.assign(document.createElement('span'),{className:'crit-extra',textContent:rule[2]}));
+      }
       if(compact(v.d,v.m))line.classList.add('care-pair');
     }
     const dose=document.createElement('div'),guide=document.createElement('div');
@@ -246,7 +348,7 @@
   $('pedsToolsBack').onclick=()=>{pedsToolsNav.hidden=true;switchPane('tools');requestAnimationFrame(()=>{if(activePane!=='tools')return;window.scrollTo(0,toolHomeScroll);$('pediatricChartsTool')?.focus({preventScroll:true});});};
   const baseOpenTool=openTool;openTool=function(id,fromChip){if(!S.tool&&activePane==='tools')toolHomeScroll=window.scrollY;baseOpenTool(id,fromChip);requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool!==id)return;const bar=$('toolView').querySelector('.field-tool-nav');if(bar){const offset=header.getBoundingClientRect().height+$('ptbar').getBoundingClientRect().height;window.scrollTo({top:Math.max(0,bar.getBoundingClientRect().top+window.scrollY-offset),behavior:'instant'});if(!$('toolView').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('allToolsBack')?.focus({preventScroll:true});}});};
   const baseCloseTool=closeTool;closeTool=function(){const id=S.tool;baseCloseTool();requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool)return;window.scrollTo(0,toolHomeScroll);($('toolHome').querySelector(`[data-tool-id="${id}"]`)||$('pediatricChartsTool'))?.focus({preventScroll:true});});};
-  const baseSwitch=switchPane;switchPane=function(id){if(activePane==='peds'&&id!=='peds')pedsToolsNav.hidden=true;baseSwitch(id);sync();};
+  const baseSwitch=switchPane;switchPane=function(id){if(id!==activePane&&!S.validation.length)setEntry(false);if(activePane==='peds'&&id!=='peds')pedsToolsNav.hidden=true;baseSwitch(id);sync();};
   renderToolHome();
   scrollToCalculations=function(){requestAnimationFrame(()=>{
     const target=$('results').querySelector('.pathway-notice,.sec:not([data-sec="summary"])')||$('workflow');
@@ -259,15 +361,43 @@
   $('critClose').innerHTML=icons.arrow+'Calculator';$('critClose').onclick=()=>UI.goHome?UI.goHome():switchPane('calc');$('critClose').setAttribute('aria-label','Exit Critical and return to the Calculator home');
   // A tap outside the menu dismisses it without activating a covered control.
   $('critShade').addEventListener('click',()=>closeCriticalPicker());
+  // Return the persistent service profile to its host before rebuilding the cards.
+  const profile=$('critProfile');
   const baseCritical=renderCritGrid;
   renderCritGrid=function(){
-    baseCritical();const path=critPath();
-    // Keep resuscitation timing/checklists at the top. In other pathways the
-    // unchanged supporting overview follows treatment, without hiding it.
-    if(path&&!['arrest','rosc'].includes(path.id)){
-      const overview=$('critContent').querySelector('.crit-overview'),treatment=$('crit-treatment');
-      if(overview&&treatment)treatment.after(overview);
+    if(profile.parentElement!==$('critContent').parentElement)$('critContent').before(profile);
+    baseCritical();
+    const path=critPath(),root=$('critContent'),treatment=$('crit-treatment');
+    const preview=$('airwayPreview'),overview=root.querySelector('.crit-overview');
+    if(preview&&!path){
+      // Before a pathway is chosen the preview still opens the same equipment list.
+      $('critDetails').hidden=false;
+      root.innerHTML=critAirwayPanel(S.pt,critEquipment(S.pt));
     }
+    const defib=$('defibCard'),drugs=$('firstArrestDrug');
+    shortcuts.hidden=!(defib&&drugs&&$('crit-airway'));
+    if(!shortcuts.hidden){
+      const start=document.createElement('div');
+      start.id='defibStart';
+      if(S.pt.ageYears>=16){
+        const patch=DIR.find(d=>d.id==='arrest').patch;
+        start.innerHTML=`<div class="crit-alert arrest-patch"><strong>Patch point</strong> ${esc(patch)}</div>`;
+      }
+      const estimate=root.querySelector('.estimated-check');
+      if(estimate)start.append(estimate);
+      defib.before(start);
+      const drugStart=document.createElement('div');
+      drugStart.id='drugStart';
+      if(estimate)drugStart.innerHTML='<div class="crit-alert">Estimated weight. Confirm actual weight and independently cross-check every dose.</div>';
+      drugStart.append(profile);
+      drugs.before(drugStart);
+    }else{
+      // Keep verification with the first dose, ahead of optional references.
+      const firstDose=treatment?.querySelector('.care-dose');
+      if(firstDose)firstDose.insertBefore(profile,firstDose.querySelector('.card-details'));
+    }
+    // Keep actionable targets and the ROSC checklist available without opening details.
+    if(overview&&treatment&&path.id!=='rosc')treatment.after(overview);
     sync();
   };
   function sync(){
@@ -279,5 +409,5 @@
   }
   if('ResizeObserver'in window)new ResizeObserver(()=>document.documentElement.style.setProperty('--field-header-height',header.getBoundingClientRect().height+'px')).observe(header,{box:'border-box'});
   if(readFieldProfile().daylight==null)applyDaylight(true);
-  S.entryCollapsed=false;renderEntryState();renderPtBar();renderEstNote();renderPeds();syncDisplayControls();sync();
+  setEntry(true);S.entryCollapsed=false;renderEntryState();renderPtBar();renderEstNote();renderPeds();syncDisplayControls();sync();
 })();

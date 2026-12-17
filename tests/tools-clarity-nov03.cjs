@@ -12,7 +12,7 @@ const engine=source=>{const context=vm.createContext({module:{exports:{}}});vm.r
 assert.equal(clinical(html),clinical(baseline),'Clinical constants/doses/formulas/gates and directive text match outside the two fixed, audited Childbirth summary fields');
 assert.equal(html.slice(html.indexOf('const SRC_LINKS='),html.indexOf('function rowHTML(')),baseline.slice(baseline.indexOf('const SRC_LINKS='),baseline.indexOf('function rowHTML(')),'All source links, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart values remain exact');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.3'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.4'/);
 const current=engine(html),previous=engine(baseline);
 for(const ageYears of [0,1/365.25,2,8,12,18,28,65,null])for(const weightKg of [4,18,33.3,40,80,125,null]){
   const input={ageYears,weightKg,suppressWeightEstimate:weightKg==null},pt=current.buildPatient(input);
@@ -100,7 +100,7 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
       if(process.env.INFUSION_ONLY){
         await page.locator('#ageIn').fill('28');
         for(const weight of [80,90]){
-          await page.locator('#wtIn').fill(String(weight));await settle();
+          await page.evaluate(()=>editPatient());await page.locator('#wtIn').fill(String(weight));await settle();
           for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932},{width:844,height:390}])for(const daylight of [false,true])for(const large of [false,true]){
             await page.setViewportSize(size);await page.evaluate(({daylight,large})=>{document.body.classList.toggle('daylight',daylight);document.body.classList.toggle('large-text',large);},{daylight,large});
             for(const id of ['brady','cshock'])for(const view of ['home','calculator','critical']){
@@ -157,7 +157,7 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
       await returnButton.click();await settle();assert.equal(await page.evaluate(()=>activePane),'tools');assert.equal(await page.evaluate(()=>S.tool),null);assert.equal(await page.locator('#pediatricChartsTool').evaluate(element=>element===document.activeElement),true,'Return to Tools restores shortcut focus');await open('drip');assert.equal(await page.locator('#dripLbl').innerText(),drip,'Pediatric round trip preserves drip entries');await back();
       await click('#fieldNav [data-pane="dir"]');await click('#referenceTabs [data-reference-pane="peds"]');assert.equal(await page.locator('#pedsToolsNav').isVisible(),false,'Ordinary Reference entry does not retain an unrelated Tools return');
       for(const [age,weight]of [[2,14],[28,80],[65,90]]){
-        await page.locator('#ageIn').fill(String(age));await page.locator('#wtIn').fill(String(weight));await settle();
+        await page.evaluate(()=>editPatient());await page.locator('#ageIn').fill(String(age));await page.locator('#wtIn').fill(String(weight));await settle();
         const original=await page.evaluate(()=>drugCalcs(S.pt).arrest.find(row=>row.name==='Lidocaine (if not amiodarone)')),ett=original.sub.match(/^ETT ([\d.,]+)\/([\d.,]+) mg$/).slice(1);
         for(const view of ['home','calculator','critical']){
           await page.evaluate(view=>{if(view==='home')FIELD_UI.openDirective('arrest');else if(view==='critical'){switchPane('critical');selectCriticalPath('arrest');}else{FIELD_UI.showAllCalculations();selectCase('arrest');}},view);await settle();
@@ -171,7 +171,7 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
           await card.locator('.card-details').evaluate(element=>element.open=true);assert.match(await card.locator('.card-details').innerText(),/lidocaine.*20 mg\/mL/i);assert.doesNotMatch(await card.locator('.card-details').innerText(),/amiodarone/i,'Detailed concentration also excludes the alternative drug');
         }
       }
-      await page.locator('#ageIn').fill('28');await page.locator('#wtIn').fill('60');await settle();await click('#fieldNav [data-pane="calc"]');await click('#settingsTop');const lidocaineStock=page.locator('#concList .settingsrow').filter({hasText:'lidocaine'}).locator('input');await lidocaineStock.fill('10');await lidocaineStock.dispatchEvent('change');await settle();
+      await page.evaluate(()=>editPatient());await page.locator('#ageIn').fill('28');await page.locator('#wtIn').fill('60');await settle();await click('#fieldNav [data-pane="calc"]');await click('#settingsTop');const lidocaineStock=page.locator('#concList .settingsrow').filter({hasText:'lidocaine'}).locator('input');await lidocaineStock.fill('10');await lidocaineStock.dispatchEvent('change');await settle();
       for(const view of ['home','calculator','critical']){
         await page.evaluate(view=>{if(view==='home')FIELD_UI.openDirective('arrest');else if(view==='critical'){switchPane('critical');selectCriticalPath('arrest');}else{FIELD_UI.showAllCalculations();selectCase('arrest');}},view);await settle();
         const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment',card=page.locator(region+' .row').filter({hasText:'Lidocaine (if not amiodarone)'});
@@ -180,7 +180,7 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
         await card.locator('.card-details').evaluate(element=>element.open=true);assert.match(await card.locator('.card-details').innerText(),/lidocaine: 10 mg\/mL/);assert.doesNotMatch(await card.locator('.card-details').innerText(),/2%|amiodarone/i);
         if(view==='critical'){assert.match(await card.locator('.rsml').first().innerText(),/9 mL @ 10 mg\/mL/);assert.doesNotMatch(await card.locator('.rsml').first().innerText(),/2%/);}
       }
-      await click('#fieldNav [data-pane="calc"]');await click('#settingsTop');await lidocaineStock.fill('20');await lidocaineStock.dispatchEvent('change');await page.locator('#wtIn').fill('');await settle();assert.equal(await page.evaluate(()=>S.pt.weightKg),null);
+      await click('#fieldNav [data-pane="calc"]');await click('#settingsTop');await lidocaineStock.fill('20');await lidocaineStock.dispatchEvent('change');await click('#fieldEditPatient');await page.locator('#wtIn').fill('');await settle();assert.equal(await page.evaluate(()=>S.pt.weightKg),null);
       for(const view of ['home','calculator','critical']){
         await page.evaluate(view=>{if(view==='home')FIELD_UI.openDirective('arrest');else if(view==='critical'){switchPane('critical');selectCriticalPath('arrest');}else{FIELD_UI.showAllCalculations();selectCase('arrest');}},view);await settle();
         const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment',card=page.locator(region+' .row').filter({hasText:'Lidocaine (if not amiodarone)'});

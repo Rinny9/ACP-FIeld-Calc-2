@@ -12,7 +12,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Patient presentation preserves clinical source outside the two fixed, audited Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Source mappings and reference helpers remain unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Pediatric chart transcription remains unchanged');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.3'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.4'/);
 const files=new Map([['/',html],['/index.html',html],...['field-ui.css','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname,body=files.get(name);res.writeHead(body?200:404,{'Content-Type':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8'});res.end(body||'Not found');});
 const shots=process.env.SCREENSHOT_DIR;if(shots)fs.mkdirSync(shots,{recursive:true});
@@ -64,13 +64,14 @@ function geometry(){
       for(const size of [{width:320,height:568},{width:390,height:844},{width:430,height:932},{width:844,height:390}])for(const daylight of [false,true])for(const large of [false,true]){
         await page.setViewportSize(size);await page.evaluate(({daylight,large})=>{document.body.classList.toggle('daylight',daylight);document.body.classList.toggle('large-text',large);},{daylight,large});
         for(const pane of ['calc','critical','dir','tools']){
-          await click(`#fieldNav [data-pane="${pane}"]`);const issues=await page.evaluate(geometry);if(issues.length)failures.push({size,daylight,large,pane,issues});
+          await click(`#fieldNav [data-pane="${pane}"]`);await click(pane==='critical'?'#critPt .crit-edit':'#fieldEditPatient');
+          const issues=await page.evaluate(geometry);if(issues.length)failures.push({size,daylight,large,pane,issues});
           assert.equal(await originalInput.evaluate(el=>el===document.getElementById('ageIn')),true,'Input node identity survives pane moves');
         }
         if(shots&&size.width===390){await click('#fieldNav [data-pane="calc"]');await page.screenshot({path:path.join(shots,`${name}-patient-${large?'large':'normal'}-${daylight?'day':'night'}.png`)});}
       }
       assert.deepEqual(failures,[],name+': patient groups, unit controls and labels fit every display mode');
-      await click('#fieldNav [data-pane="calc"]');await page.locator('#ageIn').fill('4');await page.locator('#wtIn').fill('18');await settle();
+      await click('#fieldNav [data-pane="calc"]');await click('#fieldEditPatient');await page.locator('#ageIn').fill('4');await page.locator('#wtIn').fill('18');await settle();
       assert.equal(await page.evaluate(()=>critScenario),null,'Entering patient data does not assign a Critical scenario');
       const originalDrugs=await page.evaluate(()=>JSON.stringify(drugCalcs(S.pt)));
       await page.locator('#ageUnit').selectOption('m');assert.equal(await page.locator('#ageIn').inputValue(),'48');assert.equal(await page.evaluate(()=>S.pt.ageYears),4);
@@ -81,7 +82,7 @@ function geometry(){
       await page.locator('#wtIn').fill('');await settle();assert.equal(await page.evaluate(()=>S.pt.weightKg),await page.evaluate(()=>buildPatient({ageYears:4,weightKg:null}).weightKg));assert.equal(await page.locator('#ptcard').evaluate(el=>el.classList.contains('field-estimated')),true);assert.match(await page.locator('#ptcard').innerText(),/ESTIMATED/);assert.equal(await page.locator('#estNote').isVisible(),true);assert.match(await page.locator('#estNote').innerText(),/estimated/i);
       assert.equal(await page.locator('#estNote').evaluate(el=>!!(el.compareDocumentPosition(document.getElementById('advancedToggle'))&Node.DOCUMENT_POSITION_FOLLOWING)),true,'Estimated/validation status precedes optional airway details');
       await page.locator('#wtIn').fill('18');await click('#advancedToggle');assert.equal(await page.locator('#advancedPatient').isVisible(),true);assert.equal(await page.locator('#sexIn').isVisible(),true);assert.equal(await page.locator('#htIn').isVisible(),true);await click('#advancedToggle');
-      await click('#fieldNav [data-pane="critical"]');await page.evaluate(()=>selectCriticalPath('seizure'));await settle();
+      await click('#fieldNav [data-pane="critical"]');await page.evaluate(()=>selectCriticalPath('seizure'));await settle();await click('#critPt .crit-edit');
       await page.locator('#ageIn').fill('');await page.locator('#ageIn').pressSequentially('28',{delay:15});assert.equal(await page.locator('#ageIn').inputValue(),'28');assert.equal(await page.locator('#ageIn').evaluate(el=>el===document.activeElement),true);
       await page.locator('#wtIn').fill('');await page.locator('#wtIn').pressSequentially('80',{delay:15});assert.equal(await page.locator('#wtIn').inputValue(),'80');assert.equal(await page.locator('#wtIn').evaluate(el=>el===document.activeElement),true);assert.ok(await page.locator('#crit-treatment .row').count()>0);
       await page.locator('#wtIn').fill('2');await settle();assert.ok(await page.evaluate(()=>S.validation.length)>0);assert.equal(await page.locator('#critical .row').count(),0);assert.equal(await page.locator('#crit-treatment').getAttribute('data-patient-validation'),'blocked');assert.equal(await page.locator('#estNote').isVisible(),true);assert.equal(await page.locator('#wtIn').evaluate(el=>el===document.activeElement),true);

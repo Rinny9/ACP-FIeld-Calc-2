@@ -28,6 +28,7 @@ async function run(engine,installed=false){
       assert.ok(search.y+search.height+6<=nav.y,'Focused search clears bottom navigation');
     }
     if(!cdp)await page.evaluate(()=>document.documentElement.style.removeProperty('--safe-top'));
+    await page.click('#fieldEditPatient');
     await page.fill('#ageIn','28');
     await page.fill('#wtIn','80');
     const settle=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));

@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.3">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.4">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.3</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.4</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -579,7 +579,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.3</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.4</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -595,7 +595,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Offline scope:</b> once the offline pack is ready, calculations and in-app summaries work offline. Linked source PDFs require an internet connection or separately downloaded copies.</p>
       <p class="p"><b>Draw-volume display:</b> calculated medication draws use the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Critical → Arrest uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.3 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.4 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -1673,6 +1673,14 @@ function rowHTML(r){
     if(/^(?:q\s?\d|(?:max|cum(?:ulative)?)\b|×\s?\d)/i.test(part)&&!/patch|BHP/i.test(part))schedule.push(part);
     else if(part)notes.push(part);
   }
+  // Only a redundant weight-based formula can move into details. Keep
+  // fallback dosing, maxima, intervals and conditional instructions visible.
+  const formulas=[];
+  if(r.critical&&r.ml){
+    for(let i=notes.length-1;i>=0;i--){
+      if(/^(?:up to )?[\d.]+(?:–[\d.]+)? (?:mg|mcg|mL)\/kg(?: \([\d.]+ mL\/kg\))?$/.test(notes[i]))formulas.unshift(...notes.splice(i,1));
+    }
+  }
   const repeat=[r.rep,...schedule].filter(Boolean).join(' · '),concentration=r.concentrationDetails??concentrationDetails(r);
   const detailKey=r.name||'';
   return `<div class="row ${r.tone||'pcs'}">
@@ -1683,6 +1691,7 @@ function rowHTML(r){
     ${repeat?`<div class="rrep" aria-label="Repeat interval and maximum">${esc(repeat)}</div>`:''}
     ${r.when?criteriaHTML(r.when,'✓ Conditions','rcond'):''}
     ${r.contra?criteriaHTML(r.contra,'✗ Contraindications','rcontra'):''}
+    ${formulas.length?`<div class="critical-formula crit-extra"><b>Dose calculation</b><br>${esc(formulas.join(' · '))}</div>`:''}
     ${notes.length||r.analgesiaSequence?`<div class="rsub"><b>Administration / cautions</b><br>${(r.critical?criticalNotesHTML:referenceHTML)(notes.join(' · '))}${r.analgesiaSequence?`<p class="pain-sequence">${painSequenceHTML()}</p>`:''}</div>`:''}
     ${r.src||concentration?`<details class="card-details" data-detail-key="${esc(detailKey)}"${cardDetailsOpen[detailKey]?' open':''}><summary>${concentration?'Concentration & reference':'Reference details'}</summary>${concentration?`<div><b>Concentration / formulation used</b><br>${esc(concentration)}</div>`:''}${r.src?srcLink(r.src):''}</details>`:''}
   </div>`;
@@ -1726,6 +1735,10 @@ function treatmentRowsHTML(rows,directive,critical=false){
       // Include the interval rule on each affected card, even without other notes.
       card.analgesiaSequence=true;
       card.sub=r.sub?.replace(' · sequential with opioids, not co-administered','');
+    }
+    if(critical&&d?.id==='arrest'){
+      if(r.name==='Defibrillation — manual')card.jumpId='defibCard';
+      if(r.name==='EPINEPHrine IV/IO/CVAD')card.jumpId='firstArrestDrug';
     }
     // Local manual shock sequence only. The Calculator, under-8 weight-based
     // energies, synchronized cardioversion and the published PDC stay independent.
@@ -2639,8 +2652,11 @@ function critRowsForPath(p,id){
   }else if(id==='ob')out.rows=critOrder(d.ob,['Shoulder dystocia','Breech','Oxytocin']);
   const eligibility=critAgeEligibility(p,id);
   if(eligibility&&eligibility.eligible!==true)out.rows=[];
+  out.rows=critUnique(out.rows);out.equipment=critEquipment(p);return out;
+}
+function critEquipment(p){
   const essential=critEssentialAirway(p);
-  out.rows=critUnique(out.rows);out.equipment=[...essential,...critAirRows(p).filter(r=>!essential.some(e=>e.name===r.name))];return out;
+  return [...essential,...critAirRows(p).filter(r=>!essential.some(e=>e.name===r.name))];
 }
 function critSection(title,rows,note,id,footer=''){
   if(!rows.length)return'';
@@ -2691,7 +2707,7 @@ $('critDetails').onclick=()=>{
     .find(el=>el.getBoundingClientRect().bottom>edge);
   const before=anchor?.getBoundingClientRect().top;
   setCriticalDetails(panel.classList.contains('crit-compact'));
-  if(anchor)panel.scrollTop+=anchor.getBoundingClientRect().top-before;
+  if(anchor&&panel.scrollTop>0)panel.scrollTop+=anchor.getBoundingClientRect().top-before;
   saveFieldProfile();
 };
 function critChoiceLabel(label){
@@ -2704,7 +2720,7 @@ function renderCritPaths(){
   if(!path)critPickerMode=null;
   document.querySelector('.crit-sticky').classList.toggle('picker-open',!el.hidden);
   sub.classList.toggle('many',!!group&&(group.paths.length>3||group.id==='painsedation'));
-  $('critContext').innerHTML=group&&path?`<span class="crit-group-label">${esc(group.label)}</span><b class="crit-condition-label">${critChoiceLabel(path.label)}</b>`:'<b class="crit-condition-label">Choose a category</b>';
+  $('critContext').innerHTML=group&&path?`<span class="crit-group-label">${esc(group.label)}</span><b class="crit-condition-label">${critChoiceLabel(path.id==='arrest'?'Medical arrest':path.label)}</b>`:'<b class="crit-condition-label">Choose a category</b>';
   $('critChange').hidden=!path;
   $('critDetails').hidden=!path;
   $('critChangeLabel').textContent=critPickerMode?'Close chooser':'Change condition';
@@ -2807,8 +2823,8 @@ function critWarnings(p,id){
     const verify='Confirm an actual weight and independently cross-check every dose before administration.';
     h+=id==='pain'?`<div class="crit-alert pain-estimate">
       <strong><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10.3 4a2 2 0 0 1 3.4 0l8 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.7-3Z"/><path d="M12 9v5m0 3v.1"/></svg>Estimated weight · ${fmt(p.weightKg)}&nbsp;kg</strong>
-      <span>${esc(p.weightSrc)}</span><p>${verify}</p>
-    </div>`:`<div class="crit-alert"><b>Estimated weight in use:</b> ${fmt(p.weightKg)} kg from ${esc(p.weightSrc)}. ${verify}</div>`;
+      <span class="crit-extra">${esc(p.weightSrc)}</span><p>${verify}</p>
+    </div>`:`<div class="crit-alert estimated-check"><b>Estimated weight in use: ${fmt(p.weightKg)} kg</b><span class="crit-extra"> from ${esc(p.weightSrc)}</span>. ${verify}</div>`;
   }
   if(p&&p.ageYears==null)h+=`<div class="crit-alert red"><b>Age unknown:</b> age-gated directives, thresholds and maximums remain suppressed. Do not infer adult eligibility from weight.</div>`;
   if(p&&p.weightKg==null)h+=`<div class="crit-alert red"><b>Weight required:</b> weight-based doses and draw volumes cannot be safely populated.</div>`;
@@ -2817,9 +2833,9 @@ function critWarnings(p,id){
   const eligibility=critAgeEligibility(p,id);
   if(eligibility&&eligibility.eligible!==true&&['arrest','newborn','acpe','psed','croup','opioid'].includes(id))h+=`<div class="crit-alert ${eligibility.eligible==null?'red':'patch'}"><b>${esc(eligibility.label)} age condition: ${esc(eligibility.required)}.</b> ${eligibility.eligible==null?'Confirm age before applying this standing directive.':'The entered age is outside this standing directive; seek BHP direction.'} <b>No treatment dose is displayed.</b></div>`;
   if(id==='cshock')h+=`<div class="crit-alert patch"><b>Cardiogenic shock eligibility:</b> ≥18 y · STEMI-positive 12-lead ECG · cardiogenic shock with hypotension. Contact BHP if bradycardic.${p&&p.ageYears!=null&&p.ageYears<18?' <b>Outside the adult directive: no treatment dose is displayed. Patch to a BHP for direction.</b>':''} ${srcLink('PCS p.126–128')}</div>`;
-  if(p&&p.ageYears!=null&&p.ageYears<18&&id==='brady')h+=`<div class="crit-alert patch"><b>Pediatric authorization:</b> the standing bradycardia directive is ≥18 y. <b>Adult targets and standing treatment doses are suppressed.</b> The published PDC values are chart-band BHP patch-reference data only, not patient-specific calculations or authorization to treat.<div class="crit-actions"><button type="button" onclick="openCriticalPeds()">Open Peds patch reference</button></div></div>`;
+  if(p&&p.ageYears!=null&&p.ageYears<18&&id==='brady')h+=`<div class="crit-alert patch"><b>Pediatric authorization:</b> the standing bradycardia directive is ≥18 y. <b>Adult targets and standing treatment doses are suppressed.</b> The published PDC values are chart-band BHP patch-reference data only, not patient-specific calculations or authorization to treat.<div class="crit-actions crit-extra"><button type="button" onclick="openCriticalPeds()">Open Peds patch reference</button></div></div>`;
   if(p&&p.ageYears!=null&&p.ageYears<18&&id==='hyperk')h+=`<div class="crit-alert patch"><b>Pediatric authorization:</b> the standing Hyperkalemia Medical Directive is limited to patients ≥18 years old. Patch to a BHP for direction; no adult dose is displayed.</div>`;
-  if(p&&p.ageYears!=null&&p.ageYears<18&&id==='tachy'){const info=critPedsBandInfo(p);h+=`<div class="crit-alert patch"><b>MANDATORY BHP PATCH — PEDIATRIC TACHYDYSRHYTHMIA:</b> age &lt;18 is outside the standing Tachydysrhythmia Medical Directive. The PDC drug doses and electrical settings below are patch-reference data only; treatment requires a BHP order. Report age, actual weight, rhythm/rate, QRS width/regularity, perfusion/hemodynamic status, IV/IO access and response to prior measures.${info.band?`<div class="crit-band"><b>${esc(info.basis)}</b>${info.note?`<br>${esc(info.note)}`:''}<span class="crit-extra"> · <a class="rlink" href="${srcHref('PDC',info.band.pg)}" target="_blank" rel="noopener">PDC v5.4 p.${info.band.pg} (PDF ${info.band.pg-55}) ↗</a></span></div>`:info.note?`<div class="crit-band"><b>Chart band unavailable</b><br>${esc(info.note)}</div>`:''}<div class="crit-actions"><button type="button" onclick="openCriticalPeds()">Open full Peds reference</button></div></div>`;}
+  if(p&&p.ageYears!=null&&p.ageYears<18&&id==='tachy'){const info=critPedsBandInfo(p);h+=`<div class="crit-alert patch"><b>MANDATORY BHP PATCH — PEDIATRIC TACHYDYSRHYTHMIA:</b> <span class="crit-extra">Age &lt;18 is outside the standing Tachydysrhythmia Medical Directive.</span> The PDC drug doses and electrical settings below are patch-reference data only; treatment requires a BHP order. Report age, actual weight, rhythm/rate, QRS width/regularity, perfusion/hemodynamic status, IV/IO access and response to prior measures.${info.band?`<div class="crit-band"><b>${esc(info.basis)}</b>${info.note?`<br>${esc(info.note)}`:''}<span class="crit-extra"> · <a class="rlink" href="${srcHref('PDC',info.band.pg)}" target="_blank" rel="noopener">PDC v5.4 p.${info.band.pg} (PDF ${info.band.pg-55}) ↗</a></span></div>`:info.note?`<div class="crit-band"><b>Chart band unavailable</b><br>${esc(info.note)}</div>`:''}<div class="crit-actions crit-extra"><button type="button" onclick="openCriticalPeds()">Open full Peds reference</button></div></div>`;}
   return h;
 }
 function renderCritGrid(){
@@ -2852,7 +2868,7 @@ function renderCritGrid(){
     const treatmentSection=data.rows.length?critSection(pedsTachy?'Pediatric drugs — BHP patch':path.id==='psed'?'Procedural sedation':path.id==='pain'?'Pain — analgesia':path.id==='combative'?'Chemical sedation — combative patient':'Patient-specific treatment',data.rows,'dose → draw volume','crit-treatment'):`<section class="crit-empty" id="crit-treatment" tabindex="-1"><b>No treatment calculation available for this patient</b>Airway reference values below do not establish treatment eligibility. Confirm patient data and use the full directive / BHP direction.</section>`;
     const equipmentSection=critAirwayPanel(p,data.equipment);
     const electricalSection=critSection('Pediatric electrical therapy — BHP patch',data.electrical,'PDC sequential settings','crit-electrical');
-    html+=path.id==='arrest'?equipmentSection+treatmentSection:treatmentSection+electricalSection+equipmentSection;
+    html+=treatmentSection+electricalSection+equipmentSection;
   }
   const related=path.directives.map(id=>DIR.find(d=>d.id===id)).filter(Boolean);
   const directiveControl=related.length>1?`<details class="directive-chooser" data-detail-key="directives-${path.id}"${cardDetailsOpen['directives-'+path.id]?' open':''}><summary>Full directives · choose (${related.length})</summary><div>${related.map(d=>`<button type="button" onclick="openCriticalDirective('${d.id}')">${esc(d.n)}</button>`).join('')}</div></details>`:`<button type="button" onclick="openCriticalDirective()">Full directive</button>`;
@@ -3247,7 +3263,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.17.3';
+const APP_BUILD='2026.12.17.4';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3336,7 +3352,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.17.3"></script>
-<script src="./field-home.js?v=2026.12.17.3"></script>
+<script src="./field-shell.js?v=2026.12.17.4"></script>
+<script src="./field-home.js?v=2026.12.17.4"></script>
 </body>
 </html>
