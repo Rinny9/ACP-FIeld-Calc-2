@@ -1,4 +1,4 @@
-// Critical-only service settings and optional references. TEST_WEBKIT=1 runs both engines.
+// Local manual shock sequence and optional references. TEST_WEBKIT=1 runs both engines.
 const assert=require('node:assert/strict');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path');
@@ -32,7 +32,7 @@ async function run(engine){
       assert.deepEqual(await shocks.locator('.rlL').allTextContents(),['Shock 1','Shock 2','Shock 3']);
       assert.deepEqual(await shocks.locator('.rlD').allTextContents(),['120 J','150 J','200 J']);
       assert.equal(await shocks.locator('.care-stats dd').innerText(),'2 min');
-      assert.match(await page.evaluate(()=>drugCalcs(S.pt).arrest[0].dose),/RBHP/,'Calculator still uses the general direction');
+      assert.match(await page.evaluate(()=>drugCalcs(S.pt).arrest[0].dose),/RBHP/,'General PCS calculation remains independent of device settings');
     }
     const detailLink=shocks.locator('[data-source="PCS"][data-page="102"]');
     assert.equal(await detailLink.isVisible(),false);
@@ -120,8 +120,23 @@ async function run(engine){
     await page.evaluate(()=>switchPane('critical'));
     await choose(8,28);
     assert.equal(await toggle.innerText(),'Hide Details','Device preference survives reload');
+    await page.evaluate(()=>FIELD_UI.openDirective('arrest'));
+    const home=page.locator('#homeDirectiveDetail'),manual=home.locator('.home-dose-list .row').first();
+    for(const [age,weight] of [[25,90],[8,null],[8,28],[7,20],[0,4],[null,25]]){
+      await page.evaluate(([age,weight])=>{S.ageVal=age;S.wtVal=weight;recompute();},[age,weight]);
+      assert.equal(await home.locator('#defibCard').count(),0,'Only Critical has the Defib jump target');
+      assert.equal(await home.locator('.local').count(),age>=8?1:0);
+      if(age>=8){
+        assert.match(await manual.innerText(),/ZOLL X Series Advanced · ≥8 y/);
+        assert.match(await manual.innerText(),/Local protocol/);
+        assert.deepEqual(await manual.locator('.rlD').allTextContents(),['120 J','150 J','200 J']);
+        assert.equal(await manual.locator('.care-stats dd').innerText(),'2 min');
+      }else if(age===7){
+        assert.deepEqual(await manual.locator('.rsv>.num').allTextContents(),['40 J','80 J']);
+      }else assert.equal(await home.locator('.home-dose-list').count(),0);
+    }
     assert.deepEqual(errors,[]);
-    console.log('PASS',engine.name(),'local sequence and age boundaries, unchanged pediatric and calculator paths, compact vs detailed views across all Critical conditions, ROSC, preference, layout and large text.');
+    console.log('PASS',engine.name(),'Calculator and Critical local shock sequence, pediatric and unknown-age boundaries, Critical details, ROSC, preference, layout and large text.');
   }finally{await browser.close();}
 }
 (async()=>{await run(chromium);if(process.env.TEST_WEBKIT)await run(webkit)})().catch(e=>{console.error(e);process.exitCode=1});

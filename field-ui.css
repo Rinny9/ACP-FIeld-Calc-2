@@ -284,6 +284,14 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .field-interface .care-summary>p{font-size:14px;color:var(--mut);margin:0 0 12px}
 .field-interface .care-indication{margin-bottom:7px}
 .field-interface .home-heading:has(.care-jump) h1{margin-block:0 4px}
+/* Keep the first shock values in view when the arrest title needs a full row. */
+#homeDirectory[data-selected-directive="arrest"] .home-heading:has(.care-jump){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;
+}
+#homeDirectory[data-selected-directive="arrest"] .home-heading:has(.care-jump)>div{display:contents}
+#homeDirectory[data-selected-directive="arrest"] .home-heading :is(h1,p){grid-column:1/-1}
+#homeDirectory[data-selected-directive="arrest"] .care-jump{grid-area:1/2;margin:0;min-height:44px}
+#homeDirectory[data-selected-directive="arrest"] .home-heading .home-back{margin:0}
 .field-interface .care-guide>.rsrc+.source-hint{line-height:1.45}
 .field-interface .care-drug .rname:has(.care-purpose){align-items:flex-start}
 .field-interface .dbody .dir-open-dose{display:flex;width:100%;align-items:center;justify-content:center;margin:10px 0 0;font-size:15px}
@@ -470,22 +478,22 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 #critical.crit-compact #critContent :is(.crit-extra,.rsrc:has(a),.source-hint,.card-details:not(#critAirwayGuidance)){display:none}
 
 /* Three explicitly numbered manual shocks, even at phone width. */
-.field-interface #critical .local .rlines{
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rlines{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
   border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:12px 0;
 }
-.field-interface #critical .local .rline{
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rline{
   border:0;border-radius:0;text-align:center;margin:0;padding:0 2px;gap:4px;
 }
-.field-interface #critical .local .rline+.rline{border-left:1px solid var(--border)}
-.field-interface #critical .local .rlL{
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rline+.rline{border-left:1px solid var(--border)}
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rlL{
   display:block;color:var(--mut);font-size:var(--care-label);border:0;padding:0;margin:0;
 }
-.field-interface #critical .local .rlD{font-size:clamp(20px,7cqi,var(--care-value));white-space:nowrap}
-.field-interface #critical .local .rlM:empty{display:none}
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rlD{font-size:clamp(20px,7cqi,var(--care-value));white-space:nowrap}
+.field-interface :is(#critical,#homeDirectiveDetail) .local .rlM:empty{display:none}
 @container(max-width:275px){
-  .field-interface #critical .local .rlD{font-size:21px}
-  .field-interface #critical .local .rlL{font-size:14px}
+  .field-interface :is(#critical,#homeDirectiveDetail) .local .rlD{font-size:21px}
+  .field-interface :is(#critical,#homeDirectiveDetail) .local .rlL{font-size:14px}
 }
 
 /* Critical analgesia: distinguish a required patch from an estimated weight. */
@@ -500,7 +508,7 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .pain-estimate svg,.pain-patch svg{width:1.2em;height:1.2em;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
 .pain-estimate>span{display:block;font-size:.93em;margin:3px 0}
 .pain-estimate p,.pain-patch p{color:var(--text)}
-#critical .pain-patch{padding:0;border:2px solid var(--purple)}
+:is(#critical,#homeDirectiveDetail) .pain-patch{padding:0;border:2px solid var(--purple)}
 .pain-patch h3,.care-dose .pain-patch-badge{
   background:var(--purple);color:var(--bg);
 }
@@ -576,12 +584,12 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 #critical .crit-alert{line-height:1.45;padding:10px 12px}
 #critical .arrest-patch{border:1px solid var(--border2);background:var(--amber-dim);color:var(--text);font-weight:500}
 .arrest-patch strong{color:var(--amber);margin-right:.3em}
-#critical #defibCard.local .care-dose{padding:12px}
-#critical #defibCard.local .rname{font-size:calc(18px * var(--clinical-scale))}
-#critical #defibCard.local .rlines{margin-top:9px;padding-block:8px}
-#critical #defibCard.local .care-stats{margin:8px 0 0}
-#critical #defibCard.local .care-stats div{display:flex;align-items:center;justify-content:center;gap:6px}
-#critical #defibCard.local .care-stats dd{margin:0}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .care-dose{padding:12px}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .rname{font-size:calc(18px * var(--clinical-scale))}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .rlines{margin-top:9px;padding-block:8px}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .care-stats{margin:8px 0 0}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .care-stats div{display:flex;align-items:center;justify-content:center;gap:6px}
+:is(#critical #defibCard,#homeDirectiveDetail .row).local .care-stats dd{margin:0}
 @media(max-width:365px){
   #critical #critPt:has(#airwayPreview) button{padding:6px;font-size:calc(13px * var(--clinical-scale))}
   #criticalJumps button{gap:3px;font-size:calc(13px * var(--clinical-scale))}

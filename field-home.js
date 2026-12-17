@@ -218,7 +218,7 @@
   }
   function patientNotices(p,id){
     const criticalId=criticalIds[id];
-    if(criticalId)return critWarnings(p,criticalId);
+    if(criticalId)return critWarnings(p,criticalId,'home');
     let html='';
     if(S.validation.length)html+=`<div class="warnbanner red"><b>Verify patient:</b> ${S.validation.map(esc).join(' ')}</div>`;
     if(p?.weightSrc&&p.weightSrc!=='entered')html+=`<div class="warnbanner"><b>Estimated weight in use:</b> ${esc(fmt(p.weightKg))} kg from ${esc(p.weightSrc)}. Confirm an actual weight and independently cross-check every dose.</div>`;
@@ -232,17 +232,26 @@
     const p=S.pt,hasPatient=!!p&&(p.ageYears!=null||p.weightKg!=null),valid=hasPatient&&!S.validation.length;
     const data=valid?calculationsFor(d,p):{rows:[],electrical:[]};
     const pediatricChart=d.id==='tachy'&&p?.ageYears!=null&&p.ageYears<18;
-    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.group?'‹ '+esc(state.group.label):state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${hasPatient?'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>':'<button type="button" class="home-action" data-home-edit>Enter patient</button>'}</div><p class="care-indication">${esc(d.ind)}</p>`;
-    if(!hasPatient)html+='<div class="warnbanner"><b>Enter the patient to see applicable calculations.</b> The complete directive reference remains available below; selecting a directive does not establish treatment eligibility.</div>';
-    else html+=patientNotices(p,d.id);
-    if(d.patch)html+=`<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}</div>`;
+    const analgesia=d.id==='analgesia';
+    const action=!hasPatient?'<button type="button" class="home-action" data-home-edit>Enter patient</button>'
+      :analgesia?'':'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>';
+    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.group?'‹ '+esc(state.group.label):state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${action}</div><p class="care-indication">${esc(d.ind)}</p>`;
+    if(!hasPatient&&!analgesia)html+='<div class="warnbanner"><b>Enter the patient to see applicable calculations.</b> The complete directive reference remains available below; selecting a directive does not establish treatment eligibility.</div>';
+    if(hasPatient)html+=patientNotices(p,d.id);
+    if(d.patch&&!analgesia)html+=`<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}</div>`;
     if(REFERENCE_REVIEW[d.id])html+=`<div class="warnbanner red">${referenceHTML(REFERENCE_REVIEW[d.id])}</div>`;
     if(data.rows.length){
-      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(data.rows,d.n)}</div></section>`;
+      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(data.rows,d.n,'home')}</div></section>`;
+    }else if(analgesia){
+      html+=`<p class="home-empty">${hasPatient?'No patient-specific calculation available.':'Enter age and weight to see applicable calculations.'} See Analgesia in the Reference tab for the full directive.</p>`;
     }else{
       html+=`<section class="home-calculations home-reference-only"><h2 id="homeCalculationTitle">${hasPatient?'No patient-specific treatment calculation available':'Directive reference'}</h2><p>${hasPatient?'No calculated treatment card is returned for this directive and the entered patient. Confirm patient data and directive eligibility; do not infer a dose from another pathway.':'Enter age and weight to populate supported calculations. This reference can still be read without a patient.'}</p><button type="button" class="home-action" data-home-all>Open all calculations</button></section>`;
     }
     if(data.electrical.length)html+=`<section class="home-calculations"><h2>Pediatric electrical therapy — BHP patch reference</h2>${data.electrical.map(calculatorRowHTML).join('')}</section>`;
+    if(!analgesia)html+=fullReference(d);
+    detail.innerHTML=html;
+  }
+  function fullReference(d){
     // The separate References tab contains its own copy of this card. Keep
     // accordion target IDs unique while preserving the original renderer.
     const reference=document.createElement('template');
@@ -253,8 +262,7 @@
       heading.append(...referenceButton.childNodes);heading.querySelector('.dchevron')?.remove();
       referenceButton.replaceWith(heading);
     }
-    html+=`<section class="home-reference" aria-labelledby="homeReferenceTitle"><h2 id="homeReferenceTitle" tabindex="-1">Full directive reference</h2>${reference.innerHTML}</section>`;
-    detail.innerHTML=html;
+    return `<section class="home-reference" aria-labelledby="homeReferenceTitle"><h2 id="homeReferenceTitle" tabindex="-1">Full directive reference</h2>${reference.innerHTML}</section>`;
   }
   function renderHome(){
     ensureHome();if(!container)return;

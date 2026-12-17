@@ -12,7 +12,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Clinical source unchanged except the two fixed, audited Emergency Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Existing source URLs, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
-const build='2026.12.17.6',assets=['field-ui.css','field-shell.js','field-home.js'];
+const build='2026.12.17.7',assets=['field-ui.css','field-shell.js','field-home.js'];
 for(const name of assets)assert.ok(html.includes(name+'?v='+build),'Versioned asset linked: '+name);
 const files=new Map([['/index.html',html],['/',html],['/baseline.html',baseline],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')]),...['manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname,body=files.get(pathname);res.writeHead(body?200:404,{'Content-Type':pathname.endsWith('.css')?'text/css; charset=utf-8':pathname.endsWith('.js')?'text/javascript; charset=utf-8':pathname.endsWith('.svg')?'image/svg+xml':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8'});res.end(body||'Not found');});
@@ -270,13 +270,31 @@ async function runDirectoryChecks(page,settle,name){
       await page.evaluate(()=>editPatient());await settle();assert.equal(await page.evaluate(()=>document.activeElement.id),'ageIn','Edit patient focuses the existing inline Age input');
       await patient(28,80);assert.equal(await page.evaluate(()=>critScenario),null,'Patient entry never assigns a Critical condition');
       await page.locator('#homeSearch').fill('Symptomatic Bradycardia');assert.equal(await page.locator('#homeDirectory [data-home-directive="brady"]').isVisible(),true);await page.locator('#homeSearch').fill('');
-      // Every directory item opens its own original reference, including skills
-      // without medication calculations. Source page mappings remain unchanged.
+      // Analgesia uses the Reference tab instead of repeating the full directive.
       for(const directive of expected){
         await browse();await click(`#homeDirectory [data-home-directive="${directive.id}"]`);
+        if(directive.id==='analgesia'){
+          const view=page.locator('#homeDirectiveDetail');
+          assert.equal(await view.locator('[data-home-reference],.home-reference,.dcard,.pain-criteria,.pain-patch,.warnbanner').count(),0);
+          assert.equal(await view.locator('.care-row').count(),6);
+          assert.equal(await view.locator('.care-row .rcond').filter({hasText:/unaltered/i}).count(),6);
+          assert.equal(await view.locator('.care-row .rcontra').count(),6);
+          assert.ok(await view.locator('.care-row .source-page').count()>0);
+          assert.equal(await page.locator('#dirList .dcard[data-id="analgesia"]').count(),1);
+          continue;
+        }
         assert.equal(await page.locator(`#pane-calc .dcard[data-id="${directive.id}"]`).count(),1,directive.name+' retains the complete source directive');
         const links=await page.locator(`#pane-calc .dcard[data-id="${directive.id}"] .dir-source a`).evaluateAll(es=>es.map(e=>e.href));assert.ok(links.length,directive.name+' has its source pages');
       }
+      await page.evaluate(()=>FIELD_UI.openDirective('analgesia'));await settle();
+      const painView=page.locator('#homeDirectiveDetail');
+      for(const [age,weight,drugs] of [[11,30,'morphine, fentaNYL or ketamine'],[12,40,'ketamine'],[17,60,'ketamine'],[18,60,null]]){
+        await patient(age,weight);await click('#patientDone');
+        assert.equal(await painView.locator('.pain-criteria,.warnbanner,.home-reference,[data-home-reference]').count(),0);
+        assert.equal(await painView.locator('.pain-patch').count(),drugs?1:0);
+        if(drugs)assert.equal(await painView.locator('.pain-patch strong').innerText(),drugs);
+      }
+      await patient(28,80);await click('#patientDone');
       await browse();await click('#homeDirectory [data-home-directive="seizure"]');
       const seizure=page.locator('#pane-calc .row').filter({hasText:'Midazolam — active seizure'});assert.equal(await seizure.count(),1);assert.match(await seizure.innerText(),/5 mg/);assert.match(await seizure.innerText(),/10 mg/);assert.match(await seizure.innerText(),/Draw volume/i);
       await nav('critical');assert.equal(await page.evaluate(()=>critScenario),null);assert.notEqual(await page.locator('#critical').getAttribute('aria-modal'),'true');assert.notEqual(await page.locator('#critical').getAttribute('role'),'dialog');
