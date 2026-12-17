@@ -12,7 +12,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Clinical source unchanged except the two fixed, audited Emergency Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Existing source URLs, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
-const build='2026.12.17.4',assets=['field-ui.css','field-shell.js','field-home.js'];
+const build='2026.12.17.5',assets=['field-ui.css','field-shell.js','field-home.js'];
 for(const name of assets)assert.ok(html.includes(name+'?v='+build),'Versioned asset linked: '+name);
 const files=new Map([['/index.html',html],['/',html],['/baseline.html',baseline],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')]),...['manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname,body=files.get(pathname);res.writeHead(body?200:404,{'Content-Type':pathname.endsWith('.css')?'text/css; charset=utf-8':pathname.endsWith('.js')?'text/javascript; charset=utf-8':pathname.endsWith('.svg')?'image/svg+xml':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8'});res.end(body||'Not found');});
@@ -172,11 +172,32 @@ async function runDirectoryChecks(page,settle,name){
       const nav=async pane=>{await click(`#fieldNav [data-pane="${pane}"]`);assert.equal(await page.evaluate(()=>activePane),pane);};
       const browse=async()=>{await page.evaluate(()=>FIELD_UI.browseDirectives());await settle();assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'directory');};
       const patient=async(age,weight)=>{if(!await page.locator('#ageIn').isVisible())await click(await page.locator('#critical').isVisible()?'#critPt .crit-edit':'#fieldEditPatient');assert.equal(await page.locator('#ageIn').isVisible(),true,'Age is a primary visible control');assert.equal(await page.locator('#wtIn').isVisible(),true,'Weight is a primary visible control');await page.locator('#ageIn').fill(String(age));if(!await page.locator('#ageIn').evaluate(el=>el===document.activeElement))focusFailures.push('Age input lost focus during recompute');await page.locator('#wtIn').fill(String(weight));if(!await page.locator('#wtIn').evaluate(el=>el===document.activeElement))focusFailures.push('Weight input lost focus during recompute');await settle();assert.equal(await page.locator('#patientDialog').count(),0);};
-      await page.goto(url);await page.waitForFunction(()=>typeof FIELD_UI!=='undefined'&&typeof FIELD_UI.browseDirectives==='function'&&document.querySelectorAll('#homeProblemGrid [data-home-group]').length===6);
+      await page.goto(url);await page.waitForFunction(()=>typeof FIELD_UI!=='undefined'&&typeof FIELD_UI.browseDirectives==='function'&&document.querySelectorAll('#homeProblemGrid [data-home-group]').length===10);
       if(process.env.DIRECTORY_ONLY){await runDirectoryChecks(page,settle,name);assert.deepEqual(errors,[]);console.log(`PASS ${name}: all34 directives grouped Core then Auxiliary, alphabetical within groups, source tags, search/no-results/clear, return query/scroll/focus, unchanged patient and320–844px theme/text layouts; Home search remains globally alphabetical.`);await context.close();continue;}
       assert.equal(await page.locator('#patientDialog').count(),0,'Patient controls no longer require a popup');assert.equal(await page.locator('#patientEntry').count(),1);const patientEntry=await page.locator('#patientEntry').elementHandle();
       assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'start','Calculator opens on the category start screen');assert.equal(await page.locator('#ageIn').isVisible(),true);assert.equal(await page.locator('#wtIn').isVisible(),true);
-      assert.deepEqual(await page.locator('#homeProblemGrid [data-home-group]').evaluateAll(es=>es.map(e=>e.dataset.homeGroup)),await page.evaluate(()=>CRIT_GROUPS.map(group=>group.id)),'Home retains all six clinical categories');
+      const groups=await page.locator('#homeProblemGrid [data-home-group]').evaluateAll(es=>es.map(e=>e.dataset.homeGroup));
+      assert.equal(groups.length,10);
+      assert.equal(await page.locator('#homeSearch').getAttribute('placeholder'),'Find a medical directive or medication');
+      const covered=new Set();
+      for(const group of groups){
+        const tile=`#homeProblemGrid [data-home-group="${group}"]`;
+        await click(tile);
+        assert.equal(await page.evaluate(()=>activePane),'calc');
+        const ids=await page.locator('#homeDirectiveList [data-home-directive]').evaluateAll(es=>es.map(e=>e.dataset.homeDirective));
+        assert.ok(ids.length&&new Set(ids).size===ids.length,group+' contains distinct directives');
+        ids.forEach(id=>covered.add(id));
+        if(group==='painsedation'){
+          assert.deepEqual(ids,['analgesia','nausea','combative','psed']);
+          await click('[data-home-directive="nausea"]');
+          assert.equal(await page.locator('#homeDetailTitle').innerText(),'Nausea / Vomiting');
+          await click('[data-home-back]');
+          assert.equal(await page.evaluate(()=>document.activeElement.dataset.homeDirective),'nausea');
+        }
+        await click('#homeProblemBack');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.homeGroup),group);
+      }
+      assert.deepEqual([...covered].sort(),await page.evaluate(()=>DIR.map(d=>d.id).sort()),'Every directive is reachable by category');
       await click('#homeOpenCritical');assert.equal(await page.evaluate(()=>activePane),'critical');assert.equal(await page.evaluate(()=>critScenario),null,'Generic Critical entry does not invent a scenario');await nav('calc');
       await page.locator('#homeSearch').fill('midazolam');await click('#homeDirectory [data-home-directive="seizure"]');await click('[data-home-back]');assert.equal(await page.evaluate(()=>FIELD_UI.directoryState.mode),'start');assert.equal(await page.locator('#homeSearch').inputValue(),'midazolam','Detail Back restores the category-start search');await page.locator('#homeSearch').fill('');assert.equal(await page.locator('#homeDirectory [data-home-directive]').count(),0,'Empty start search does not append the A–Z directory');
       assert.deepEqual(await page.locator('#fieldNav button[data-pane]').evaluateAll(es=>es.map(e=>e.dataset.pane)),['calc','critical','dir','tools']);
@@ -186,6 +207,28 @@ async function runDirectoryChecks(page,settle,name){
       await old.close();
       if(process.env.FIELD_MODELS_ONLY){console.log(`PASS ${name}: exact clinical/source models and medication/equipment DOM, allowing only the independently tested Lidocaine route labels and corrected stock display.`);await context.close();continue;}
       const expected=await page.evaluate(()=>[...DIR].sort((a,b)=>a.n.localeCompare(b.n,'en',{sensitivity:'base'})).map(d=>({id:d.id,name:d.n,tag:d.tag,pg:d.pg})));
+      const summary=page.locator('#homePatientSummary');
+      assert.equal(await summary.isVisible(),false);
+      await patient(2,'');await click('#patientDone');
+      assert.equal(await summary.evaluate(el=>el.open),false);
+      await click('#homePatientSummary summary');
+      assert.deepEqual(await summary.locator('.patient-vitals b').allTextContents(),['75–130','20–30','≥94']);
+      for(const text of ['1–3 years','Estimated weight','14 kg','SBP < 74 mmHg','< 4.0 mmol/L','Yellow','verify with tape']){
+        assert.ok((await summary.textContent()).includes(text),text);
+      }
+      assert.match(await summary.locator('.patient-vitals-source a').getAttribute('href'),/#page=27$/);
+      await patient(1,10);await click('#patientDone');
+      assert.ok((await summary.innerText()).includes('< 3.0 mmol/L'));
+      await patient(28,80);await click('#patientDone');
+      assert.deepEqual(await summary.locator('.patient-vitals b').allTextContents(),['50–99','12–20','≥100']);
+      assert.ok(!(await summary.innerText()).includes('Broselow'));
+      await patient('',14);await click('#patientDone');
+      assert.match(await summary.innerText(),/Age required/);
+      assert.equal(await summary.locator('.patient-vitals').count(),0);
+      await click('#newPtTop');
+      assert.equal(await summary.isVisible(),false);
+      assert.equal(await summary.evaluate(el=>el.open),false);
+      assert.equal(await summary.locator('.patient-summary-body').textContent(),'');
       await browse();assert.equal(expected.length,34);await assertDirectoryGroups(page,expected,'Secondary directory');
       await page.evaluate(()=>editPatient());await settle();assert.equal(await page.evaluate(()=>document.activeElement.id),'ageIn','Edit patient focuses the existing inline Age input');
       await patient(28,80);assert.equal(await page.evaluate(()=>critScenario),null,'Patient entry never assigns a Critical condition');
@@ -211,7 +254,8 @@ async function runDirectoryChecks(page,settle,name){
       const last=page.locator('#critical button,#critical a[href],#critical summary');await last.evaluateAll(es=>es.filter(el=>el.getClientRects().length&&!el.disabled&&(!el.closest('details:not([open])')||el.matches('summary'))).at(-1).focus());await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>!!document.activeElement.closest('#critical')),false,'Critical is a region, not a keyboard focus trap');
       await nav('tools');await page.evaluate(()=>openTool('drip'));await page.locator('#dvol').fill('100');await page.locator('#dmin').fill('10');assert.match(await page.locator('#toolView').innerText(),/100 gtt\/min/);assert.deepEqual(await page.locator('#dset option').evaluateAll(es=>es.map(e=>e.value)),['10','60']);
       await nav('critical');assert.equal(await page.evaluate(()=>critScenario),'brady','Tab navigation preserves selected Critical condition');await nav('tools');assert.equal(await page.locator('#dvol').inputValue(),'100','Tool entry survives navigation');
-      await nav('calc');await click('#homeProblemGrid [data-home-group="neurometab"]');assert.equal(await page.evaluate(()=>activePane),'critical');assert.equal(await page.evaluate(()=>critScenario),'seizure','Explicit category selection opens its real pathway');
+      await nav('calc');await click('#homeProblemGrid [data-home-group="neurometab"]');assert.equal(await page.evaluate(()=>activePane),'calc');assert.equal(await page.evaluate(()=>critScenario),'brady','Home categories leave Critical selection intact');
+      await click('[data-home-directive="seizure"]');assert.equal(await page.locator('#homeDetailTitle').innerText(),'Seizure');
       await page.evaluate(()=>closeTool());await patient(2,14);await browse();await click('#homeDirectory [data-home-directive="croup"]');
       const dex=page.locator('#pane-calc .row').filter({hasText:'Dexamethasone PO — croup'});assert.equal(await dex.count(),1);assert.match(await dex.innerText(),/7 mg/);assert.match(await dex.innerText(),/0.7 mL/);
       await nav('critical');await page.evaluate(()=>selectCriticalPath('tachy'));await settle();assert.ok(await page.locator('#crit-treatment .row').count()>0);assert.equal(await page.locator('#crit-treatment .row .field-stock').count(),0,'PDC pediatric Tachy rows must not present chart draw amounts as service-stock concentration');

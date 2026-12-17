@@ -61,16 +61,88 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .field-interface #patientEntry input,.field-interface #patientEntry select{width:100%;min-width:0;min-height:48px;font-size:20px;padding:8px 10px}.field-interface #patientEntry select{font-size:16px;padding:8px}.field-interface #patientEntry .unitseg{display:flex;min-width:0}.field-interface .unitseg button{flex:1;min-width:44px;min-height:48px;font-size:16px;padding:6px;color:var(--mut)}.field-interface .unitseg button.on{background:var(--blue-dim);color:var(--teal)}
 .field-interface #patientEntry .advancedtoggle{grid-column:1/-1;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;margin:1px 0 0;padding:11px 0 0;border:0;border-top:1px solid var(--border);border-radius:0;background:none;font-size:13px;color:var(--teal);text-align:left}.field-interface #patientEntry .advancedtoggle small{display:block;color:var(--mut);font-size:11px;line-height:1.5;font-weight:500;margin-top:2px}.field-airway-toggle-mark{font-size:22px;line-height:1;flex:none}.field-interface #advancedPatient,.field-interface #estNote{grid-column:1/-1}.field-interface #advancedPatient>.fieldrow{grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 0 2px;border:0;background:none}.field-interface .estnote{font-size:13px;line-height:1.6;margin:0;padding:9px 10px}.field-interface .newpt{min-height:44px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;color:var(--red);background:var(--red-dim)}
 .field-interface .field-summary-label{display:block;font-size:11px;line-height:1.4;letter-spacing:.5px;text-transform:uppercase;font-weight:700;color:var(--mut);margin-bottom:3px}.field-interface .field-weight{font-size:27px}.field-interface #critical .cpw>.field-summary-label{font-size:11px}.field-interface #critical #fieldPatientControls{padding:1px 0 8px;background:transparent}.field-interface #critical .field-patient-heading{margin:0 0 10px}.field-interface #critical #fieldPatientControls+.crit-paths{margin-top:8px}
-.home-problem-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:24px 0 12px}.home-problem-heading h2{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);margin:0}.home-problem-heading span{font-size:12px;color:var(--mut)}
 .home-critical-action{width:100%;min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--red-dim);border:1px solid var(--red);border-radius:12px;color:var(--red);font-size:17px;font-weight:750;text-align:left}.home-critical-action svg{width:24px;height:24px;flex:none}.home-critical-action small{display:block;font-size:12px;line-height:1.55;font-weight:550;margin-top:3px}
-.home-problem-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-problem-tile{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);min-height:120px;text-align:left;font-size:16px;font-weight:750;line-height:1.4}.home-problem-icon{display:grid;place-items:center;color:var(--teal);width:36px;height:36px;border-radius:10px;background:var(--blue-dim)}.home-problem-icon svg{width:23px;height:23px}.home-problem-tile[data-home-group="arrest"] .home-problem-icon{background:var(--red-dim);color:var(--red)}.home-secondary-actions{display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);margin-top:20px;padding-top:12px}.home-secondary-actions .home-action{font-size:14px}
+#homePatientSummary{
+  border:1px solid var(--border2);border-radius:14px;background:var(--card);
+  margin:0 0 12px;line-height:1.42;--summary-pad:clamp(10px,3.5vw,16px);
+}
+#homePatientSummary summary{
+  display:flex;align-items:center;gap:8px;padding:11px var(--summary-pad);
+  font-size:calc(16px * var(--clinical-scale));min-height:48px;list-style:none;
+}
+#homePatientSummary summary::-webkit-details-marker{display:none}
+#homePatientSummary summary svg{color:var(--teal);width:22px;height:22px}
+#homePatientSummary summary small{color:var(--teal);text-align:right;margin-left:auto;font-size:.84em}
+#homePatientSummary summary svg:last-child{color:var(--mut);width:17px;height:17px;transform:rotate(90deg)}
+#homePatientSummary[open] summary svg:last-child{transform:rotate(-90deg)}
+.patient-vitals{display:grid;grid-template-columns:1fr 1.1fr 1fr;padding:2px 0 13px;border-bottom:1px solid var(--border2)}
+.patient-vitals>div{padding-inline:var(--summary-pad) 3px;color:var(--mut);font-size:calc(13px * var(--clinical-scale))}
+.patient-vitals>div+div{border-left:1px solid var(--border2)}
+.patient-vitals b{display:block;color:var(--text);font-size:calc(clamp(19px,5.6vw,24px) * var(--clinical-scale));line-height:1.35;letter-spacing:-.6px}
+.patient-vitals small{display:block;font-size:.9em}
+#homePatientSummary .kv{
+  margin-inline:var(--summary-pad);padding:11px 0;display:grid;
+  grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:6px;
+}
+#homePatientSummary .kv .s,.patient-vitals-source{color:var(--mut);font-size:calc(12px * var(--clinical-scale));line-height:1.5}
+.patient-vitals-source{padding:12px var(--summary-pad);font-weight:600}
+@media(max-width:379px){
+  #homePatientSummary summary{gap:5px}
+  .patient-vitals>div{padding-left:7px}
+  #homePatientSummary .kv{display:flex;flex-wrap:wrap}
+  #homePatientSummary .kv .v{margin-left:auto}
+}
+@media(max-width:419px){
+  .large-text .patient-vitals{grid-template-columns:1fr;gap:5px}
+  .large-text .patient-vitals>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;border:0;padding-inline:var(--summary-pad)}
+  .large-text .patient-vitals b{margin-left:auto}
+}
+.home-screen-reader-only,.home-search label[for="homeSearch"]{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+@media(max-width:379px){
+  #homeSearch::placeholder{font-size:15px}
+}
+.home-problem-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.home-problem-heading h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin:0}
+.home-problem-heading .home-back{margin:0;font-size:13px}
+.home-directory-toolbar{flex-wrap:wrap}
+.home-directory-toolbar .home-back{margin:0}
+.home-problem-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.home-problem-tile,.home-all-calculations{
+  display:flex;gap:10px;padding:13px 14px;border:1px solid var(--border2);border-radius:13px;
+  background:var(--card);color:var(--text);text-align:left;font-size:16px;font-weight:700;line-height:1.28;
+}
+.home-problem-tile{flex-direction:column;min-height:88px;letter-spacing:-.25px;overflow-wrap:anywhere}
+.home-problem-icon{display:flex;align-items:center;justify-content:space-between;width:100%;color:var(--teal)}
+.home-problem-icon svg,.home-all-calculations svg{width:24px;height:24px}
+.home-problem-icon svg:last-child,.home-all-calculations svg:last-child{width:17px;height:17px;color:var(--mut);margin-left:auto}
+.home-problem-tile[data-home-group="arrest"] .home-problem-icon{color:var(--red)}
+.home-problem-tile:is([data-home-group="airway"],[data-home-group="access"]) .home-problem-icon,.home-all-calculations{color:#81caff}
+.daylight .home-problem-tile:is([data-home-group="airway"],[data-home-group="access"]) .home-problem-icon,.daylight .home-all-calculations{color:#115983}
+.home-problem-tile:is([data-home-group="painsedation"],[data-home-group="neurometab"]) .home-problem-icon{color:var(--purple)}
+.home-problem-tile[data-home-group="trauma"] .home-problem-icon{color:#ffab65}
+.daylight .home-problem-tile[data-home-group="trauma"] .home-problem-icon{color:#974509}
+.home-problem-tile[data-home-group="toxicology"] .home-problem-icon{color:var(--amber)}
+.home-problem-tile[data-home-group="obnewborn"] .home-problem-icon{color:#f6a7cd}
+.daylight .home-problem-tile[data-home-group="obnewborn"] .home-problem-icon{color:#98386b}
+.home-all-calculations{width:100%;align-items:center;margin-top:10px;min-height:54px;font-size:calc(16px * var(--clinical-scale))}
+.home-problem-tile:active,.home-all-calculations:active{background:var(--raise);border-color:var(--teal)}
+@media(max-width:359px){
+  .home-problem-heading h2{letter-spacing:.4px;font-size:11px}
+  .home-problem-grid{gap:8px}
+  .large-text .home-problem-grid{grid-template-columns:1fr}
+  .home-problem-grid .home-problem-tile{padding:11px 10px}
+  #homeSearch{padding-inline:9px}
+  #homeSearch::placeholder{font-size:14px;letter-spacing:-.15px}
+}
 .field-interface.large-text #patientEntry .field label,.field-interface.large-text #patientEntry .advancedtoggle{font-size:15px}.field-interface.large-text #patientEntry input{font-size:22px}.field-interface.large-text #patientEntry select,.field-interface.large-text .unitseg button{font-size:17px}.field-interface.large-text #patientEntry .advancedtoggle small{font-size:13px}.field-interface.large-text .home-problem-tile{font-size:18px}.field-interface.large-text .field-patient-heading>span{font-size:13px}
 .field-interface.large-text .field-summary-label,.field-interface.large-text #critical .cpw>.field-summary-label{font-size:12px}
 @media(max-width:359px){.field-patient-panel{padding:10px}.field-interface #patientEntry>#ageRow,.field-interface #patientEntry>#wtRow{gap:8px;padding:8px;grid-template-columns:minmax(80px,1fr) 110px}.field-interface #patientEntry input{padding:8px}.home-problem-tile{padding:13px;font-size:15px}}
 @media(min-width:680px){.field-interface:not(.large-text) #patientEntry{grid-template-columns:repeat(2,minmax(0,1fr))}.field-interface #advancedPatient>.fieldrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .field-interface #critical .field-patient-panel{padding:10px}.field-interface #critical .field-patient-heading{margin-bottom:8px}.field-interface #critical .field-patient-heading h2{font-size:14px}.field-interface #critical .field-patient-heading>span{display:none}.field-interface #critical #patientEntry{gap:8px}
 .field-interface #critical #patientEntry>#ageRow,.field-interface #critical #patientEntry>#wtRow{grid-template-columns:minmax(0,1fr) 110px;gap:8px;padding:6px}.field-interface #critical #ageRow>.field:first-child,.field-interface #critical #wtRow>.field:first-child{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:6px}.field-interface #critical #ageRow>.field:first-child>label,.field-interface #critical #wtRow>.field:first-child>label{font-size:13px;margin:0}.field-interface #critical #ageRow>.field:last-child>label,.field-interface #critical #wtRow>.field:last-child>label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.field-interface #critical #patientEntry .advancedtoggle{min-height:44px;padding-top:8px}.field-interface #critical #patientEntry .advancedtoggle small{display:none}
-@media(min-width:680px){.home-problem-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:760px){.home-problem-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.home-problem-grid .home-problem-tile{padding:12px 9px}.large-text .home-problem-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .field-interface .toolgrid{gap:10px}.field-interface .tool{border:1px solid var(--border);border-radius:12px;box-shadow:none;min-height:110px}.field-interface .tool .tn{font-size:16px;line-height:1.4}.field-interface .tool .td{font-size:12px;line-height:1.55;color:var(--mut)}.field-interface .tool .ti{font-size:19px}.field-interface .backbtn,.field-interface .backmore{min-height:44px;display:inline-flex;align-items:center;font-size:15px;color:var(--teal)}.field-interface .optgrid button{font-size:15px;line-height:1.6;min-height:48px;background:var(--bg);color:var(--text);border-color:var(--border)}.field-interface .optgrid button.on{color:var(--teal);background:var(--blue-dim);border-color:var(--teal)}.field-interface .result{background:var(--bg);border-color:var(--border)}.field-interface .result .lbl,.field-interface .toolpanel .tsrc{font-size:13px;color:var(--mut);line-height:1.6}.field-interface .settingsrow{gap:12px;flex-wrap:wrap}.field-interface .settingsrow button{min-height:46px;font-size:14px;background:var(--blue-dim);color:var(--teal);border:1px solid var(--border);border-radius:8px;padding:9px 12px}.field-interface .settingsrow .sl{font-size:15px}.field-interface .settingsrow small{font-size:12px;line-height:1.6;color:var(--mut)}.field-interface .pedautobar,.field-interface .patchcard,.field-interface .ped-equipment{background:var(--card);border-color:var(--border)}.field-interface .pedautobar button,.field-interface .pcheck,.field-interface .preset{min-height:46px;font-size:14px;background:var(--blue-dim);color:var(--teal);border-color:var(--border)}.field-interface .pedflag{color:var(--red);background:var(--red-dim);border-color:var(--red);font-size:14px}.field-interface .pedflag.warn{color:var(--amber);background:var(--amber-dim);border-color:var(--amber)}.field-interface .pedflag.note{color:var(--mut);background:var(--bg);border-color:var(--border)}.field-interface .pedeq .cell{background:var(--bg);border-color:var(--border)}.field-interface .pedeq .cvv{font-size:16px}.field-interface .pedfind input{font-size:16px}.field-interface .pedchip{min-height:52px;font-size:14px}.field-interface .ped-dose-label{font-size:14px}.field-interface .rsrc{font-size:12px}.field-interface .update-notice{background:var(--card);border-color:var(--border2);font-size:14px;color:var(--text);z-index:140}
 .field-interface.large-text .rname{font-size:25px}.field-interface.large-text .rdose,.field-interface.large-text .rlD{font-size:34px}.field-interface.large-text .rml,.field-interface.large-text .field-dose-pair .rlM{font-size:30px}.field-interface.large-text .rcond,.field-interface.large-text .rcontra,.field-interface.large-text .rsub,.field-interface.large-text .dsec p,.field-interface.large-text .dsec li,.field-interface.large-text .rrep{font-size:17px}.field-interface.large-text .draw-label,.field-interface.large-text .dose-label,.field-interface.large-text .field-dose-label{font-size:13px}.field-interface.large-text .field-stock{font-size:14px}.field-interface.large-text .home-directive-row{font-size:17px}.field-interface.large-text .home-directive-row small{font-size:13px}.field-interface.large-text .rlL{font-size:17px}.field-interface.large-text .rlM{font-size:17px}.field-interface.large-text .card-details>summary{font-size:15px}
 @media(min-width:680px){.field-interface .crit-dosegrid{grid-template-columns:repeat(2,minmax(0,1fr))}.field-interface .crit-dosegrid .row:has(.rlines),.field-interface .crit-dosegrid .row:has(.rseq){grid-column:1/-1}}

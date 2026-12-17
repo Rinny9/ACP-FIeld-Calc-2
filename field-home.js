@@ -9,7 +9,7 @@
     useExactCalc: window.useExactCalc,
     newPatient: window.newPatient
   };
-  const state = {mode:'start',query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'};
+  const state = {mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'};
   const criticalIds = {
     arrest:'arrest',nrp:'newborn',rosc:'rosc',hyperk:'hyperk',brady:'brady',
     tachy:'tachy',cshock:'cshock',bronch:'bronch',acpe:'acpe',psed:'psed',
@@ -19,7 +19,30 @@
   const guardedCriticalRows = new Set(['brady','cshock','tachy']);
   const byName = (a,b) => a.n.localeCompare(b.n,'en',{sensitivity:'base'});
   const directives = DIR.slice().sort(byName);
+  // Home covers the entire directory. Critical's high-acuity pathways are independent.
+  const homeGroups=[
+    {id:'arrest',icon:'medicalArrest',label:'Medical Arrest / ROSC',ids:['arrest','rosc']},
+    {id:'rhythm',icon:'cardiac',label:'Cardiac',ids:['ischemia','brady','tachy','cshock','acpe']},
+    {id:'airway',label:'Airway Procedures',ids:['oti','nti','sga','suction','cric']},
+    {id:'airbreath',label:'Respiratory',ids:['bronch','croup','acpe','cpap','tension']},
+    {id:'neurometab',label:'Neuro / Metabolic',ids:['seizure','hypogly','hyperk','adrenal']},
+    {id:'toxicology',label:'Allergy / Toxicology',ids:['allergy','opioid']},
+    {id:'trauma',label:'Trauma',ids:['trauma','txa','tension']},
+    {id:'painsedation',icon:'pill',label:'Pain, Nausea & Sedation',ids:['analgesia','nausea','combative','psed']},
+    {id:'access',label:'Fluids / Access',ids:['ivft','cvad','aio','pio']},
+    {id:'obnewborn',label:'OB / Newborn',ids:['ob','nrp']}
+  ];
   const problemIcons={
+    medicalArrest:'<path d="M3 12C-1 4 8 1 12 6c4-5 13-2 9 6l-9 9-7-7M2 12h5l2-4 4 8 2-4h7"/>',
+    cardiac:'<path d="M2 12h5l3-9 4 18 3-9h5"/>',
+    airway:'<path d="M4 3v7a10 10 0 0 0 10 10h5M8 3v7a6 6 0 0 0 6 6h5M2 3h8m5 12v6m-1-10V5a2 2 0 0 1 4 0v6m-4-1h4"/><rect x="18" y="15" width="4" height="6" rx="1"/>',
+    toxicology:'<path d="M8 3h8m-6 0v6L4 19a1.5 1.5 0 0 0 1.5 2h13a1.5 1.5 0 0 0 1.5-2L14 9V3M8 13h8M10 17h.1m4 1h.1"/>',
+    trauma:'<path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/><path d="M12 9v4.5m0 3.5v.1"/>',
+    access:'<path d="M12 2c-2 4-7.5 9-7.5 13a7.5 7.5 0 0 0 15 0c0-4-5.5-9-7.5-13ZM8 15a4 4 0 0 0 3 3.8"/>',
+    pill:'<path d="M3.5 13.5a5 5 0 0 0 7 7l10-10a5 5 0 0 0-7-7Z M8.5 8.5l7 7"/>',
+    calculator:'<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8M8 12h.1m4 0h.1m4 0h.1M8 16h.1m4 0h.1m4 0h.1"/>',
+    next:'<path d="m9 5 7 7-7 7"/>',
+
     arrest:'<path d="m13 2-8 12h6l-1 8 9-13h-7l1-7Z"/>',
     rhythm:'<path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11Z"/>',
     airbreath:'<path d="M12 3v8m0-3L8 6c-2 1-5 6-5 11 0 3 6 3 7 0v-6m2-3 4-2c2 1 5 6 5 11 0 3-6 3-7 0v-6"/>',
@@ -45,16 +68,33 @@
     container.id='homeDirectory';container.className='home-directory';
     container.setAttribute('aria-label','Field workspace');
     container.innerHTML=`<div id="homeDirectoryBrowse">
-      <div class="home-heading"><div><div class="field-page-kicker" id="homeBrowseKicker">FIELD WORKSPACE</div><h1 id="homeBrowseTitle" tabindex="-1">What do you need?</h1><p id="homeBrowseDescription">Choose the problem. Keep the patient context.</p></div></div>
-      <div class="home-search"><label for="homeSearch">Find a condition or medication</label><input id="homeSearch" type="search" inputmode="search" autocomplete="off" placeholder="Find a condition or medication" style="font-size:16px"><button class="home-action" type="button" id="homeClearSearch" hidden>Clear search</button></div>
-      <div id="homeSearchResults" class="home-search-results" hidden><div class="home-directory-toolbar"><button type="button" class="home-back" id="homeProblemBack" data-home-start hidden>‹ Browse by problem</button><p id="homeDirectoryCount" role="status" aria-live="polite"></p><button class="home-action" type="button" id="homeDirectoryCalculations" data-home-all>All calculations</button></div><div id="homeDirectiveList"></div></div>
-      <div id="homeProblemStart" class="home-problem-start"><button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Open Critical care<small>Condition-specific treatment and airway references</small></span>${problemIcon('arrest')}</button><div class="home-problem-heading"><h2>Browse by problem</h2><span>All categories</span></div><div class="home-problem-grid" id="homeProblemGrid">${CRIT_GROUPS.map(group=>`<button type="button" class="home-problem-tile" data-home-group="${esc(group.id)}"><span class="home-problem-icon">${problemIcon(group.id)}</span><span>${esc(group.label)}</span></button>`).join('')}</div><div class="home-secondary-actions"><button type="button" class="home-action" data-home-browse>Browse all ${directives.length} directives A–Z</button><button type="button" class="home-action" data-home-all>All calculations</button></div></div>
+      <details id="homePatientSummary" hidden>
+        <summary>${problemIcon('cardiac')}<span>Patient Summary</span><small></small>${problemIcon('next')}</summary>
+        <div class="patient-summary-body"></div>
+      </details>
+      <div class="home-heading"><div><div class="field-page-kicker" id="homeBrowseKicker">FIELD WORKSPACE</div><h1 id="homeBrowseTitle" tabindex="-1">What do you need?</h1><p id="homeBrowseDescription">Search or browse by category.</p></div></div>
+      <div class="home-search"><label for="homeSearch">Find a medical directive or medication</label><input id="homeSearch" type="search" inputmode="search" autocomplete="off" placeholder="Find a medical directive or medication" style="font-size:16px"><button class="home-action" type="button" id="homeClearSearch" hidden>Clear search</button></div>
+      <div id="homeSearchResults" class="home-search-results" hidden><div class="home-directory-toolbar"><button type="button" class="home-back" id="homeProblemBack" data-home-start hidden>‹ All categories</button><p id="homeDirectoryCount" role="status" aria-live="polite"></p><button class="home-action" type="button" id="homeDirectoryCalculations" data-home-all>All calculations</button></div><div id="homeDirectiveList"></div></div>
+      <div id="homeProblemStart" class="home-problem-start">
+        <button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Open Critical care<small>Condition-specific treatment and airway references</small></span>${problemIcon('arrest')}</button>
+        <div class="home-problem-heading"><h2>Medical directives</h2><button type="button" class="home-back" data-home-browse>Browse all ${directives.length} A–Z</button></div>
+        <div class="home-problem-grid" id="homeProblemGrid">${homeGroups.map(group=>`
+          <button type="button" class="home-problem-tile" data-home-group="${group.id}">
+            <span class="home-problem-icon">${problemIcon(group.icon||group.id)}${problemIcon('next')}</span>
+            <span>${esc(group.label)}</span>
+          </button>`).join('')}</div>
+        <button type="button" class="home-all-calculations" data-home-all>${problemIcon('calculator')}All calculations${problemIcon('next')}</button>
+      </div>
       </div><div id="homeDirectiveDetail" class="home-detail" hidden></div>`;
     workflow.before(container);
     browse=container.querySelector('#homeDirectoryBrowse');detail=container.querySelector('#homeDirectiveDetail');
     search=container.querySelector('#homeSearch');directoryList=container.querySelector('#homeDirectiveList');count=container.querySelector('#homeDirectoryCount');
     search.value=state.query;
-    search.addEventListener('input',()=>{state.query=search.value;renderDirectory();});
+    search.addEventListener('input',()=>{
+      state.query=search.value;
+      if(state.query)container.querySelector('#homePatientSummary').open=false;
+      renderDirectory();
+    });
     container.querySelector('#homeClearSearch').addEventListener('click',()=>{state.query='';search.value='';renderDirectory();search.focus({preventScroll:true});});
     container.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button||!container.contains(button))return;
@@ -63,7 +103,7 @@
       else if(button.hasAttribute('data-home-start'))goHome();
       else if(button.hasAttribute('data-home-browse'))browseDirectives();
       else if(button.hasAttribute('data-home-critical'))openCriticalCare();
-      else if(button.dataset.homeGroup)openCriticalCare(button.dataset.homeGroup);
+      else if(button.dataset.homeGroup)showBrowse('directory',homeGroups.find(g=>g.id===button.dataset.homeGroup));
       else if(button.hasAttribute('data-home-all'))showAllCalculations();
       else if(button.hasAttribute('data-home-edit'))editPatient();
       else if(button.hasAttribute('data-home-reference')){
@@ -72,28 +112,68 @@
       }
     });
   }
-  function directoryEntries(items,group=''){
+  function directoryEntries(items,group='',letters=true){
     let last='',html='';
     const heading=group?'h3':'h2';
     for(const d of items){
       const letter=d.n.slice(0,1).toLocaleUpperCase();
-      if(letter!==last){html+=`<${heading} class="home-letter" id="home-letter-${group?group+'-':''}${esc(letter)}">${esc(letter)}</${heading}>`;last=letter;}
+      if(letters&&letter!==last){html+=`<${heading} class="home-letter" id="home-letter-${group?group+'-':''}${esc(letter)}">${esc(letter)}</${heading}>`;last=letter;}
       html+=`<button type="button" class="home-directive-row" data-home-directive="${esc(d.id)}"><span>${esc(d.n)}</span><small>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</small><span aria-hidden="true">›</span></button>`;
     }
     return html;
   }
+  function renderPatientSummary(){
+    const card=browse.querySelector('#homePatientSummary'),p=S.pt;
+    const body=card.querySelector('.patient-summary-body');
+    const band=card.querySelector('summary small');
+    if(!p||S.validation.length||(p.ageYears==null&&p.weightKg==null)){
+      card.open=false;
+      card.hidden=true;
+      band.textContent='';
+      body.replaceChildren();
+      return;
+    }
+    card.hidden=false;
+    const v=p.vitals;
+    band.textContent=v?.label||'Age required';
+    let metrics='',source='';
+    if(v){
+      // The adult ranges include parenthetical thresholds. Keep these with the source note.
+      const [hr,hrNote]=v.hr.split(' (');
+      const [rr,rrNote]=v.rr.split(' (');
+      const metric=(name,value,unit)=>`<div><span>${name}</span><b class="num">${esc(value)}</b><small>${unit}</small></div>`;
+      metrics=`<div class="patient-vitals">
+        ${metric('Normal HR',hr,'bpm')}
+        ${metric(p.isPeds?'Normal RR':'Resting RR',rr,p.isPeds?'breaths/min':'breaths/min · EXT')}
+        ${metric('SBP cutoff','≥'+p.normoSBP,'mmHg')}
+      </div>`;
+      const notes=[hrNote,rrNote].filter(Boolean).map(note=>esc(note.replace(/\)$/,'')));
+      source=`<div class="patient-vitals-source">${notes.length?notes.join(' · ')+'<br>':''}${esc(SRC_LINKS.PCS.name)} · ${referenceHTML(v.src)}</div>`;
+    }
+    body.innerHTML=metrics+summaryRows(p,{home:true})+source;
+  }
   function renderDirectory(){
     if(!directoryList)return;
-    const raw=state.query.toLocaleLowerCase().trim(),query=SEARCH_ALIASES[raw]||raw;
+    const group=state.group;
+    const raw=group?'':state.query.toLocaleLowerCase().trim(),query=SEARCH_ALIASES[raw]||raw;
+    search.closest('.home-search').hidden=!!group;
     const directory=state.mode==='directory',showResults=directory||!!raw;
-    container.querySelector('#homeBrowseTitle').textContent=directory?'Medical directives':'What do you need?';
-    container.querySelector('#homeBrowseDescription').textContent=directory?'Core directives first, then auxiliary. Each section is A–Z.':'Choose the problem. Keep the patient context.';
+    browse.querySelector('.home-heading').classList.toggle('home-screen-reader-only',!directory);
+    container.querySelector('#homeBrowseTitle').textContent=group?.label||(directory?'Medical directives':'What do you need?');
+    container.querySelector('#homeBrowseDescription').hidden=!!group;
+    container.querySelector('#homeBrowseDescription').textContent=directory?'Core directives first, then auxiliary. Each section is A–Z.':'Search or browse by category.';
     container.querySelector('#homeBrowseKicker').textContent=directory?'DIRECTIVE DIRECTORY':'FIELD WORKSPACE';
-    container.querySelector('#homeProblemStart').hidden=directory;
+    container.querySelector('#homeProblemStart').hidden=showResults;
     container.querySelector('#homeSearchResults').hidden=!showResults;
     container.querySelector('#homeProblemBack').hidden=!directory;
     container.querySelector('#homeDirectoryCalculations').hidden=!directory;
     container.querySelector('#homeClearSearch').hidden=!state.query;
+    if(group){
+      const items=group.ids.map(id=>DIR.find(d=>d.id===id)).filter(Boolean);
+      directoryList.innerHTML=directoryEntries(items,'',false);
+      count.textContent=`${items.length} directives`;
+      return;
+    }
     if(!showResults){directoryList.innerHTML='';count.textContent='';return;}
     const matches=directives.filter(d=>!query||[d.n,d.ind,...(d.tx||[]),d.cc||''].join(' ').toLocaleLowerCase().includes(query));
     const html=directory?[
@@ -103,7 +183,7 @@
       const items=matches.filter(d=>d.tag===group.tag);
       return items.length?`<section class="home-directive-group" data-home-directive-group="${group.tag}" aria-labelledby="home-${group.tag}-title"><h2 id="home-${group.tag}-title" class="home-directive-group-title">${group.label}</h2>${directoryEntries(items,group.tag)}</section>`:'';
     }).join(''):directoryEntries(matches);
-    directoryList.innerHTML=html||'<p class="home-empty">No directive matches. Try another condition or medication.</p>';
+    directoryList.innerHTML=html||'<p class="home-empty">No directive matches. Try another medical directive or medication.</p>';
     count.textContent=`${matches.length} of ${directives.length} directives${raw?' · searching all directives':''}`;
   }
   function mappedRows(d,p){
@@ -141,7 +221,7 @@
     const p=S.pt,hasPatient=!!p&&(p.ageYears!=null||p.weightKg!=null),valid=hasPatient&&!S.validation.length;
     const data=valid?calculationsFor(d,p):{rows:[],electrical:[]};
     const pediatricChart=d.id==='tachy'&&p?.ageYears!=null&&p.ageYears<18;
-    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${hasPatient?'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>':'<button type="button" class="home-action" data-home-edit>Enter patient</button>'}</div><p class="care-indication">${esc(d.ind)}</p>`;
+    let html=`<div class="home-heading"><div><button type="button" class="home-back" data-home-back>${state.group?'‹ '+esc(state.group.label):state.returnMode==='directory'?'‹ All directives':'‹ Home'}</button><h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1><p>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p></div>${hasPatient?'<button type="button" class="home-action care-jump" data-home-reference>Directive</button>':'<button type="button" class="home-action" data-home-edit>Enter patient</button>'}</div><p class="care-indication">${esc(d.ind)}</p>`;
     if(!hasPatient)html+='<div class="warnbanner"><b>Enter the patient to see applicable calculations.</b> The complete directive reference remains available below; selecting a directive does not establish treatment eligibility.</div>';
     else html+=patientNotices(p,d.id);
     if(d.patch)html+=`<div class="warnbanner"><b>Patch point</b><br>${referenceHTML(d.patch)}</div>`;
@@ -175,6 +255,8 @@
     browse.hidden=!['start','directory'].includes(state.mode);detail.hidden=state.mode!=='detail';
     container.dataset.homeMode=state.mode;
     container.dataset.selectedDirective=state.selectedId||'';
+    if(state.mode==='start')renderPatientSummary();
+    else browse.querySelector('#homePatientSummary').hidden=true;
     if(state.mode==='start'||state.mode==='directory')renderDirectory();else renderDetail();
   }
   function editPatient(){
@@ -198,19 +280,24 @@
     });
     return true;
   }
-  function showBrowse(mode){
-    rememberScroll();state.mode=mode;S.uiDirective=null;
+  function showBrowse(mode,group=null){
+    const returning=state.mode==='detail';
+    const previousGroup=state.group;
+    rememberScroll();state.mode=mode;state.group=group;S.uiDirective=null;
+    if(!returning&&mode==='directory')state.directoryScroll=0;
     switchPane('calc');renderResults();
     requestAnimationFrame(()=>{
       if(state.mode!==mode)return;
       window.scrollTo(0,mode==='directory'?state.directoryScroll:state.startScroll);
       const selected=state.selectedId&&container.querySelector(`[data-home-directive="${state.selectedId}"]`);
-      if(!document.activeElement?.closest('#fieldPatientControls'))(selected?.getClientRects().length?selected:search)?.focus({preventScroll:true});
+      const tile=previousGroup&&mode==='start'&&container.querySelector(`[data-home-group="${previousGroup.id}"]`);
+      const target=tile||(returning&&selected?.getClientRects().length?selected:container.querySelector('#homeBrowseTitle'));
+      if(!document.activeElement?.closest('#fieldPatientControls'))target.focus({preventScroll:true});
     });
   }
   function goHome(){showBrowse('start');}
   function browseDirectives(){showBrowse('directory');}
-  function returnFromDetail(){showBrowse(state.returnMode==='directory'?'directory':'start');}
+  function returnFromDetail(){showBrowse(state.returnMode,state.group);}
   function openCriticalCare(groupId){
     if(groupId&&!CRIT_GROUPS.some(group=>group.id===groupId))return;
     rememberScroll();switchPane('critical');
@@ -219,7 +306,7 @@
     if(groupId)selectCriticalGroup(groupId);
   }
   function leaveDirectory(){
-    rememberScroll();state.mode='calculations';S.uiDirective=null;
+    rememberScroll();state.group=null;state.mode='calculations';S.uiDirective=null;
     renderHome();
   }
   function showAllCalculations(){
@@ -255,7 +342,7 @@
     const before=S.pt,result=base.newPatient.apply(this,args);
     // Accepted resets rebuild S.pt; cancelling leaves the encounter untouched.
     if(S.pt!==before&&S.ageVal==null&&S.wtVal==null&&S.tool==null){
-      Object.assign(state,{mode:'start',query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'});
+      Object.assign(state,{mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'});
       S.uiDirective=null;if(search)search.value='';renderResults();
     }
     return result;
