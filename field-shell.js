@@ -142,6 +142,12 @@
       }else stock.textContent=detail;
       header.append(stock);
     }
+    if(r.analgesiaSequence&&r.tone==='patch'){
+      const badge=name.querySelector('.badge.patch');
+      badge.textContent='BHP patch required';
+      badge.classList.add('pain-patch-badge');
+      dose.append(badge);
+    }
     dose.append(header);
     for(const child of [...row.children]){
       if(child.matches('.rcond,.rcontra,.rsub'))guide.append(child);

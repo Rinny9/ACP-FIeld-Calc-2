@@ -26,7 +26,13 @@ if(process.env.COMPARE_REF){
   assert.equal(ketorolac,1);assert.equal(ketamine,2,'Known-weight and missing-weight ketamine metadata are both corrected');
   assert.equal(clinical(html),approved,'Only approved contraindication/source metadata changes; all formulas, doses, other clinical data and directives unchanged');
 }
-const server=http.createServer((req,res)=>{res.setHeader('Content-Type','text/html; charset=utf-8');res.end(html);});
+// Exercise the original inline Calculator and Critical controls here.
+// critical-details.cjs covers the production field shell and its medication cards.
+const basePage=html.replace(/<script src="\.\/field-(?:home|shell)\.js[^"]*"><\/script>/g,'');
+const server=http.createServer((req,res)=>{
+  if(req.url!=='/'){res.writeHead(404);res.end();return;}
+  res.setHeader('Content-Type','text/html; charset=utf-8');res.end(basePage);
+});
 const combativeNames=['Midazolam — combative','Ketamine IM — severe agitation'];
 const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
   {ageYears,weightKg:ageYears==null||ageYears>=18?80:ageYears>=12?50:ageYears>=1?20:3,suppressWeightEstimate:true},
@@ -49,6 +55,15 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
         await click(`#critPicker .crit-paths [onclick="selectCriticalGroup('${id}')"]`);
       };
       const checkNotices=async(selector,id)=>{
+        if(selector==='#critContent'&&id==='pain'){
+          const notice=page.locator('#critContent .pathway-notice');
+          assert.ok(await notice.isVisible());
+          assert.equal(await page.locator('#critContent .crit-alert').filter({hasText:'Opioid ↔ ketamine'}).count(),0);
+          const cautions=page.locator('#crit-treatment .rsub').filter({hasText:'Opioid ↔ ketamine'});
+          assert.equal(await cautions.count(),3);
+          for(const text of await cautions.allInnerTexts())assert.match(text,/Administration \/ cautions[\s\S]*repeat interval of the most recently administered medication/i);
+          return;
+        }
         const results=await page.locator(selector).evaluate((root,id)=>{
           const notice=root.querySelector('.pathway-notice'),first=root.querySelector('.row'),key=id==='pain'?'Opioid ↔ ketamine:':'Before sedation:';
           const caution=[...root.querySelectorAll('.crit-alert,.calcnotice')].find(el=>el.textContent.includes(key));

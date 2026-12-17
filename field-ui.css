@@ -388,3 +388,31 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   .field-interface #critical .local .rlD{font-size:21px}
   .field-interface #critical .local .rlL{font-size:14px}
 }
+
+/* Critical analgesia: distinguish a required patch from an estimated weight. */
+#critical .crit-alert:is(.pain-patch,.pain-estimate,.pain-criteria){
+  font-size:calc(14px * var(--clinical-scale));font-weight:500;line-height:1.48;
+  overflow-wrap:anywhere;
+}
+#critical .pain-estimate{
+  padding:10px 13px;border:0;border-left:4px solid var(--amber);border-radius:8px;
+}
+.pain-estimate strong,.pain-patch h3{display:flex;align-items:center;gap:9px;font-size:1.12em;line-height:1.3;font-weight:800}
+.pain-estimate svg,.pain-patch svg{width:1.2em;height:1.2em;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.pain-estimate>span{display:block;font-size:.93em;margin:3px 0}
+.pain-estimate p,.pain-patch p{color:var(--text)}
+#critical .pain-patch{padding:0;border:2px solid var(--purple)}
+.pain-patch h3,.care-dose .pain-patch-badge{
+  background:var(--purple);color:var(--bg);
+}
+.pain-patch h3{padding:10px 13px;border-radius:9px 9px 0 0;font-size:1.35em;letter-spacing:-.35px}
+.pain-patch p{padding:11px 14px;font-size:1.1em}
+.pain-patch strong{color:var(--purple);font-weight:800}
+#critical .pain-criteria{background:none;border:0;padding:0;color:var(--mut)}
+.pain-criteria b,.pain-sequence strong{color:var(--text)}
+#crit-treatment .care-row:has(.pain-patch-badge) .care-dose{border:2px solid var(--purple)}
+#crit-treatment .pain-patch-badge{
+  display:block;width:fit-content;max-width:100%;margin-bottom:10px;padding:5px 9px;
+  font-size:var(--care-label);letter-spacing:.4px;line-height:1.3;white-space:normal;
+}
+.care-guide .pain-sequence{margin-top:6px}

@@ -47,6 +47,27 @@ async function run(engine){
     assert.match(await page.locator('#critContent').innerText(),/MANDATORY BHP PATCH/);
     assert.equal(await shocks.count(),0);
     assert.equal(await page.locator('#crit-electrical .row').count(),2);
+    // Critical analgesia: verify the banner and individual cards independently.
+    for(const [age,weight,patchCount] of [[0,4,0],[1,10,3],[6,null,3],[11,35,3],[12,40,1],[17,55,1],[18,70,0],[null,25,0]]){
+      await choose(age,weight,'pain');
+      const banner=page.locator('#critContent .pain-patch');
+      assert.equal(await banner.count(),patchCount?1:0);
+      assert.equal(await page.locator('.pain-estimate').count(),weight==null?1:0);
+      if(patchCount){
+        assert.ok(await banner.isVisible());
+        assert.equal(await banner.locator('strong').innerText(),patchCount===3?'morphine, fentaNYL or ketamine':'ketamine');
+        assert.match(await banner.innerText(),/Mandatory BHP patch[\s\S]*Verify the pediatric dose/);
+      }
+      const rows=page.locator('#crit-treatment .care-row');
+      assert.equal(await rows.locator('.pain-patch-badge').count(),patchCount);
+      assert.equal(await rows.locator('.pain-sequence').count(),age>=1?3:0);
+      for(const row of await rows.all()){
+        const name=await row.locator('.rname').innerText();
+        const affected=/^(FentaNYL|Morphine|Ketamine)/.test(name);
+        assert.equal(await row.locator('.care-dose .pain-patch-badge').isVisible(),affected&&age<(/Ketamine/.test(name)?18:12));
+        assert.equal(await row.locator('.care-guide .rsub .pain-sequence').isVisible(),affected);
+      }
+    }
     await choose(28,80,'rosc');
     const check=page.locator('.crit-check').first();
     await check.tap();await toggle.tap();await toggle.tap();
