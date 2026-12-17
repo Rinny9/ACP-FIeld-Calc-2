@@ -297,12 +297,99 @@
     row.replaceChildren(dose);
     if(guide.childElementCount)row.append(guide);
   }
+  // Admit one exact directive route at a time. A changed label, unit, cap or
+  // schedule must be reviewed before a preparation can be matched again.
+  function dilutionContext(r,draw){
+    if(r.directiveId!=='analgesia'||r.name!=='Ketamine (1–17 y) — PATCH first'||
+       r.tone!=='patch'||draw.slot!=='line'||draw.index!==0||!r.when||!r.contra||
+       !(S.pt?.ageYears>=1&&S.pt.ageYears<18)||CONC.ketamine.unit!=='mg/mL')return null;
+    const line=r.lines[draw.index],rule=line.l.match(/^IV \(([\d.]+) mg\/kg\)$/);
+    const limit=r.rep?.match(/^max ([\d.]+) mg IV \/ [\d.]+ mg IN · (q\d+ min · max \d+ doses)$/);
+    const dose=line.d.match(/^([\d.]+) mg$/);
+    if(!rule||!limit||!dose)return null;
+    return {medication:'ketamine',directive:r.directiveId,route:'IV',unit:'mg',eligible:true,
+      weight:S.pt.weightKg,age:S.pt.ageYears,stock:CONC.ketamine.v,drawMl:draw.low,
+      perKg:Number(rule[1]),maximum:Number(limit[1]),dose:Number(dose[1]),repeat:limit[2],
+      patch:'Mandatory BHP patch and dosage verification before ketamine.'};
+  }
+  function dilutionPlan({spec,plan:p},ctx){
+    const mass=n=>Number(n.toPrecision(14))+' '+p.unit;
+    const ml=n=>calculatedMlText(n)+' mL';
+    const places=SmartDilution.graduationPlaces(spec.adminSyringe.step);
+    const volume=p.administerMl.toFixed(places)+' mL';
+    const cautions=[ctx.patch,spec.patch,...spec.warnings].filter(Boolean);
+    return `<details class="dilution-plan">
+      <summary>Prepare Dilution</summary>
+      <div class="dilution-check">${[...new Set(cautions)].map(note=>`<strong>${esc(note)}</strong>`).join('')}
+        Check conditions and contraindications before preparation.</div>
+      <p>${esc(String(ctx.weight))} kg × ${mass(ctx.perKg)}/kg · max ${mass(ctx.maximum)}<br>
+        ${mass(p.dose)} · ${ml(p.drawMl)} undiluted at ${mass(p.stock)}/mL</p>
+      <h4>1 · Prepare in a ${ml(spec.prepSyringe.capacity)} syringe</h4>
+      <p>Use aseptic technique. Withdraw <b>${ml(p.stockMl)}</b> of stock (${mass(p.total)}). Add <b>${ml(p.diluentMl)}</b> of ${esc(spec.diluent)}. Mix and label the preparation syringe.</p>
+      <p>Prepared · ${ml(p.preparedMl)} at <b>${mass(p.final)}/mL</b></p>
+      <div class="dilution-stop">Preparation syringe contains ${mass(p.total)}. Do not administer the entire preparation syringe.</div>
+      <h4>2 · Transfer to a separate ${ml(spec.adminSyringe.capacity)} syringe</h4>
+      <p>${esc(spec.transfer)} Withdraw <b>${volume}</b> of the diluted medication. Label the administration syringe.</p>
+      <h4>3 · Administer · ${esc(ctx.route)}</h4>
+      <div class="dilution-final"><b>${mass(p.dose)} · ${volume}</b>Diluted · ${mass(p.final)}/mL</div>
+      <p>${esc(spec.instructions)} ${esc(spec.rate||'')} ${esc(ctx.repeat)}</p>
+      <p>Independently cross-check the dose, concentration, volume and both labels.${ctx.route==='IV'?' Account for IV tubing dead space.':''}${spec.controlled?' Document controlled-substance wastage per local policy.':''}</p>
+      <details class="dilution-source"><summary>Show Details</summary>
+        <p>${esc(spec.hospital)} · ALS PCS ${esc(spec.version)}<br>${esc(spec.source)} · ${esc(spec.section)}<br>${esc(spec.approvalRef)} · verified ${esc(spec.verifiedOn)}</p>
+        <p>${mass(p.total)} ÷ ${ml(p.preparedMl)} = ${mass(p.final)}/mL<br>${mass(p.dose)} ÷ ${mass(p.final)}/mL = ${volume}</p>
+        ${spec.notes?`<p>${esc(spec.notes)}</p>`:''}
+      </details>
+    </details>`;
+  }
+  // State lives only on this rendered card. A recomputation always discards
+  // checks and any previously expanded preparation, including hidden views.
+  const rights=`<details class="dilution-rights"><summary>Verify five rights</summary>
+    ${['Patient','Medication','Dose','Route','Time'].map(label=>`<label><input type="checkbox" autocomplete="off">Right ${label.toLowerCase()}</label>`).join('')}
+    <p>Cross-check independently with your partner.</p></details>`;
+  function dilutionDisplay(row){
+    const prompts=[];
+    if(!SmartDilution.volumes(row).length)return {r:row,prompts};
+    const r={...row,lines:row.lines?.map(line=>({...line}))};
+    for(const draw of SmartDilution.volumes(row)){
+      const {low,high,slot,index}=draw;
+      const ctx=dilutionContext(r,draw);
+      const result=SmartDilution.assess(low,high,ctx);
+      const target=slot==='line'?r.lines[index]:r;
+      const [volume,dose]=slot==='line'?['m','d']:slot==='second'?['ml2','d2']:['ml','dose'];
+      const zero=/^(?:up to )?0(?:\.0+)?(?:–| (?:mg|mcg|g|units?)\b)/.test(target[dose]);
+      if(zero||result.level==='invalid'){
+        target[dose]='Verify dose';
+        target[volume]='';
+        prompts.push({slot,index,html:'<div class="dilution"><div class="dilution-stop">Do not use this draw. Check the dose and stock concentration independently.</div></div>'});
+        continue;
+      }
+      if(result.level==='standard'&&!result.plan)continue;
+      // Remove a nearest-step approximation throughout the card, including
+      // calculation details. Preserve formulation, duration and precision flags.
+      if(target[volume]?.startsWith('≈ ')){
+        const exact=calculatedMlText(low)+(high===low?'':'–'+calculatedMlText(high));
+        target[volume]=target[volume].split('\n')[0].replace(/^≈ .*? mL/,exact+' mL');
+      }
+      const small=result.level==='small'||result.level==='required';
+      const heading=result.level==='small'?'Small volume':result.level==='consider'?'Consider dilution':'Dilution required';
+      const reason=result.plan?'':result.level==='required'?'Verify the approved preparation method and syringe capacity.':'Small administration volume — verify preparation method.';
+      const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
+      const concise=result.level==='small'&&!result.plan;
+      const html=`<div class="dilution">
+        <div class="dilution-alert ${small?'urgent':''}"><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
+        ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
+        ${result.plan?dilutionPlan(result,ctx):''}${rights}</div>`;
+      prompts.push({slot,index,html});
+    }
+    return {r,prompts};
+  }
   const baseRow=rowHTML;
   rowHTML=function(r){
     const lidocaineAlternative=r.name==='Lidocaine (if not amiodarone)';
     const lidocaineStock=`lidocaine: ${fmt(CONC.lidocaine.v)} mg/mL`;
     const displayRow=lidocaineAlternative?{...r,ml:r.ml?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),ml2:r.ml2?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),concentrationDetails:r.ml?lidocaineStock:''}:r;
-    const template=document.createElement('template');template.innerHTML=baseRow(displayRow).replace('✓ Conditions','Conditions').replace('✗ Contraindications','Contraindications');
+    const {r:card,prompts}=r.treatment?dilutionDisplay(displayRow):{r:displayRow,prompts:[]};
+    const template=document.createElement('template');template.innerHTML=baseRow(card).replace('✓ Conditions','Conditions').replace('✗ Contraindications','Contraindications');
     const hasVolume=!!r.ml||(r.lines||[]).some(l=>/mL\b/.test(l.m||''));
     const stockText=hasVolume&&!/^PDC/.test(r.src||'')?[lidocaineAlternative?'Lidocaine':r.name,...(r.lines||[]).map(l=>l.l)].join(' ').toLowerCase():'';
     const stock=lidocaineAlternative&&hasVolume?lidocaineStock:[...new Set(Object.entries(STOCK_NAMES).filter(([name])=>stockText.includes(name)).map(([,key])=>`${CONC[key].label}: ${fmt(CONC[key].v)} ${CONC[key].unit}`))].join(' · ');
@@ -323,7 +410,18 @@
         const rate=String(r.lines?.[index]?.l||'').match(/^(5|10|15|20) mcg\/kg\/min$/);if(rate){line.classList.add('field-infusion-step');line.dataset.infusionRate=rate[1];}
       }
     }
-    if(r.treatment)careLayout(template.content.querySelector('.row'),displayRow);
+    if(r.treatment){
+      const element=template.content.querySelector('.row');
+      careLayout(element,card);
+      for(const {slot,index,html} of prompts){
+        const target=slot==='line'?element.querySelectorAll('.rline')[index]:
+          card.d2?element.querySelectorAll('.rsv')[index]:element.querySelector('.rmain');
+        const label=target.querySelector('.draw-label');
+        if(label)label.textContent='Stock volume';
+        target.insertAdjacentHTML('beforeend',html);
+        target.closest('.rseq')?.classList.add('dilution-sequence');
+      }
+    }
     return template.innerHTML;
   };
   const basePeds=renderPeds;

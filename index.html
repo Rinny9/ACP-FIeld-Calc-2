@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.8">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.9">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.8</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.9</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -579,7 +579,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.8</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.9</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -593,9 +593,10 @@ body.critical-open .update-notice{display:none}
       <div id="concList"></div>
       <div class="h3">Notes &amp; scope</div>
       <p class="p"><b>Offline scope:</b> once the offline pack is ready, calculations and in-app summaries work offline. Linked source PDFs require an internet connection or separately downloaded copies.</p>
-      <p class="p"><b>Draw-volume display:</b> calculated medication draws use the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
+      <p class="p"><b>Small medication volumes</b> · The app flags calculated stock volumes below 0.10 mL and suggests considering dilution from 0.10 to below 0.20 mL. It checks the low end of a range and shows calculated values for flagged draws. These prompts do not authorize dilution. Verify the preparation method, measuring precision and required BHP patch.</p>
+      <p class="p"><b>Other calculated draws</b> · The app uses the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Medical Cardiac Arrest in Calculator and Critical uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.8 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.9 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -626,6 +627,7 @@ body.critical-open .update-notice{display:none}
 </nav>
 <aside id="updateNotice" class="update-notice" hidden aria-label="App update available"><div role="status" aria-live="polite"><strong>Update ready</strong><span id="updateNoticeText"></span></div><div class="update-notice-actions"><button id="applyUpdate" type="button">Reload app</button><button id="dismissUpdate" type="button">Later</button></div></aside>
 
+<script src="./dilution.js?v=2026.12.17.9"></script>
 <script>
 // ============================================================
 // ALS PCS 5.4 CLINICAL CALCULATION ENGINE
@@ -920,7 +922,8 @@ function igelSize(w) {
 // ---------- drug calcs ----------
 // Each returns { name, dose, ml, sub, src, tone, patch, notes }
 
-function drugCalcs(p) {
+function drugCalcs(p) { return calculateDrugRows(p, drawMl, drawMlRange); }
+function calculateDrugRows(p, drawMl, drawMlRange) {
   const a = p.ageYears, w = p.weightKg;
   const out = { arrest: [], rosc: [], newborn: [], cardiac: [], resp: [], neuro: [], metab: [], analgesia: [], sedation: [], fluids: [], ob: [] };
   const hasW = w != null && w > 0;
@@ -1525,6 +1528,9 @@ const DIR = [
  cc:'Applies only after ETT placed OR pacing initiated; intent is concurrent midaz + fentanyl; corrected hypotension no longer a contraindication (CD p.60). Lower doses elderly/light. EtCO₂ once sedated.'}
 ];
 // ============ APP STATE ============
+function cardMedications(p) {
+  return SmartDilution.capture(p,calculateDrugRows,drawMl,drawMlRange);
+}
 const S = { mode:'age', ageVal:null, ageUnit:'y', wtVal:null, wtUnit:'kg', sex:'', ht:null, pt:null, tool:null, caseId:'all', query:'', patientKey:null, validation:[], viewMode:'field', entryCollapsed:false, advancedOpen:false, pickerOpen:true };
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -1732,7 +1738,7 @@ function treatmentRowsHTML(rows,directive,view='calculations'){
   if(arrestView)notes=notes.replace(' Adult joule table intentionally blank (p.107).','');
   const pearls=notes?`<div class="care-pearls"><b>Clinical pearls${inline?'':' · '+esc(d.n)}</b><p>${critical?criticalNotesHTML(notes):referenceHTML(notes)}</p></div>`:'';
   return rows.map(r=>{
-    const card={...r,treatment:true,critical,pearls:inline?pearls:'',administration};
+    const card={...r,treatment:true,directiveId:d?.id,critical,pearls:inline?pearls:'',administration};
     if(critical&&d?.id==='analgesia'&&/^(FentaNYL|Morphine|Ketamine)\b/.test(r.name)){
       // Include the interval rule on each affected card, even without other notes.
       card.analgesiaSequence=true;
@@ -1776,6 +1782,9 @@ function ageToYears(v,u){return u==='m'?v/12:u==='d'?v/365.25:v;}
 function yearsToAge(v,u){return u==='m'?v*12:u==='d'?v*365.25:v;}
 function patientKey(){return[currentAgeYears(),currentWeightKg(),S.sex,S.ht].map(v=>v==null?'':typeof v==='number'?String(round(v,4)):String(v)).join('|');}
 function recompute(){
+  // Inactive calculator views can keep their DOM until the next navigation.
+  for(const check of document.querySelectorAll('.dilution-rights input:checked'))check.checked=false;
+  for(const panel of document.querySelectorAll('.dilution details[open]'))panel.open=false;
   S.validation=[];
   if(S.mode!=='wt'&&S.ageVal!=null&&(isNaN(S.ageVal)||ageToYears(S.ageVal,S.ageUnit)<0||ageToYears(S.ageVal,S.ageUnit)>125))S.validation.push('Age must be between 0 and 125 years.');
   if(S.wtVal!=null&&(isNaN(S.wtVal)||currentWeightKg()==null))S.validation.push('Weight must be between 0.3 and 400 kg.');
@@ -2018,7 +2027,7 @@ function renderResults(){
   renderWorkflow();
   const p=S.pt, box=$('results');
   if(!p||(p.weightKg==null&&p.ageYears==null)){box.innerHTML='';return;}
-  const air=airway(p), drugs=drugCalcs(p), scenario=CASES.find(c=>c.id===S.caseId)||CASES[0], rawQ=S.query.toLowerCase().trim(),q=SEARCH_ALIASES[rawQ]||rawQ;
+  const air=airway(p), drugs=cardMedications(p), scenario=CASES.find(c=>c.id===S.caseId)||CASES[0], rawQ=S.query.toLowerCase().trim(),q=SEARCH_ALIASES[rawQ]||rawQ;
   const rowMatch=(r,titles=[])=>pedsExactKeys.length?pedsExactMatches(r):!q||(JSON.stringify(r)+' '+titles.join(' ')).toLowerCase().includes(q);
   const caseMatch=(r,sec)=>!!q||!scenario.terms||!scenario.terms[sec]||/^Cardiac ischemia \/ bradycardia/.test(r.name||'')||scenario.terms[sec].some(t=>JSON.stringify(r).toLowerCase().includes(t.toLowerCase()));
   let html='';
@@ -2625,7 +2634,7 @@ function critPedsTachyRows(p){
   return{rows,equipment,pedsInfo:info};
 }
 function critRowsForPath(p,id){
-  const d=drugCalcs(p),out={rows:[],equipment:[],electrical:[]};
+  const d=cardMedications(p),out={rows:[],equipment:[],electrical:[]};
   if(id==='arrest'){
     out.rows=critOrder(d.arrest,['Defibrillation','DSED / VCD','EPINEPHrine IV/IO','EPINEPHrine ETT','Amiodarone','Lidocaine','NaCl bolus']);
     out.rows.push({name:'Sodium bicarbonate — indication-specific only',dose:'No standing ALS PCS dose',when:'Specific suspected cause + current BHP direction',sub:'Not routine in undifferentiated arrest. Do not mix with calcium gluconate; verify the indication, order, concentration and dose.',src:'EXT: not an ALS PCS 5.4 standing treatment',tone:'patch'});
@@ -3274,7 +3283,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.17.8';
+const APP_BUILD='2026.12.17.9';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3363,7 +3372,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.17.8"></script>
-<script src="./field-home.js?v=2026.12.17.8"></script>
+<script src="./field-shell.js?v=2026.12.17.9"></script>
+<script src="./field-home.js?v=2026.12.17.9"></script>
 </body>
 </html>

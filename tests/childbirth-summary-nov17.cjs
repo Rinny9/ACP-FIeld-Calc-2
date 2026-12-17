@@ -8,7 +8,8 @@ const root=path.resolve(__dirname,'..'),html=fs.readFileSync(path.join(root,'ind
 const baseline=execFileSync('git',['-c',`safe.directory=${root.replace(/\\/g,'/')}`,'show','6e1bd965aa29ad5d0de275a7c80037bbf4207732:index.html'],{cwd:root,encoding:'utf8'});
 const clinical=source=>source.slice(source.indexOf('const CONC ='),source.indexOf('// ============ APP STATE')).replace(/\r/g,'');
 const sources=source=>source.slice(source.indexOf('const SRC_LINKS='),source.indexOf('function rowHTML(')).replace(/\r/g,'');
-const normalized=normalizeChildbirthSummaryFixture(baseline);
+const {withDrawAdapter}=require('./draw-adapter-fixture.cjs');
+const normalized=withDrawAdapter(normalizeChildbirthSummaryFixture(baseline));
 assert.equal(clinical(html),clinical(normalized),'Only the two approved ob summary fields differ from the published clinical source');
 assert.equal(sources(html),sources(baseline),'Source URLs, offsets, mappings and reference helpers remain exact');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
@@ -16,7 +17,7 @@ assert.equal(normalizeChildbirthSummaryFixture(normalized),normalized,'Fixed fix
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.replace("cond:['Oxytocin: after delivery of all fetuses and/or placenta, ≤4 h post-placenta'],","cond:['Unexpected unapproved condition'],")),/Only the fixed, audited cond/,'Fixture cannot allow an unapproved condition change');
 const oldObStart=baseline.indexOf("{id:'ob',n:'Emergency Childbirth'");
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.slice(0,oldObStart)+baseline.slice(oldObStart).replace("contra:['See directive text'],","contra:['Unexpected unapproved contraindication'],")),/Only the fixed, audited contra/,'Fixture cannot allow an unapproved contraindication change');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.8'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.9'/);
 const model=source=>{const context=vm.createContext({module:{exports:{}}});vm.runInContext(clinical(source)+'\nglobalThis.engine={...module.exports,DIR};',context);return context.engine;};
 const current=model(html),previous=model(baseline),plain=value=>JSON.parse(JSON.stringify(value));
 assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').cond),approvedChildbirthSummary.cond);assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').contra),approvedChildbirthSummary.contra);
@@ -24,7 +25,7 @@ for(const ageYears of [13,14,28,50,51])for(const weightKg of [55,80,null]){
   const input={ageYears,weightKg},pt=current.buildPatient(input);assert.deepEqual(plain(pt),plain(previous.buildPatient(input)));assert.deepEqual(plain(current.drugCalcs(pt)),plain(previous.drugCalcs(pt)),'All calculated rows and age gates stay unchanged');
 }
 const sourceContext=vm.createContext({});vm.runInContext(baseline.slice(baseline.indexOf('const SRC_LINKS='),baseline.indexOf('function referenceHTML('))+'\nglobalThis.hrefs=[174,175,176,177,178].map(page=>srcHref(\'PCS\',page));',sourceContext);const expectedHrefs=plain(sourceContext.hrefs);
-const assets=['field-ui.css','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'];
+const assets=['field-ui.css','dilution.js','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'];
 const files=new Map([['/',html],['/index.html',html],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname,body=files.get(name);res.writeHead(body?200:404,{'Content-Type':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8'});res.end(body||'Not found');});
 function readableSummary({selector,large}){

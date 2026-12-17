@@ -194,7 +194,7 @@
     count.textContent=`${matches.length} of ${directives.length} directives${raw?' · searching all directives':''}`;
   }
   function mappedRows(d,p){
-    const drugs=drugCalcs(p),rows=[];
+    const drugs=cardMedications(p),rows=[];
     for(const [section,items] of Object.entries(drugs))for(const row of items||[]){
       const names=ROW_DIR[section+'|'+row.name]||ROW_DIR[row.name]||SEC_DIR_DEFAULT[section]||[];
       if(names.includes(d.n))rows.push(row);

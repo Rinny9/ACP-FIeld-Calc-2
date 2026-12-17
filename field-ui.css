@@ -610,3 +610,41 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 #critical.crit-compact .crit-alert.pain-estimate{padding:8px 11px}
 #critical .pain-estimate>span.crit-extra{display:block}
 #critical.crit-compact .pain-patch p{padding:9px 12px}
+
+/* Route-specific preparation prompts use the treatment card's text scale. */
+.field-interface .care-dose .rseq.dilution-sequence{grid-template-columns:minmax(0,1fr)}
+.care-dose .dilution{
+  grid-column:1/-1;min-width:0;margin-top:9px;text-align:left;overflow-wrap:anywhere;
+  color:var(--text);letter-spacing:normal;
+  font-size:var(--care-label);line-height:1.45;font-weight:550;
+}
+.dilution-alert,.dilution-stop,.dilution-check{
+  padding:9px 11px;border-radius:9px;background:var(--amber-dim);
+  border-left:3px solid var(--amber);color:var(--text)
+}
+.dilution-alert strong,.dilution-check strong{
+  display:flex;align-items:center;gap:6px;color:var(--amber);font-size:var(--care-copy);font-weight:800
+}
+.dilution-alert svg{height:18px;width:18px;flex:none}
+.dilution-alert.urgent,.dilution-stop{border-color:var(--red);background:var(--red-dim)}
+.dilution-alert.urgent strong{color:var(--text)}
+.dilution-alert.urgent svg{color:var(--red);align-self:flex-start;margin-top:2px}
+.dilution-stop{font-weight:750}
+.dilution details{margin:0;padding:0;background:transparent;border:none}
+.dilution summary,.dilution-rights label{
+  display:flex;align-items:center;gap:9px;min-height:46px;cursor:pointer;color:var(--teal);
+  font-size:var(--care-copy);font-weight:700;list-style:none;line-height:1.35
+}
+.dilution summary::-webkit-details-marker{display:none}
+.dilution summary::after{content:'+';font-size:21px;margin-left:auto}
+.dilution details[open]>summary::after{content:'−'}
+.dilution .dilution-plan>summary{
+  margin:9px 0;padding:8px 12px;border:1px solid var(--teal);border-radius:10px;background:var(--teal-dim)
+}
+.dilution-rights label{color:var(--text);font-weight:550}
+.dilution-rights input{margin:0;width:22px;height:22px;accent-color:var(--teal)}
+.dilution h4{font-size:var(--care-copy);border-top:1px solid var(--border);padding-top:12px;margin:12px 0 6px}
+.dilution p{margin:7px 0;color:var(--mut)}
+.dilution b{color:var(--text)}
+.dilution-final{border-radius:10px;padding:10px;background:var(--teal-dim)}
+.dilution-final b{display:block;font-size:calc(var(--care-value) + 2px);line-height:1.25;font-weight:800;color:var(--teal)}

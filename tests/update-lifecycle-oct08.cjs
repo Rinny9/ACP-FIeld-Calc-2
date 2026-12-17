@@ -5,10 +5,10 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),currentHTML=fs.readFileSync(path.join(root,'index.html'),'utf8'),currentSW=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const currentBuild=currentHTML.match(/const APP_BUILD='([^']+)'/)[1],futureBuild=currentBuild.replace(/\.(\d+)$/,(_,n)=>'.'+(Number(n)+1));
-assert.equal(currentBuild,'2026.12.17.8');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
+assert.equal(currentBuild,'2026.12.17.9');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
 const legacyRef=process.env.LEGACY_REF||'6e1bd965aa29ad5d0de275a7c80037bbf4207732';
 const gitFile=file=>execFileSync('git',['-c',`safe.directory=${root.replace(/\\/g,'/')}`,'show',`${legacyRef}:${file}`],{cwd:root,encoding:'utf8'});
-const assetNames=['field-ui.css','field-shell.js','field-home.js'];
+const assetNames=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
 const assets=Object.fromEntries(assetNames.map(name=>[name,fs.readFileSync(path.join(root,name),'utf8')]));
 const legacyHTML=gitFile('index.html'),legacyAssets=Object.fromEntries(assetNames.filter(name=>legacyHTML.includes(name+'?')).map(name=>[name,gitFile(name)]));
 const releases={current:{html:currentHTML,sw:currentSW,assets},future:{html:currentHTML.replaceAll(currentBuild,futureBuild),sw:currentSW.replaceAll(currentBuild,futureBuild),assets:Object.fromEntries(Object.entries(assets).map(([name,body])=>[name,body.replaceAll(currentBuild,futureBuild)]))},legacy:{html:legacyHTML,sw:gitFile('sw.js'),assets:legacyAssets}};
@@ -76,6 +76,10 @@ async function enterPatient(page,age,weight){
     await enterPatient(page,4,18);await page.evaluate(()=>FIELD_UI.browseDirectives());await page.locator('#homeSearch').fill('midazolam');
     await page.locator('#homeDirectory [data-home-directive="seizure"]').click();
     const seizure=page.locator('#homeDirectiveDetail .home-dose-list .row').filter({hasText:'Midazolam — active seizure'});assert.equal(await seizure.count(),1);assert.match(await seizure.innerText(),/mg/,'Offline cached app still calculates patient-specific medication results');
+    await page.evaluate(()=>FIELD_UI.openDirective('analgesia'));
+    const ketamine=page.locator('#homeDirectiveDetail .row').filter({hasText:'Ketamine (1–17 y)'});
+    assert.match(await ketamine.innerText(),/Small administration volume — verify preparation method/);
+    assert.equal(await ketamine.locator('.dilution-plan').count(),0);
     await page.locator('#settingsTop').click();await page.locator('#checkUpdate').click();assert.match(await page.locator('#updateStatus').innerText(),/Offline.*connect to check/);assert.deepEqual(errors,[]);
     await context.close();
     // Opening the new four-tab shell over the previously published worker must

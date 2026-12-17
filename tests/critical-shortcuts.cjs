@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const server=http.createServer((req,res)=>{
   const asset=req.url.split('?')[0].slice(1)||'index.html';
-  const mime={'index.html':'text/html','field-ui.css':'text/css','field-shell.js':'text/javascript','field-home.js':'text/javascript'};
+  const mime={'index.html':'text/html','field-ui.css':'text/css','dilution.js':'text/javascript','field-shell.js':'text/javascript','field-home.js':'text/javascript'};
   if(!Object.hasOwn(mime,asset)){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type',mime[asset]+'; charset=utf-8');
   res.end(fs.readFileSync(path.join(__dirname,'..',asset)));

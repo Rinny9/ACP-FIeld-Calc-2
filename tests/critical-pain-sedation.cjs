@@ -30,6 +30,9 @@ if(process.env.COMPARE_REF){
 // critical-details.cjs covers the production field shell and its medication cards.
 const basePage=html.replace(/<script src="\.\/field-(?:home|shell)\.js[^"]*"><\/script>/g,'');
 const server=http.createServer((req,res)=>{
+  if(req.url.startsWith('/dilution.js?')){
+    res.setHeader('Content-Type','text/javascript');res.end(fs.readFileSync(path.join(root,'dilution.js')));return;
+  }
   if(req.url!=='/'){res.writeHead(404);res.end();return;}
   res.setHeader('Content-Type','text/html; charset=utf-8');res.end(basePage);
 });

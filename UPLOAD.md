@@ -1,5 +1,7 @@
 # GitHub upload
 
+Build 2026.12.17.9 adds small-volume warnings and an approval-gated dilution assistant. Include `dilution.js` in every release and offline pack. See [DILUTION.md](DILUTION.md) for coverage and clinical review items.
+
 Build 2026.11.17.1 replaces Emergency Childbirth's contraindication placeholder with the five oxytocin contraindications verified against ALS PCS5.4 printed page175. The adjacent timing summary now reads <4 h, consistent with the source's ≥4-hour contraindication. The shared directive summary updates in Reference, Calculator and Critical; doses, draw volumes and calculation logic are unchanged. Publish index.html, the versioned UI assets and sw.js together.
 
 Build 2026.11.05.1 splits the Calculator's Browse all 34 directives directory into Core directives first, followed by Auxiliary directives. Each section is alphabetical, and directory search retains the same grouping while hiding empty sections. Home search remains alphabetical across all matches. Directive content, classifications, calculations and patient state are unchanged. Publish index.html, the versioned UI assets and sw.js together.
@@ -100,9 +102,13 @@ Build 2026.09.08.1:
 
 Earlier changes are retained:
 
-Upload all four files in this folder to the root of the GitHub Pages repository:
+Upload all eight app files to the root of the GitHub Pages repository:
 
 - `index.html`
+- `dilution.js`
+- `field-home.js`
+- `field-shell.js`
+- `field-ui.css`
 - `sw.js`
 - `manifest.webmanifest`
 - `icon.svg`
@@ -134,6 +140,6 @@ The scenario and navigation improvements from build 2026.09.07.1 are retained:
 
 Medication doses, electrical settings and source directive data are unchanged. The ETT rounding update is described above.
 
-If this repository already contains the manifest and icon, replacing only `index.html` and `sw.js` is sufficient for this update. The changed service-worker cache name ensures devices fetch the new interface after deployment.
+Keep the versioned scripts, stylesheet, index and service worker together in each release. The changed service-worker cache name ensures devices fetch the new interface after deployment.
 
 Before operational use, independently validate every dose, concentration, authorization condition, contraindication, patch point, and equipment convention against the current ALS PCS, Companion Document, RBHP direction, service stock, and local policy.

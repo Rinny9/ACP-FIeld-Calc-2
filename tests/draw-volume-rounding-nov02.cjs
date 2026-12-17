@@ -32,7 +32,8 @@ function replaceFormattedDraws(source,replacement){
   }
 }
 const old=model(baseline),current=model(html);
-const migratedBaseline=migrateDrawFixture(baseline,html);
+const {withDrawAdapter}=require('./draw-adapter-fixture.cjs');
+const migratedBaseline=withDrawAdapter(migrateDrawFixture(baseline,html));
 assert.equal(clinical(html).replace(/\r/g,''),clinical(migratedBaseline).replace(/\r/g,''),'Clinical source differs only in tested draw wrappers and the two fixed, audited Childbirth summary fields');
 assert.deepEqual(plain(current.engine.CONC),plain(old.engine.CONC),'Stock concentrations unchanged');
 assert.deepEqual(plain(current.engine.DIR),plain(old.engine.DIR),'All directives match after normalizing only the two fixed, audited Childbirth summary fields');
@@ -126,9 +127,9 @@ for(const stockScale of [1,.73,2.4]){
 }
 for(const key of Object.keys(current.engine.CONC))current.engine.CONC[key].v=old.engine.CONC[key].v;
 assert.ok(drawsChecked>15000&&roundedChecked>1000&&precisionChecked>100,'Rounding sweep exercises medication draws, changed results and tiny positive draws');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.8'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.9'/);
 
-const assets=['field-ui.css','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'];
+const assets=['field-ui.css','dilution.js','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'];
 const files=new Map([['/',html],['/index.html',html],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const name=new URL(req.url,'http://localhost').pathname,body=files.get(name);res.writeHead(body?200:404,{'Content-Type':name.endsWith('.css')?'text/css; charset=utf-8':name.endsWith('.js')?'text/javascript; charset=utf-8':name.endsWith('.svg')?'image/svg+xml':'text/html; charset=utf-8'});res.end(body||'Not found');});
 function doseGeometry(){
@@ -159,7 +160,7 @@ function doseGeometry(){
       await page.evaluate(()=>{FIELD_UI.goHome();document.getElementById('ageIn').focus();});await settle();assert.equal(await page.evaluate(()=>document.activeElement.id),'ageIn','Queued Home focus does not interrupt patient entry');
       await page.evaluate(()=>{FIELD_UI.openDirective('seizure');document.getElementById('wtIn').focus();});await settle();assert.equal(await page.evaluate(()=>document.activeElement.id),'wtIn','Queued detail focus does not interrupt weight entry');
       await page.locator('#ageIn').fill('5');await page.locator('#wtIn').fill('26.25');await settle();
-      for(const [id,drug,expected]of [['seizure','Midazolam — active seizure','Calculated 0.525 mL'],['pain','Morphine IV/SC (1–17 y)','0.15–0.25 mL'],['arrest','Amiodarone (VF/pVT)','Calculated 2.625 mL']]){
+      for(const [id,drug,expected]of [['seizure','Midazolam — active seizure','Calculated 0.525 mL'],['pain','Morphine IV/SC (1–17 y)','0.13125–0.2625 mL'],['arrest','Amiodarone (VF/pVT)','Calculated 2.625 mL']]){
         const actualId=id==='pain'?'analgesia':id;
         await page.evaluate(id=>FIELD_UI.openDirective(id),actualId);await settle();
         const card=page.locator('#homeDirectiveDetail .home-dose-list .row').filter({hasText:drug});assert.equal(await card.count(),1);assert.ok((await card.innerText()).includes(expected),drug+' exact rounding in Home detail');
