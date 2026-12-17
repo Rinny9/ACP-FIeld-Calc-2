@@ -691,3 +691,26 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
   #pane-calc .scenario-current{flex-direction:column;align-items:flex-start;justify-content:center}
 }
 #pane-calc .calc-details-toggle{scroll-margin-top:calc(var(--field-header-height,58px) + var(--patient-bar-height,90px) + 12px)}
+
+/* Keep the source review separate from directive treatment and dose cards. */
+.ketamine-review{border:1px solid var(--border2);border-radius:12px;margin-top:16px;background:var(--bg)}
+.ketamine-review summary{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;
+  min-height:48px;padding:13px 14px;list-style:none;font-size:calc(16px * var(--clinical-scale));
+  color:var(--text);line-height:1.4;font-weight:750
+}
+.ketamine-review summary::-webkit-details-marker{display:none}
+.ketamine-review summary::after{content:'+';font-size:23px;color:var(--teal)}
+.ketamine-review[open] summary::after{content:'−'}
+.ketamine-review summary small{display:block;font-size:.9em;margin-top:3px;color:var(--amber)}
+.ketamine-review-body{padding:0 14px 15px;font-size:calc(15px * var(--clinical-scale));line-height:1.55}
+.ketamine-review-body h4{margin-top:16px;color:var(--teal);font-size:1em}
+.ketamine-review-body p,.ketamine-review-body blockquote{margin:7px 0 0;color:var(--text)}
+.ketamine-review-body blockquote{padding-left:11px;border-left:3px solid var(--border2)}
+.ketamine-review-body .review-source{color:var(--mut);font-size:.94em}
+.ketamine-review-body .review-stop{padding:12px;background:var(--amber-dim);border-radius:9px}
+.ketamine-review-body .review-stop strong{display:block;margin-bottom:5px;color:var(--amber)}
+.care-dose .route-restriction{
+  grid-column:1/-1;font-size:var(--care-label);font-weight:700;color:var(--amber);
+  margin-top:9px;text-align:left;line-height:1.45;letter-spacing:normal
+}

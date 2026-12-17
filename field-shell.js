@@ -313,6 +313,10 @@
   // Admit one exact directive route at a time. A changed label, unit, cap or
   // schedule must be reviewed before a preparation can be matched again.
   function dilutionContext(r,draw){
+    if(r.directiveId==='analgesia'&&/^Ketamine\b/.test(r.name)&&draw.slot==='line'&&
+       /^IN\b/.test(r.lines[draw.index].l)){
+      return {medication:'ketamine',directive:r.directiveId,route:'IN'};
+    }
     if(r.directiveId!=='analgesia'||r.name!=='Ketamine (1–17 y) — PATCH first'||
        r.tone!=='patch'||draw.slot!=='line'||draw.index!==0||!r.when||!r.contra||
        !(S.pt?.ageYears>=1&&S.pt.ageYears<18)||CONC.ketamine.unit!=='mg/mL')return null;
@@ -376,22 +380,30 @@
         prompts.push({slot,index,html:'<div class="dilution"><div class="dilution-stop">Do not use this draw. Check the dose and stock concentration independently.</div></div>'});
         continue;
       }
-      if(result.level==='standard'&&!result.plan)continue;
+      if(result.level==='standard'&&!result.plan&&!result.noDilution)continue;
       // Remove a nearest-step approximation throughout the card, including
       // calculation details. Preserve formulation, duration and precision flags.
-      if(target[volume]?.startsWith('≈ ')){
+      if(result.level!=='standard'&&target[volume]?.startsWith('≈ ')){
         const exact=calculatedMlText(low)+(high===low?'':'–'+calculatedMlText(high));
         target[volume]=target[volume].split('\n')[0].replace(/^≈ .*? mL/,exact+' mL');
+      }
+      if(result.noDilution){
+        const warning='<div class="route-restriction">IN ketamine · Do not dilute with saline.</div>';
+        const caution=result.level==='standard'?'':`<div class="dilution"><div class="dilution-alert ${result.level==='small'?'urgent':''}"><strong>Small volume · Verify measuring precision.</strong></div>${rights}</div>`;
+        prompts.push({slot,index,html:warning+caution});
+        continue;
       }
       const small=result.level==='small'||result.level==='required';
       const heading=result.level==='small'?'Small volume':result.level==='consider'?'Consider dilution':'Dilution required';
       const reason=result.plan?'':result.level==='required'?'Verify the approved preparation method and syringe capacity.':'Small administration volume — verify preparation method.';
       const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
       const concise=result.level==='small'&&!result.plan;
+      const background=ctx?.medication==='ketamine'&&ctx.route==='IV'
+        ?' See Reference → Analgesia for the unverified two-syringe proposal.':'';
       const html=`<div class="dilution">
         <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${result.plan?dilutionPlan(result,ctx):'<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.</p>'}${rights}</div>`;
+        ${result.plan?dilutionPlan(result,ctx):`<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.${background}</p>`}${rights}</div>`;
       prompts.push({slot,index,html});
     }
     return {r,prompts};

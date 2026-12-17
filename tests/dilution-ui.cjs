@@ -48,6 +48,9 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.equal(await iv.locator('.dilution-alert.urgent').count(),1);
         assert.equal(await iv.locator('.dilution-title').innerText(),'Smart Dilution Assistant');
         assert.equal(await card.locator('.rline').last().locator('.dilution').count(),0);
+        assert.match(await card.locator('.rline').last().innerText(),/Do not dilute with saline/);
+        assert.equal(await page.locator(region+' .ketamine-review').count(),0);
+        assert.equal(await iv.locator('.route-restriction').count(),0);
         assert.equal(await iv.locator('.dilution-plan').count(),+simulated,region);
         if(!simulated){
           assert.ok((await iv.innerText()).includes(warning));
@@ -108,13 +111,39 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
       await stock(25);assert.equal(await checks.first().isChecked(),false);
       assert.match(await iv.innerText(),/0\.16 mL/);assert.ok((await iv.innerText()).includes(warning));
       assert.equal(await plan.count(),0);
-      await stock(50);await patient(2,14.5);
+      await stock(50);
+      for(const kg of [4,8]){
+        await patient(1,kg);
+        const nasal=card.locator('.rline').last();
+        assert.match(await nasal.innerText(),/Do not dilute with saline/);
+        assert.match(await nasal.innerText(),/Small volume · Verify measuring precision/);
+        assert.doesNotMatch(await nasal.textContent(),/Consider dilution|Prepare Dilution|two-syringe proposal/);
+        assert.equal(await nasal.locator('.dilution-plan').count(),0);
+      }
+      await patient(2,14.5);
       assert.equal(await plan.count(),0);assert.match(await iv.innerText(),/Verify the exact dose/);
       await patient(2,40);assert.equal(await iv.locator('.dilution').count(),0);
       await patient(2,'');assert.match(await iv.innerText(),/0\.07 mL/,'uses existing estimated weight');
       await patient(2,0);assert.equal(await card.count(),0);
       await patient(.5,8);assert.equal(await card.count(),0);
       await patient(18,50);assert.equal(await card.count(),0);
+      const adult=page.locator('#homeDirectiveDetail .row').filter({hasText:'Ketamine — analgesia'});
+      assert.match(await adult.locator('.rline').last().innerText(),/Do not dilute with saline/);
+      await page.evaluate(()=>switchPane('dir'));
+      await page.fill('#dirSearch','two-syringe');
+      const note=page.locator('#directive-analgesia .ketamine-review');
+      assert.equal(await page.locator('.ketamine-review').count(),1);
+      assert.match(await note.locator('summary').innerText(),/Unverified · Education only/);
+      await note.locator('summary').click();
+      assert.match(await note.locator('.review-stop').innerText(),/Do not use this proposal/);
+      assert.match(await note.innerText(),/adult alternative.*conflicting concentration/);
+      assert.match(await note.locator('blockquote').innerText(),/Several alternative preparation methods were taught in the 2024 ACE/);
+      assert.doesNotMatch(await note.textContent(),/\d+\s*(?:mg|mL|cc)|Prepare Dilution/);
+      for(const width of [320,393,430]){
+        await page.setViewportSize({width,height:844});
+        await page.evaluate(()=>document.body.classList.toggle('large-text',innerWidth===320));
+        assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth));
+      }
       await patient(.1,2);
       await page.evaluate(()=>{switchPane('critical');selectCriticalPath('allergy');});
       const epi=page.locator('#crit-treatment .row').filter({hasText:'EPINEPHrine IM'});

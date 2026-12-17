@@ -88,6 +88,11 @@ const SmartDilution = (() => {
   function assess(low, high, ctx, scope = deployment) {
     const invalid = !positive(low) || !positive(high) || high < low;
     if (invalid) return {level:'invalid'};
+    // Ketamine Administration for Pain, p. 1 item 4 and p. 2 IN column.
+    // Route restrictions take precedence over usability prompts and recipes.
+    if (ctx?.medication==='ketamine' && ctx.directive==='analgesia' && ctx.route==='IN') {
+      return {level:level(low),noDilution:true};
+    }
     const fallback = {level:level(low)};
     // No extrapolation from an unselected range, an ambiguous match or an
     // unapproved route. Invalid metadata can never disable the default prompt.

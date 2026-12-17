@@ -31,6 +31,11 @@ function tests(){
   assert.deepEqual(D.assess(.07,.07,input),{level:'small'},'empty production registry');
   for(const result of [D.assess(.07,.08,input,scope),D.assess(.06,.06,input,scope),
     D.assess(.07,.07,input,{...scope,recipes:[fixture,fixture]}),check({},pending)])assert.ok(!result.plan);
+  // Even a mistakenly registered matching method cannot enable IN ketamine.
+  const intranasal=check({route:'IN'},{...fixture,route:'IN'});
+  assert.equal(intranasal.noDilution,true);
+  assert.ok(!intranasal.plan);
+  assert.equal(check().noDilution,undefined);
   for(const changes of [{age:null},{age:0.99},{age:18},{route:'IN'},{directive:'sedation'},
     {eligible:false},{medication:'morphine'},{dose:3.6},{stock:25,drawMl:.14},{unit:'g'},{maximum:3},
     {weight:14.5,dose:3.625,drawMl:.0725},{weight:22,dose:5.5,drawMl:.11}]){

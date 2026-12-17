@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.11">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.17.12">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.11</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.17.12</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -578,7 +578,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.11</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.17.12</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -595,7 +595,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Smart Dilution Assistant</b> · Look below the stock volume on a medication card in Calculator or Critical. The app flags calculated stock volumes below 0.10 mL and suggests considering dilution from 0.10 to below 0.20 mL. It checks the low end of a range and shows calculated values for flagged draws. Preparation steps appear only when a verified local method matches the patient, medication, route and stock. These prompts do not authorize dilution. Verify the preparation method, measuring precision and required BHP patch.</p>
       <p class="p"><b>Other calculated draws</b> · The app uses the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Medical Cardiac Arrest in Calculator and Critical uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.11 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.17.12 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -626,7 +626,7 @@ body.critical-open .update-notice{display:none}
 </nav>
 <aside id="updateNotice" class="update-notice" hidden aria-label="App update available"><div role="status" aria-live="polite"><strong>Update ready</strong><span id="updateNoticeText"></span></div><div class="update-notice-actions"><button id="applyUpdate" type="button">Reload app</button><button id="dismissUpdate" type="button">Later</button></div></aside>
 
-<script src="./dilution.js?v=2026.12.17.11"></script>
+<script src="./dilution.js?v=2026.12.17.12"></script>
 <script>
 // ============================================================
 // ALS PCS 5.4 CLINICAL CALCULATION ENGINE
@@ -2301,6 +2301,25 @@ function directiveSectionsHTML(d){
       <div class="dir-source"><span>Source</span>${srcLink('PCS '+d.pg)}</div>
     `;
 }
+// Educational source review only. Never render this in patient-specific
+// calculations or pass it to the preparation registry.
+function ketamineReviewHTML(){
+  return `<details class="ketamine-review">
+    <summary><span>IV ketamine · Two-syringe proposal<small>Unverified · Education only</small></span></summary>
+    <div class="ketamine-review-body">
+      <p class="review-stop"><strong>Do not use this proposal to prepare or administer a dose.</strong> The handout does not identify this specific technique as an accepted pediatric method. Children under 18 require a mandatory BHP patch and dose verification before ketamine for pain.</p>
+      <h4>Why two syringes?</h4>
+      <p>The proposal separates a labelled preparation syringe containing diluted ketamine from a smaller, separately labelled administration syringe containing only the patient’s dose. The aim is to make a very small volume easier to measure. The preparation syringe could contain many times the intended dose.</p>
+      <h4>What the handout covers</h4>
+      <p>Page 1, items 5–6 describe a different approach when a mini-bag is unavailable. It starts with the patient’s dose. Item 7 describes an adult alternative and gives conflicting concentration figures. Do not rely on those figures for preparation.</p>
+      <p><strong>Intranasal ketamine</strong> · Do not dilute with saline (page 1, item 4).</p>
+      <h4>2024 ACE guidance</h4>
+      <blockquote>“Several alternative preparation methods were taught in the 2024 ACE. These are acceptable practices if the paramedic can safely use them. The recommendations above are provided as simplified current best practices.”</blockquote>
+      <p class="review-source"><cite>Ketamine Administration for Pain</cite> · Sunnybrook · page 2, below the pediatric dosing chart</p>
+      <p>Confirm the specific method and concentration with your base hospital. The ACE statement alone does not establish that this proposal was taught.</p>
+    </div>
+  </details>`;
+}
 function dirCardHTML(d,searching=false){
   const open=searching||!!directiveOpen[d.id];
   return `<div class="dcard${open?' open':''}" data-id="${d.id}">
@@ -2312,6 +2331,7 @@ function dirCardHTML(d,searching=false){
       <div class="dsec dir-indication"><h4 class="ind">Indication</h4><p>${esc(d.ind)}</p></div>
       ${doseDirectiveNames.has(d.n)?`<button type="button" class="home-action dir-open-dose" onclick="FIELD_UI.openDirective('${d.id}')">Open in Calculator</button>`:''}
       ${directiveSectionsHTML(d)}
+      ${d.id==='analgesia'?ketamineReviewHTML():''}
     </div></div>`;
 }
 window.toggleDirective=btn=>{const card=btn.parentElement;card.classList.toggle('open');const open=card.classList.contains('open');if(!$('dirSearch').value.trim())directiveOpen[card.dataset.id]=open;btn.setAttribute('aria-expanded',String(open));};
@@ -2319,7 +2339,8 @@ function renderDirectives(filter){
   const q=(filter||'').toLowerCase().trim();
   const match=d=>{
     if(!q) return true;
-    const blob=[d.n,d.ind,(d.cond||[]).join(' '),(d.contra||[]).join(' '),(d.tx||[]).join(' '),d.cc||'',d.patch||''].join(' ').toLowerCase();
+    const review=d.id==='analgesia'?'IV ketamine dilution two-syringe proposal 2024 ACE Sunnybrook':'';
+    const blob=[review,d.n,d.ind,(d.cond||[]).join(' '),(d.contra||[]).join(' '),(d.tx||[]).join(' '),d.cc||'',d.patch||''].join(' ').toLowerCase();
     return blob.includes(q);
   };
   const byName=(a,b)=>a.n.localeCompare(b.n);
@@ -3292,7 +3313,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.17.11';
+const APP_BUILD='2026.12.17.12';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3381,7 +3402,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.17.11"></script>
-<script src="./field-home.js?v=2026.12.17.11"></script>
+<script src="./field-shell.js?v=2026.12.17.12"></script>
+<script src="./field-home.js?v=2026.12.17.12"></script>
 </body>
 </html>
