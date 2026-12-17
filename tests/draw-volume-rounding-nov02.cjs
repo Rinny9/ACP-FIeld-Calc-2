@@ -122,12 +122,22 @@ for(const stockScale of [1,.73,2.4]){
     assert.deepEqual(plain(pt),plain(old.engine.buildPatient(input)),'Patient classification and age gates unchanged');
     reference.__draws.length=0;
     const expected=plain(reference.engine.drugCalcs(pt)),actual=plain(current.engine.drugCalcs(pt));
+    // Independently check the two new draws against the original doses.
+    const procedural=expected.sedation.find(r=>r.name==='Procedural sedation (post-ETT / TCP)');
+    if(procedural?.lines){
+      const [f,m]=procedural.lines,stock=reference.engine.CONC;
+      assert.equal(f.d,'25–75 mcg');assert.equal(m.m,'max single 5 · q5 min · max total 10 mg');
+      f.schedule=f.m;f.stock='fentanyl';
+      f.m=reference.__rawDraw(25/stock.fentanyl.v)+'–'+reference.__rawDraw(75/stock.fentanyl.v)+' mL';
+      m.schedule=m.m.replace('single 5','single 5 mg');m.stock='midazolam';
+      m.m=reference.__rawDraw(Math.min(pt.weightKg/10,5)/stock.midazolam.v)+' mL';
+    }
     compareClinical(actual,expected,JSON.stringify({ageYears,weightKg,stockScale}));checked++;
   }
 }
 for(const key of Object.keys(current.engine.CONC))current.engine.CONC[key].v=old.engine.CONC[key].v;
 assert.ok(drawsChecked>15000&&roundedChecked>1000&&precisionChecked>100,'Rounding sweep exercises medication draws, changed results and tiny positive draws');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.9'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.10'/);
 
 const assets=['field-ui.css','dilution.js','field-shell.js','field-home.js','manifest.webmanifest','icon.svg'];
 const files=new Map([['/',html],['/index.html',html],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);

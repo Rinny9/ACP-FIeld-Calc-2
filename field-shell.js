@@ -221,7 +221,20 @@
         label.firstChild.textContent=rule[1];
         label.firstChild.after(Object.assign(document.createElement('span'),{className:'crit-extra',textContent:rule[2]}));
       }
-      if(compact(v.d,v.m))line.classList.add('care-pair');
+      if(v.stock){
+        // Keep each vial strength and schedule with its own medication.
+        const vial=CONC[v.stock],badge=document.createElement('span');
+        badge.className='care-cap route-stock';
+        badge.textContent=vial.v+' '+vial.unit;
+        line.querySelector('.rlL').append(badge);
+        const label=line.querySelector('.draw-label');
+        if(label&&v.d.startsWith('up to ')){
+          if(v.m.includes('\n'))label.textContent='Maximum draw volume';
+          else label.after('up to ');
+        }
+        if(label&&v.d.length<=11&&/^\d+(?:\.\d+)?(?:–\d+(?:\.\d+)?)? mL$/.test(v.m)&&v.m.length<=10)
+          line.classList.add('care-pair','route-pair');
+      }else if(compact(v.d,v.m))line.classList.add('care-pair');
     }
     const dose=document.createElement('div'),guide=document.createElement('div');
     dose.className='care-dose';guide.className='care-guide';
@@ -394,7 +407,7 @@
     const stockText=hasVolume&&!/^PDC/.test(r.src||'')?[lidocaineAlternative?'Lidocaine':r.name,...(r.lines||[]).map(l=>l.l)].join(' ').toLowerCase():'';
     const stock=lidocaineAlternative&&hasVolume?lidocaineStock:[...new Set(Object.entries(STOCK_NAMES).filter(([name])=>stockText.includes(name)).map(([,key])=>`${CONC[key].label}: ${fmt(CONC[key].v)} ${CONC[key].unit}`))].join(' · ');
     if(String(r.dose||'').length>18||String(r.ml||'').length>20||/\/kg/.test(r.dose||''))template.content.querySelector('.rmain')?.classList.add('field-long-dose');
-    if(stock&&!/epinephrine/i.test(r.name||'')){const line=document.createElement('div');line.className='field-stock';line.textContent='Concentration used · '+stock;template.content.querySelector('.rname')?.after(line);}
+    if(stock&&!r.lines?.every(line=>line.stock)&&!/epinephrine/i.test(r.name||'')){const line=document.createElement('div');line.className='field-stock';line.textContent='Concentration used · '+stock;template.content.querySelector('.rname')?.after(line);}
     for(const route of template.content.querySelectorAll('.rline'))if(route.querySelector('.rlM .draw-label')){const label=document.createElement('span');label.className='field-dose-label';label.textContent='Dose';route.querySelector('.rlD')?.prepend(label);route.classList.add('field-dose-pair');}
     if(lidocaineAlternative){
       const doses=String(r.sub||'').match(/^ETT ([\d.,]+)\/([\d.,]+) mg$/),formula=String(r.sub||'').match(/ETT ([\d.]+) → ([\d.]+) mg\/kg/),vascular=String(r.sub||'').match(/^([\d.]+)(?: mg\/kg)? → ([\d.]+) mg\/kg/),section=template.content.querySelector('.rsub');

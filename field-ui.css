@@ -648,3 +648,19 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .dilution b{color:var(--text)}
 .dilution-final{border-radius:10px;padding:10px;background:var(--teal-dim)}
 .dilution-final b{display:block;font-size:calc(var(--care-value) + 2px);line-height:1.25;font-weight:800;color:var(--teal)}
+
+/* Each drug on a shared card has its own stock, draw and repeat limits. */
+.care-dose .route-stock{
+  border-radius:7px;border:1px solid var(--border);padding:3px 7px;background:var(--raise);
+  white-space:nowrap;font-weight:650
+}
+.route-schedule{
+  grid-column:1/-1;margin-top:9px;color:var(--mut);font-size:var(--care-label,14px);
+  font-weight:600;line-height:1.5;text-align:left
+}
+@container (min-width:326px) and (max-width:405px){
+  .field-interface .care-dose .rline.field-dose-pair.route-pair :is(.rlD,.rlM){font-size:23px}
+  .field-interface.large-text .care-dose .rline.field-dose-pair.route-pair{display:flex}
+  .field-interface.large-text .care-dose .rline.route-pair .rlM{padding:6px 0 0;border:0}
+  .field-interface.large-text .care-dose .rline.route-pair :is(.rlD,.rlM){font-size:var(--care-value)}
+}

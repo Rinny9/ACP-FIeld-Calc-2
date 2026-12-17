@@ -17,9 +17,9 @@ assert.equal(normalizeChildbirthSummaryFixture(normalized),normalized,'Fixed fix
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.replace("cond:['Oxytocin: after delivery of all fetuses and/or placenta, ≤4 h post-placenta'],","cond:['Unexpected unapproved condition'],")),/Only the fixed, audited cond/,'Fixture cannot allow an unapproved condition change');
 const oldObStart=baseline.indexOf("{id:'ob',n:'Emergency Childbirth'");
 assert.throws(()=>normalizeChildbirthSummaryFixture(baseline.slice(0,oldObStart)+baseline.slice(oldObStart).replace("contra:['See directive text'],","contra:['Unexpected unapproved contraindication'],")),/Only the fixed, audited contra/,'Fixture cannot allow an unapproved contraindication change');
-assert.match(html,/const APP_BUILD='2026\.12\.17\.9'/);
+assert.match(html,/const APP_BUILD='2026\.12\.17\.10'/);
 const model=source=>{const context=vm.createContext({module:{exports:{}}});vm.runInContext(clinical(source)+'\nglobalThis.engine={...module.exports,DIR};',context);return context.engine;};
-const current=model(html),previous=model(baseline),plain=value=>JSON.parse(JSON.stringify(value));
+const current=model(html),previous=model(withDrawAdapter(baseline)),plain=value=>JSON.parse(JSON.stringify(value));
 assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').cond),approvedChildbirthSummary.cond);assert.deepEqual(plain(current.DIR.find(d=>d.id==='ob').contra),approvedChildbirthSummary.contra);
 for(const ageYears of [13,14,28,50,51])for(const weightKg of [55,80,null]){
   const input={ageYears,weightKg},pt=current.buildPatient(input);assert.deepEqual(plain(pt),plain(previous.buildPatient(input)));assert.deepEqual(plain(current.drugCalcs(pt)),plain(previous.drugCalcs(pt)),'All calculated rows and age gates stay unchanged');

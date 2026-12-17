@@ -71,6 +71,44 @@ async function check(engine){
       return [make('Ondansetron','Nausea / Vomiting'),make('Atropine — symptomatic bradycardia','Symptomatic Bradycardia'),make('Dextrose D10W','Hypoglycemia')];
     });
     for(const html of safety)assert.doesNotMatch(html,/care-pearls|Dilute 1:9|Pace at 80|legacy preparation/);
+    // Both sedation drugs keep distinct vial strengths, limit text and draws.
+    await page.evaluate(()=>{S.ageVal=28;S.wtVal=90;recompute();FIELD_UI.openDirective('psed');});
+    async function sedation(region){
+      const lines=page.locator(region+' .care-row').filter({hasText:'Procedural sedation (post-ETT / TCP)'}).locator('.rline');
+      assert.equal(await lines.count(),2);
+      for(const [i,drug,strength,dose,draw,schedule] of [
+        [0,'FentaNYL','50 mcg/mL','25–75 mcg','0.5–1.5 mL','q5 min · max total 150 mcg'],
+        [1,'Midazolam','5 mg/mL','up to 5 mg','up to 1 mL','max single 5 mg · q5 min · max total 10 mg']
+      ]){
+        const line=lines.nth(i);
+        assert.ok((await line.locator('.rlL').innerText()).startsWith(drug+' IV/IO/CVAD/IN'));
+        assert.equal(await line.locator('.route-stock').innerText(),strength);
+        assert.ok((await line.locator('.rlD').innerText()).endsWith(dose));
+        assert.ok((await line.locator('.rlM').innerText()).endsWith(draw));
+        assert.equal(await line.locator('.route-schedule').textContent(),schedule);
+        assert.ok(await line.locator('.route-schedule').isVisible());
+      }
+      return lines;
+    }
+    await sedation('#homeDirectiveDetail');
+    await page.evaluate(()=>{FIELD_UI.showAllCalculations();updateCalcSearch('Procedural sedation');});
+    await sedation('#results');
+    await page.evaluate(()=>{switchPane('critical');selectCriticalPath('psed');});
+    const procedural=await sedation('#crit-treatment');
+    await page.evaluate(()=>{S.wtVal=35;recompute();});
+    assert.match(await procedural.nth(1).innerText(),/up to 0\.7 mL/);
+    await page.evaluate(()=>{setConcentration('fentanyl',{value:100});setConcentration('midazolam',{value:1});});
+    assert.match(await procedural.nth(0).innerText(),/0\.25–0\.75 mL/);
+    assert.match(await procedural.nth(1).innerText(),/up to 3\.5 mL/);
+    await page.evaluate(()=>setConcentration('midazolam',{value:50}));
+    assert.match(await procedural.nth(1).innerText(),/0\.07 mL/);
+    assert.equal(await procedural.nth(1).locator('.dilution-alert.urgent').count(),1);
+    assert.equal(await procedural.nth(0).locator('.dilution-alert').count(),0);
+    await page.evaluate(()=>{setConcentration('fentanyl',{value:50});setConcentration('midazolam',{value:5});S.wtVal=null;recompute();});
+    assert.equal(await procedural.count(),0,'No patient-specific draws without a weight');
+    await page.evaluate(()=>{S.ageVal=17;S.wtVal=50;recompute();});
+    assert.equal(await procedural.count(),0,'Adult-only eligibility preserved');
+    await page.evaluate(()=>{S.ageVal=28;S.wtVal=90;recompute();FIELD_UI.openDirective('psed');});
     // Exercise all displayed groups, including large text and rounded draws.
     await page.evaluate(()=>{
       const wrap=document.createElement('div');wrap.id='testCards';wrap.style='max-width:768px;width:calc(100% - 34px);margin:auto';
