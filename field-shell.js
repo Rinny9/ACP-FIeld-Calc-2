@@ -270,7 +270,7 @@
     for(const b of document.querySelectorAll('[data-reference-pane]'))b.setAttribute('aria-pressed',String(b.dataset.referencePane===activePane));
     nav.inert=false;nav.setAttribute('aria-label',activePane==='critical'?'App navigation — Critical active':'App navigation');
   }
-  if('ResizeObserver'in window)new ResizeObserver(()=>document.documentElement.style.setProperty('--field-header-height',header.getBoundingClientRect().height+'px')).observe(header);
+  if('ResizeObserver'in window)new ResizeObserver(()=>document.documentElement.style.setProperty('--field-header-height',header.getBoundingClientRect().height+'px')).observe(header,{box:'border-box'});
   if(readFieldProfile().daylight==null)applyDaylight(true);
   S.entryCollapsed=false;renderEntryState();renderPtBar();renderEstNote();renderPeds();syncDisplayControls();sync();
 })();
