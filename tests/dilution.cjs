@@ -25,12 +25,26 @@ function tests(){
   };
   for(const [weight,dose,drawMl,administerMl] of cases){
     const result=check({weight,dose,drawMl});
+    const label=D.ketamineLabel({...input,weight,dose,drawMl});
+    assert.equal(label.final,5);
+    assert.equal(D.confirmedKetamineVolume(dose,50,false),null);
+    assert.deepEqual(D.confirmedKetamineVolume(dose,50,true),{final:5,ml:administerMl});
     assert.equal(D.checkedDose({...input,weight,dose,drawMl}),dose);
     assert.equal(D.dilutedVolume(dose,50,5),administerMl);
     assert.deepEqual(D.fromLabelTotals(dose,50,50,10),{final:5,ml:administerMl});
     assert.equal(result.level,weight===20?'consider':'small');
     assert.deepEqual(result.plan,{dose,stock:50,drawMl,stockMl:1,diluentMl:9,preparedMl:10,total:50,final:5,administerMl,unit:'mg'});
   }
+  for(const changes of [{age:0.99},{age:18},{age:null},{unit:'mcg'},{route:'IN'},
+    {directive:'sedation'},{medication:'morphine'},{stock:25,drawMl:.14},{eligible:false},
+    {weight:14.5,dose:3.6,drawMl:.0725},{maximum:3},{drawMl:.09}]){
+    assert.equal(D.ketamineLabel({...input,...changes}),null);
+  }
+  for(const confirmation of [null,undefined,false,'true',1]){
+    assert.equal(D.confirmedKetamineVolume(4.5,50,confirmation),null);
+  }
+  assert.equal(D.confirmedKetamineVolume(4.5,25,true),null);
+  assert.equal(D.confirmedKetamineVolume(0,50,true),null);
   for(const bad of [NaN,Infinity,0,-1,50,100,null,undefined,'5']){
     assert.equal(D.dilutedVolume(3.5,50,bad),null);
   }

@@ -1,12 +1,14 @@
 # Smart Dilution Assistant
 
-Build 2026.12.17.9 adds preparation checks to existing medication cards. The production registry contains **zero verified preparation methods**. No documented Sunnybrook approval for the proposed pediatric ketamine IV analgesia preparation was available in the project. The arithmetic fixture lives in tests only. No profile name, setting, URL parameter or patient input can enable it.
+The production registry contains **zero verified preparation methods**. The proposed ketamine recipe remains a synthetic test fixture. Checking the patient-specific confirmation never changes registry approval.
 
-## Dose after dilution
+## Diluted dose
 
-Build 2026.12.17.13 removes the technique from Reference. Pediatric IV ketamine analgesia cards offer a volume conversion for an already diluted medication. As of build 2026.12.18.1, enter either the independently verified concentration in mg/mL or the total mg and actual final mL on the diluted label. The latter uses total mass divided by final volume and checks that the full patient dose fits. Syringe capacity alone cannot establish final volume. The app divides the existing directive dose by that concentration. It supplies no default concentration, preparation instructions or authorization. The result is separate from the stock draw. Changing the entry clears the result and checks. Patient or stock changes discard the entry.
+Build 2026.12.18.2 replaces the manual entry fields with a single final-label check. It is restricted to eligible pediatric IV ketamine analgesia cards with 50 mg/mL stock. The only supported diluted label is 50 mg in 10 mL total (5 mg/mL). Dilution is required for this conversion. The app does not establish a general requirement to dilute or recommend a preparation method.
 
-The supplied *Ketamine Administration for Pain* handout does not specify a pediatric final concentration for this conversion. Page 1, item 4 and the pediatric chart on page 2 specify no saline dilution for intranasal ketamine. For IV and IN analgesia cards, the app checks each route independently. The IN restriction takes precedence over the general dilution prompt and any registry match. Small IN draws retain a measuring-precision warning.
+Only confirm when the BHP authorized the displayed weight-based IV dose for this patient and both the partner and BHP verified the dose and actual diluted label. A confirmation reveals the original dose divided by the final concentration, separate from the stock draw. The confirmation is local to this card and clears on unchecking, closing, leaving the page or recalculating. No patient or confirmation data is stored by this feature.
+
+IV and IN analgesia cards are checked independently. Intranasal ketamine is excluded from the IV conversion and dilution suggestions. Small IN draws retain a measuring-precision warning.
 
 ## What triggers a prompt
 

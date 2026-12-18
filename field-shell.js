@@ -329,87 +329,53 @@
       perKg:Number(rule[1]),maximum:Number(limit[1]),dose:Number(dose[1]),repeat:limit[2],
       patch:'Mandatory BHP patch and dosage verification before ketamine.'};
   }
-  function labelFields(totals){
-    const field=(key,title,hint='done')=>`<label>${title}
-      <input data-label="${key}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="${hint}" spellcheck="false">
-    </label>`;
-    return totals?`<p>Use the actual final volume on the diluted label.</p>
-      <div class="dose-totals">${field('total','Total drug (mg)','next')}${field('volume','Final volume (mL)')}</div>`
-      :field('concentration','Final concentration on label (mg/mL)');
-  }
   function dilutedDoseHTML(ctx,result){
-    const dose=SmartDilution.checkedDose(ctx);
-    if(!dose||ctx.route!=='IV'||ctx.unit!=='mg')return '';
-    const p=result.plan;
-    return `<details class="diluted-dose" data-dose="${dose}" data-stock="${ctx.stock}">
-      <summary>Dose after dilution</summary>
-      ${p?`<div class="dilution-final">IV · ${p.final} mg/mL<b>${dose} mg · ${calculatedMlText(p.administerMl)} mL</b></div>`:
-        `<div class="dose-format" role="group" aria-label="Diluted label format">
-          <button type="button" data-format="concentration" aria-pressed="true">mg/mL</button>
-          <button type="button" data-format="totals" aria-pressed="false">Total mg &amp; mL</button>
-        </div>
-        <div class="dose-fields">${labelFields(false)}</div>
-        <button type="button" class="show-dose">Show dose</button>
-        <output aria-live="polite"></output>`}
-      <p>${esc(ctx.patch)} Independently verify the final concentration and volume.</p>
+    const label=SmartDilution.ketamineLabel(ctx);
+    if(!label||(result.level==='required'&&!result.plan)||
+       (result.plan&&result.plan.final!==label.final))return '';
+    return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
+      <summary>Diluted dose</summary>
+      <div class="diluted-label">
+        <strong>Dilution required for this calculation</strong>
+        <div><b>${label.final} mg/mL</b> · ${label.total} mg in ${label.finalMl} mL total</div>
+      </div>
+      <p>Mandatory BHP patch. If the authorized dose or label differs, do not use this calculation.</p>
+      <label><input type="checkbox" class="confirm-dilution" autocomplete="off">
+        <span>I verified the weight-based IV dose and the ${label.final} mg/mL label with my partner and the BHP.</span>
+      </label>
+      <output class="dilution-final" aria-live="polite" aria-atomic="true"></output>
     </details>`;
   }
-  function showDilutedDose(panel){
-    const output=panel.querySelector('output');
-    const read=key=>{
-      const raw=panel.querySelector('[data-label="'+key+'"]').value.trim().replace(',','.');
-      return /^(?:\d+|\d*\.\d+)$/.test(raw)?Number(raw):NaN;
-    };
-    const dose=Number(panel.dataset.dose),stock=Number(panel.dataset.stock);
-    const totals=panel.querySelector('[data-label="total"]');
-    const finalInput=totals?null:read('concentration');
-    const result=totals?SmartDilution.fromLabelTotals(dose,stock,read('total'),read('volume')):
-      {final:finalInput,ml:SmartDilution.dilutedVolume(dose,stock,finalInput)};
-    if(!result?.ml||result.ml>=1e21||result.ml<0.000001||result.final<0.000001){
-      output.className='dilution-stop';
-      output.textContent=totals?'Check the label. Verify the total mg covers the dose and the final mL gives a concentration below '+stock+' mg/mL.'
-        :'Check the label. Enter a positive final concentration below '+stock+' mg/mL.';
-      return;
-    }
-    const {ml,final}=result;
-    const concentration=calculatedMlText(final);
-    const approximate=Math.abs(Number(concentration)-final)>16*Number.EPSILON*final;
-    const volume=calculatedMlText(ml);
-    const rounded=Math.abs(Number(volume)-ml)>16*Number.EPSILON*ml;
-    output.className='dilution-final';
-    output.textContent='Diluted IV · '+(approximate?'≈ ':'')+concentration+' mg/mL';
-    const value=document.createElement('b');
-    value.textContent=dose+' mg · '+(rounded?'≈ ':'')+volume+' mL';
-    output.append(value);
-    if(rounded)output.append('Approximate volume. Verify measuring precision.');
-  }
-  function clearDilutedDose(panel){
+  function resetDilution(panel){
+    panel.querySelector('.confirm-dilution').checked=false;
     panel.querySelector('output').replaceChildren();
-    for(const box of panel.closest('.dilution').querySelectorAll('input:checked'))box.checked=false;
   }
-  document.addEventListener('input',event=>{
-    if(event.target.matches('.diluted-dose input'))clearDilutedDose(event.target.closest('.diluted-dose'));
-  });
-  document.addEventListener('click',event=>{
-    const button=event.target.closest('.diluted-dose button');
-    if(!button)return;
-    const panel=button.closest('.diluted-dose');
-    if(button.matches('.show-dose'))return showDilutedDose(panel);
-    if(button.getAttribute('aria-pressed')==='true')return;
-    clearDilutedDose(panel);
-    for(const option of panel.querySelectorAll('[data-format]'))option.setAttribute('aria-pressed',option===button);
-    panel.querySelector('.dose-fields').innerHTML=labelFields(button.dataset.format==='totals');
-  });
-  document.addEventListener('keydown',event=>{
-    if(event.key!=='Enter'||!event.target.matches('.diluted-dose input'))return;
-    event.preventDefault();
+  document.addEventListener('change',event=>{
+    if(!event.target.matches('.confirm-dilution'))return;
     const panel=event.target.closest('.diluted-dose');
-    if(event.target.dataset.label==='total')return panel.querySelector('[data-label="volume"]').focus();
-    showDilutedDose(panel);
-    event.target.blur();
+    const {age,weight,dose}=panel.dataset;
+    for(const box of panel.closest('.dilution').querySelectorAll('.dilution-rights input:checked'))box.checked=false;
+    const conversion=SmartDilution.confirmedKetamineVolume(Number(dose),CONC.ketamine.v,event.target.checked);
+    if(!panel.open||!conversion||S.pt?.weightKg!==Number(weight)||S.pt.ageYears!==Number(age)||
+       CONC.ketamine.unit!=='mg/mL')return resetDilution(panel);
+    const output=panel.querySelector('output');
+    output.textContent='Diluted IV ketamine · '+conversion.final+' mg/mL';
+    const value=document.createElement('b');
+    value.textContent=dose+' mg · '+calculatedMlText(conversion.ml)+' mL';
+    output.append(value);
+    // Critical has its own scroll container. Keep the entire result above
+    // the bottom tabs, including the device safe area.
+    const overlap=output.getBoundingClientRect().bottom-$('fieldNav').getBoundingClientRect().top+12;
+    if(overlap>0)(panel.closest('#critical')||window).scrollBy(0,Math.ceil(overlap));
+  });
+  document.addEventListener('toggle',event=>{
+    if(event.target.matches?.('.diluted-dose')&&!event.target.open)resetDilution(event.target);
+  },true);
+  window.addEventListener('pagehide',()=>{
+    document.querySelectorAll('.diluted-dose').forEach(resetDilution);
   });
   // State lives only on this rendered card. A recomputation always discards
-  // checks and any previous concentration, including hidden views.
+  // checks and any previous confirmation, including hidden views.
   const rights=`<details class="dilution-rights"><summary>Verify five rights</summary>
     ${['Patient','Medication','Dose','Route','Time'].map(label=>`<label><input type="checkbox" autocomplete="off">Right ${label.toLowerCase()}</label>`).join('')}
     <p>Cross-check independently with your partner.</p></details>`;
@@ -442,7 +408,7 @@
         target[volume]=target[volume].split('\n')[0].replace(/^≈ .*? mL/,exact+' mL');
       }
       if(result.noDilution){
-        const warning='<div class="route-restriction">IN ketamine · Do not dilute with saline.</div>';
+        const warning='<div class="route-restriction">IN ketamine · The IV dilution calculation does not apply.</div>';
         const caution=result.level==='standard'?'':`<div class="dilution"><div class="dilution-alert ${result.level==='small'?'urgent':''}"><strong>Small volume · Verify measuring precision.</strong></div>${rights}</div>`;
         prompts.push({slot,index,html:warning+caution});
         continue;
@@ -455,7 +421,7 @@
       const html=`<div class="dilution">
         <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${conversion}${result.plan?'':`<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.</p>`}${rights}</div>`;
+        ${conversion}${result.plan?'':`<p class="dilution-info">No local preparation method is verified in this app. Confirm the method with your base hospital.</p>`}${rights}</div>`;
       prompts.push({slot,index,html});
     }
     return {r,prompts};

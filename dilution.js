@@ -73,6 +73,20 @@ const SmartDilution = (() => {
     const ml = dilutedVolume(dose,stock,final);
     return fits(ml,finalMl) ? {final,ml} : null;
   }
+  // A single label for case-specific verification, never a preparation
+  // recipe or permission to dilute. Keep it out of the approval registry.
+  const analgesiaLabel = Object.freeze({stock:50,total:50,finalMl:10,
+    get final(){ return concentration(this.total,this.finalMl); }});
+  function ketamineLabel(ctx) {
+    if (ctx?.medication!=='ketamine' || ctx.directive!=='analgesia' || ctx.route!=='IV' ||
+        ctx.unit!=='mg' || ctx.stock!==analgesiaLabel.stock || !Number.isFinite(ctx.age) ||
+        ctx.age<1 || ctx.age>=18 || !checkedDose(ctx)) return null;
+    return analgesiaLabel;
+  }
+  function confirmedKetamineVolume(dose,stock,confirmed) {
+    if (confirmed!==true || stock!==analgesiaLabel.stock) return null;
+    return fromLabelTotals(dose,stock,analgesiaLabel.total,analgesiaLabel.finalMl);
+  }
   function calculate(ctx, spec) {
     if (!ctx || !spec || !massUnit(ctx.unit) || !positive(ctx.stock)) return null;
     const {stockMl,diluentMl,prepSyringe,adminSyringe} = spec;
@@ -107,7 +121,7 @@ const SmartDilution = (() => {
   function assess(low, high, ctx, scope = deployment) {
     const invalid = !positive(low) || !positive(high) || high < low;
     if (invalid) return {level:'invalid'};
-    // Ketamine Administration for Pain, p. 1 item 4 and p. 2 IN column.
+    // Never apply the IV concentration check to intranasal analgesia.
     // Route restrictions take precedence over usability prompts and recipes.
     if (ctx?.medication==='ketamine' && ctx.directive==='analgesia' && ctx.route==='IN') {
       return {level:level(low),noDilution:true};
@@ -151,6 +165,7 @@ const SmartDilution = (() => {
     return draws;
   }
   return Object.freeze({approval,thresholds,convert,concentration,weightDose,level,calculate,
-    checkedDose,dilutedVolume,fromLabelTotals,assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
+    checkedDose,dilutedVolume,fromLabelTotals,ketamineLabel,confirmedKetamineVolume,
+    assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
 })();
 if (typeof module !== 'undefined') module.exports = SmartDilution;
