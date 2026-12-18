@@ -5,7 +5,7 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),currentHTML=fs.readFileSync(path.join(root,'index.html'),'utf8'),currentSW=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const currentBuild=currentHTML.match(/const APP_BUILD='([^']+)'/)[1],futureBuild=currentBuild.replace(/\.(\d+)$/,(_,n)=>'.'+(Number(n)+1));
-assert.equal(currentBuild,'2026.12.17.12');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
+assert.equal(currentBuild,'2026.12.17.13');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
 const legacyRef=process.env.LEGACY_REF||'6e1bd965aa29ad5d0de275a7c80037bbf4207732';
 const gitFile=file=>execFileSync('git',['-c',`safe.directory=${root.replace(/\\/g,'/')}`,'show',`${legacyRef}:${file}`],{cwd:root,encoding:'utf8'});
 const assetNames=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
@@ -81,10 +81,12 @@ async function enterPatient(page,age,weight){
     assert.match(await ketamine.innerText(),/Small administration volume — verify preparation method/);
     assert.equal(await ketamine.locator('.dilution-plan').count(),0);
     assert.match(await ketamine.locator('.rline').last().innerText(),/Do not dilute with saline/);
-    await page.evaluate(()=>switchPane('dir'));
-    await page.fill('#dirSearch','2024 ACE');
-    await page.locator('.ketamine-review summary').click();
-    assert.match(await page.locator('.ketamine-review .review-stop').innerText(),/Do not use this proposal/);
+    const conversion=ketamine.locator('.diluted-dose');
+    await conversion.locator('summary').click();
+    assert.equal(await conversion.locator('input').inputValue(),'');
+    await conversion.locator('input').fill('5');
+    await conversion.locator('button').click();
+    assert.match(await conversion.locator('output').innerText(),/4\.5 mg · 0\.9 mL/);
     await page.locator('#settingsTop').click();await page.locator('#checkUpdate').click();assert.match(await page.locator('#updateStatus').innerText(),/Offline.*connect to check/);assert.deepEqual(errors,[]);
     await context.close();
     // Opening the new four-tab shell over the previously published worker must

@@ -25,9 +25,18 @@ function tests(){
   };
   for(const [weight,dose,drawMl,administerMl] of cases){
     const result=check({weight,dose,drawMl});
+    assert.equal(D.checkedDose({...input,weight,dose,drawMl}),dose);
+    assert.equal(D.dilutedVolume(dose,50,5),administerMl);
     assert.equal(result.level,weight===20?'consider':'small');
     assert.deepEqual(result.plan,{dose,stock:50,drawMl,stockMl:1,diluentMl:9,preparedMl:10,total:50,final:5,administerMl,unit:'mg'});
   }
+  for(const bad of [NaN,Infinity,0,-1,50,100,null,undefined,'5']){
+    assert.equal(D.dilutedVolume(3.5,50,bad),null);
+  }
+  assert.equal(D.dilutedVolume(3.5,25,2.5),1.4);
+  assert.equal(D.checkedDose({...input,weight:14.5,dose:3.6,drawMl:.0725}),null);
+  assert.equal(D.checkedDose({...input,weight:50,dose:10,drawMl:.2}),10);
+  assert.equal(D.checkedDose({...input,eligible:false}),null);
   assert.deepEqual(D.assess(.07,.07,input),{level:'small'},'empty production registry');
   for(const result of [D.assess(.07,.08,input,scope),D.assess(.06,.06,input,scope),
     D.assess(.07,.07,input,{...scope,recipes:[fixture,fixture]}),check({},pending)])assert.ok(!result.plan);

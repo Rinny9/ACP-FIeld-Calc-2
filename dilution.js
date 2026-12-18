@@ -53,19 +53,30 @@ const SmartDilution = (() => {
     const marks = Math.round(volume / syringe.step);
     return Number.isSafeInteger(marks) && marks > 0 && equal(marks * syringe.step, volume);
   }
+  // Only convert a single dose that agrees with both the directive and the
+  // original unrounded draw. A labelled concentration cannot authorize a method.
+  function checkedDose(ctx) {
+    if (!ctx?.eligible || !massUnit(ctx.unit) || !positive(ctx.stock)) return null;
+    const dose = weightDose(ctx.weight,ctx.perKg,ctx.maximum);
+    return equal(dose,ctx.dose) && equal(ctx.drawMl,dose/ctx.stock) ? ctx.dose : null;
+  }
+  function dilutedVolume(dose,stock,final) {
+    if (![dose,stock,final].every(positive) || final >= stock) return null;
+    const ml = dose / final;
+    return positive(ml) ? ml : null;
+  }
   function calculate(ctx, spec) {
     if (!ctx || !spec || !massUnit(ctx.unit) || !positive(ctx.stock)) return null;
     const {stockMl,diluentMl,prepSyringe,adminSyringe} = spec;
     const stock = concentration(convert(spec.stockAmount,spec.unit,ctx.unit), spec.suppliedMl);
-    const dose = weightDose(ctx.weight,ctx.perKg,ctx.maximum);
-    // The actual dose and volume must agree with the upstream directive.
-    if (!equal(stock,ctx.stock) || !equal(dose,ctx.dose) || !equal(ctx.drawMl,dose/stock)) return null;
+    const dose = checkedDose(ctx);
+    if (!dose || !equal(stock,ctx.stock)) return null;
     if (!measurable(stockMl,prepSyringe) || !measurable(diluentMl,prepSyringe)) return null;
     const preparedMl = stockMl + diluentMl, total = stock * stockMl;
     if (!measurable(preparedMl,prepSyringe) || !equal(preparedMl,spec.finalMl)) return null;
     const final = concentration(total,preparedMl);
     if (!equal(final,convert(spec.finalConcentration,spec.unit,ctx.unit))) return null;
-    const administerMl = dose / final;
+    const administerMl = dilutedVolume(dose,stock,final);
     if (!fits(administerMl,preparedMl) || !measurable(administerMl,adminSyringe)) return null;
     return {dose,stock,drawMl:ctx.drawMl,stockMl,diluentMl,preparedMl,total,final,administerMl,unit:ctx.unit};
   }
@@ -132,6 +143,6 @@ const SmartDilution = (() => {
     return draws;
   }
   return Object.freeze({approval,thresholds,convert,concentration,weightDose,level,calculate,
-    assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
+    checkedDose,dilutedVolume,assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
 })();
 if (typeof module !== 'undefined') module.exports = SmartDilution;

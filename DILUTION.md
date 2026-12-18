@@ -2,13 +2,11 @@
 
 Build 2026.12.17.9 adds preparation checks to existing medication cards. The production registry contains **zero verified preparation methods**. No documented Sunnybrook approval for the proposed pediatric ketamine IV analgesia preparation was available in the project. The arithmetic fixture lives in tests only. No profile name, setting, URL parameter or patient input can enable it.
 
-## IV ketamine source review
+## Dose after dilution
 
-Build 2026.12.17.12 includes an educational note in Reference → Analgesia. Search for “two-syringe” or “2024 ACE”. The note describes the proposal without mixing quantities, steps or patient-specific output. The production registry remains empty.
+Build 2026.12.17.13 removes the technique from Reference. Pediatric IV ketamine analgesia cards offer a volume conversion for an already diluted medication. Enter the independently verified final concentration on the label in mg/mL. The app divides the existing directive dose by that concentration. It supplies no default concentration, preparation instructions or authorization. The result is separate from the stock draw. Changing the entry clears the result and checks. Patient or stock changes discard the entry.
 
-The supplied *Ketamine Administration for Pain* handout acknowledges alternative methods taught during the 2024 ACE on page 2. It does not identify the proposed pediatric two-syringe technique. Page 1, items 5–6 discuss a dose-first approach when a mini-bag is unavailable. Item 7 concerns adults and contains conflicting concentration figures. The reference note flags that discrepancy without turning it into instructions. Confirm the exact pediatric method with the base hospital before considering a clinical release.
-
-Page 1, item 4 and the pediatric chart on page 2 specify no saline dilution for intranasal ketamine. For IV and IN analgesia cards, the app checks each route independently. The IN restriction takes precedence over the general dilution prompt and any registry match. Small IN draws retain a measuring-precision warning.
+The supplied *Ketamine Administration for Pain* handout does not specify a pediatric final concentration for this conversion. Page 1, item 4 and the pediatric chart on page 2 specify no saline dilution for intranasal ketamine. For IV and IN analgesia cards, the app checks each route independently. The IN restriction takes precedence over the general dilution prompt and any registry match. Small IN draws retain a measuring-precision warning.
 
 ## What triggers a prompt
 

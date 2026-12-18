@@ -51,34 +51,51 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.match(await card.locator('.rline').last().innerText(),/Do not dilute with saline/);
         assert.equal(await page.locator(region+' .ketamine-review').count(),0);
         assert.equal(await iv.locator('.route-restriction').count(),0);
-        assert.equal(await iv.locator('.dilution-plan').count(),+simulated,region);
+        const panel=iv.locator('.diluted-dose');
+        assert.equal(await panel.count(),1,region);
+        assert.doesNotMatch(await panel.textContent(),/prepare|syringe|transfer|saline|withdraw/i);
+        await panel.locator('summary').click();
+        if(!simulated){
+          assert.equal(await panel.locator('input').inputValue(),'');
+          await panel.locator('input').fill('5');
+          await panel.locator('button').click();
+        }
+        assert.match(await panel.innerText(),/3\.5 mg · 0\.7 mL/);
         if(!simulated){
           assert.ok((await iv.innerText()).includes(warning));
           assert.doesNotMatch(await page.locator('body').textContent(),/Prepare Dilution|SIMULATION ONLY|syringe-to-syringe/);
         }
       }
       const card=ketamine('#homeDirectiveDetail'),iv=card.locator('.rline').first();
-      const plan=iv.locator('.dilution-plan');
+      const panel=iv.locator('.diluted-dose'),input=panel.locator('input'),out=panel.locator('output');
+      async function convert(value){
+        await input.fill(value);
+        assert.equal(await out.textContent(),'');
+        await panel.locator('button').click();
+      }
       for(const [weight,dose,draw,volume] of cases){
         await patient(2,weight);
         assert.ok((await iv.innerText()).includes(dose+' mg'));
         assert.ok((await iv.innerText()).includes(draw+' mL'));
         assert.match(await iv.innerText(),weight<20?/Small (?:administration )?volume/:/Consider dilution/);
-        if(simulated){
-          assert.ok(!(await iv.locator('.dilution-final').isVisible()));
-          await plan.locator(':scope > summary').click();
-          assert.ok((await iv.locator('.dilution-final').innerText()).includes(dose+' mg · '+volume.toFixed(2)+' mL'));
-        }
+        await panel.locator('summary').click();
+        if(!simulated)await convert('5');
+        assert.equal(await panel.locator('.dilution-final b').innerText(),dose+' mg · '+volume+' mL');
       }
       await patient(2,14);
-      if(simulated){
-        await plan.locator(':scope > summary').click();
-        const text=await plan.innerText();
-        for(const line of ['Mandatory BHP patch','14 kg × 0.25 mg/kg','max 10 mg','50 mg/mL','10 mL syringe',
-          '9 mL of normal saline','5 mg/mL','separate 1 mL syringe','0.70 mL','q15 min','max 2 doses',
-          'Preparation syringe contains 50 mg. Do not administer the entire preparation syringe.',
-          'IV tubing dead space','wastage','aseptic technique'])assert.ok(text.includes(line),line);
-        await plan.locator('.dilution-source summary').click();assert.match(await plan.innerText(),/SIMULATION ONLY/);
+      await panel.locator('summary').click();
+      assert.match(await panel.innerText(),/Mandatory BHP patch/);
+      if(!simulated){
+        for(const bad of ['','0','-5','5.','5mg','NaN','1e1','50','55','1,2.3']){
+          await convert(bad);
+          assert.match(await out.innerText(),/Check the label/);
+          assert.equal(await panel.locator('.dilution-final b').count(),0);
+        }
+        await input.fill('2,5');await input.press('Enter');
+        assert.match(await out.innerText(),/3\.5 mg · 1\.4 mL/);
+        await convert('3');
+        assert.match(await out.innerText(),/≈ 1\.166667 mL/);
+        await convert('5');
       }
       for(const width of [320,390,430])for(const light of [false,true]){
         await page.setViewportSize({width,height:844});
@@ -86,7 +103,7 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         const problems=await iv.evaluate(el=>[el,...el.querySelectorAll('.dilution, .dilution *')].filter(node=>{
           const box=node.getBoundingClientRect();
           return box.height&&(box.left<0||box.right>innerWidth+1||node.scrollWidth>node.clientWidth+2||
-            node.matches('summary,label')&&box.height<44);
+            node.matches('summary,label,button,input:not([type=checkbox])')&&box.height<44);
         }).map(n=>n.outerHTML.slice(0,90)));
         assert.deepEqual(problems,[],JSON.stringify({simulated,width,light}));
         if(process.env.SCREENSHOT_DIR&&width===390&&!light)await iv.screenshot({path:path.join(process.env.SCREENSHOT_DIR,simulated?'simulation-only.png':'warning.png')});
@@ -101,16 +118,31 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.ok(await iv.locator('.dilution-alert').isVisible());
         assert.ok(await page.locator('#homeDirectiveDetail .pain-patch').isVisible());
         assert.ok(await card.locator('.rcontra').isVisible());
-        assert.equal(await iv.locator('.dilution-plan').count(),+simulated);
+        assert.match(await panel.innerText(),/3\.5 mg · 0\.7 mL/);
         if(!simulated)assert.equal(await iv.locator('.dilution-info').isVisible(),expanded);
       }
+      if(!simulated){
+        await input.fill('2');
+        assert.equal(await checks.first().isChecked(),false);
+        assert.equal(await out.textContent(),'');
+        await checks.first().check();
+        await convert('5');
+      }
       await patient(2,16);
-      assert.equal(await checks.first().isChecked(),false);
       assert.equal(await iv.locator('details[open]').count(),0);
+      if(!simulated){
+        assert.equal(await input.inputValue(),'');
+        assert.equal(await out.textContent(),'');
+        await panel.locator('summary').click();await convert('5');
+      }
+      assert.equal(await checks.first().isChecked(),false);
       await iv.locator('.dilution-rights summary').click();await checks.first().check();
       await stock(25);assert.equal(await checks.first().isChecked(),false);
       assert.match(await iv.innerText(),/0\.16 mL/);assert.ok((await iv.innerText()).includes(warning));
-      assert.equal(await plan.count(),0);
+      assert.equal(await input.inputValue(),'');
+      assert.equal(await out.textContent(),'');
+      await panel.locator('summary').click();await convert('25');
+      assert.match(await out.innerText(),/Check the label/);
       await stock(50);
       for(const kg of [4,8]){
         await patient(1,kg);
@@ -118,32 +150,23 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.match(await nasal.innerText(),/Do not dilute with saline/);
         assert.match(await nasal.innerText(),/Small volume · Verify measuring precision/);
         assert.doesNotMatch(await nasal.textContent(),/Consider dilution|Prepare Dilution|two-syringe proposal/);
-        assert.equal(await nasal.locator('.dilution-plan').count(),0);
+        assert.equal(await nasal.locator('.diluted-dose').count(),0);
       }
       await patient(2,14.5);
-      assert.equal(await plan.count(),0);assert.match(await iv.innerText(),/Verify the exact dose/);
-      await patient(2,40);assert.equal(await iv.locator('.dilution').count(),0);
+      assert.equal(await panel.count(),0);assert.match(await iv.innerText(),/Verify the exact dose/);
+      await patient(2,40);assert.equal(await iv.locator('.dilution-alert').count(),0);
+      await panel.locator('summary').click();await convert('5');
+      assert.match(await out.innerText(),/10 mg · 2 mL/);
       await patient(2,'');assert.match(await iv.innerText(),/0\.07 mL/,'uses existing estimated weight');
       await patient(2,0);assert.equal(await card.count(),0);
       await patient(.5,8);assert.equal(await card.count(),0);
       await patient(18,50);assert.equal(await card.count(),0);
       const adult=page.locator('#homeDirectiveDetail .row').filter({hasText:'Ketamine — analgesia'});
       assert.match(await adult.locator('.rline').last().innerText(),/Do not dilute with saline/);
+      assert.equal(await adult.locator('.diluted-dose').count(),0);
       await page.evaluate(()=>switchPane('dir'));
-      await page.fill('#dirSearch','two-syringe');
-      const note=page.locator('#directive-analgesia .ketamine-review');
-      assert.equal(await page.locator('.ketamine-review').count(),1);
-      assert.match(await note.locator('summary').innerText(),/Unverified · Education only/);
-      await note.locator('summary').click();
-      assert.match(await note.locator('.review-stop').innerText(),/Do not use this proposal/);
-      assert.match(await note.innerText(),/adult alternative.*conflicting concentration/);
-      assert.match(await note.locator('blockquote').innerText(),/Several alternative preparation methods were taught in the 2024 ACE/);
-      assert.doesNotMatch(await note.textContent(),/\d+\s*(?:mg|mL|cc)|Prepare Dilution/);
-      for(const width of [320,393,430]){
-        await page.setViewportSize({width,height:844});
-        await page.evaluate(()=>document.body.classList.toggle('large-text',innerWidth===320));
-        assert.ok(await note.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth));
-      }
+      await page.fill('#dirSearch','ketamine');
+      assert.doesNotMatch(await page.locator('body').textContent(),/two-syringe|2024 ACE|syringe-to-syringe/i);
       await patient(.1,2);
       await page.evaluate(()=>{switchPane('critical');selectCriticalPath('allergy');});
       const epi=page.locator('#crit-treatment .row').filter({hasText:'EPINEPHrine IM'});

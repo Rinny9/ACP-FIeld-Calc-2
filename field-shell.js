@@ -329,37 +329,59 @@
       perKg:Number(rule[1]),maximum:Number(limit[1]),dose:Number(dose[1]),repeat:limit[2],
       patch:'Mandatory BHP patch and dosage verification before ketamine.'};
   }
-  function dilutionPlan({spec,plan:p},ctx){
-    const mass=n=>Number(n.toPrecision(14))+' '+p.unit;
-    const ml=n=>calculatedMlText(n)+' mL';
-    const places=SmartDilution.graduationPlaces(spec.adminSyringe.step);
-    const volume=p.administerMl.toFixed(places)+' mL';
-    const cautions=[ctx.patch,spec.patch,...spec.warnings].filter(Boolean);
-    return `<details class="dilution-plan">
-      <summary>Prepare Dilution</summary>
-      <div class="dilution-check">${[...new Set(cautions)].map(note=>`<strong>${esc(note)}</strong>`).join('')}
-        Check conditions and contraindications before preparation.</div>
-      <p>${esc(String(ctx.weight))} kg × ${mass(ctx.perKg)}/kg · max ${mass(ctx.maximum)}<br>
-        ${mass(p.dose)} · ${ml(p.drawMl)} undiluted at ${mass(p.stock)}/mL</p>
-      <h4>1 · Prepare in a ${ml(spec.prepSyringe.capacity)} syringe</h4>
-      <p>Use aseptic technique. Withdraw <b>${ml(p.stockMl)}</b> of stock (${mass(p.total)}). Add <b>${ml(p.diluentMl)}</b> of ${esc(spec.diluent)}. Mix and label the preparation syringe.</p>
-      <p>Prepared · ${ml(p.preparedMl)} at <b>${mass(p.final)}/mL</b></p>
-      <div class="dilution-stop">Preparation syringe contains ${mass(p.total)}. Do not administer the entire preparation syringe.</div>
-      <h4>2 · Transfer to a separate ${ml(spec.adminSyringe.capacity)} syringe</h4>
-      <p>${esc(spec.transfer)} Withdraw <b>${volume}</b> of the diluted medication. Label the administration syringe.</p>
-      <h4>3 · Administer · ${esc(ctx.route)}</h4>
-      <div class="dilution-final"><b>${mass(p.dose)} · ${volume}</b>Diluted · ${mass(p.final)}/mL</div>
-      <p>${esc(spec.instructions)} ${esc(spec.rate||'')} ${esc(ctx.repeat)}</p>
-      <p>Independently cross-check the dose, concentration, volume and both labels.${ctx.route==='IV'?' Account for IV tubing dead space.':''}${spec.controlled?' Document controlled-substance wastage per local policy.':''}</p>
-      <details class="dilution-source"><summary>Show Details</summary>
-        <p>${esc(spec.hospital)} · ALS PCS ${esc(spec.version)}<br>${esc(spec.source)} · ${esc(spec.section)}<br>${esc(spec.approvalRef)} · verified ${esc(spec.verifiedOn)}</p>
-        <p>${mass(p.total)} ÷ ${ml(p.preparedMl)} = ${mass(p.final)}/mL<br>${mass(p.dose)} ÷ ${mass(p.final)}/mL = ${volume}</p>
-        ${spec.notes?`<p>${esc(spec.notes)}</p>`:''}
-      </details>
+  function dilutedDoseHTML(ctx,result){
+    const dose=SmartDilution.checkedDose(ctx);
+    if(!dose||ctx.route!=='IV'||ctx.unit!=='mg')return '';
+    const p=result.plan;
+    return `<details class="diluted-dose" data-dose="${dose}" data-stock="${ctx.stock}">
+      <summary>Dose after dilution</summary>
+      ${p?`<div class="dilution-final">IV · ${p.final} mg/mL<b>${dose} mg · ${calculatedMlText(p.administerMl)} mL</b></div>`:
+        `<label>Final concentration on label (mg/mL)
+          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" spellcheck="false">
+        </label>
+        <button type="button">Show dose</button>
+        <output aria-live="polite"></output>`}
+      <p>${esc(ctx.patch)} Independently verify the final concentration and volume.</p>
     </details>`;
   }
+  function showDilutedDose(panel){
+    const input=panel.querySelector('input'),output=panel.querySelector('output');
+    const raw=input.value.trim().replace(',','.');
+    const final=/^(?:\d+|\d*\.\d+)$/.test(raw)?Number(raw):NaN;
+    const dose=Number(panel.dataset.dose),stock=Number(panel.dataset.stock);
+    const ml=SmartDilution.dilutedVolume(dose,stock,final);
+    if(ml===null||ml>=1e21||ml<0.000001){
+      output.className='dilution-stop';
+      output.textContent='Check the label. Enter a positive final concentration below '+stock+' mg/mL.';
+      return;
+    }
+    const volume=calculatedMlText(ml);
+    const rounded=Math.abs(Number(volume)-ml)>16*Number.EPSILON*ml;
+    output.className='dilution-final';
+    output.textContent='Diluted IV · '+final+' mg/mL';
+    const value=document.createElement('b');
+    value.textContent=dose+' mg · '+(rounded?'≈ ':'')+volume+' mL';
+    output.append(value);
+    if(rounded)output.append('Approximate volume. Verify measuring precision.');
+  }
+  document.addEventListener('input',event=>{
+    if(!event.target.matches('.diluted-dose input'))return;
+    const panel=event.target.closest('.diluted-dose');
+    panel.querySelector('output').replaceChildren();
+    for(const box of panel.closest('.dilution').querySelectorAll('input:checked'))box.checked=false;
+  });
+  document.addEventListener('click',event=>{
+    const button=event.target.closest('.diluted-dose button');
+    if(button)showDilutedDose(button.closest('.diluted-dose'));
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||!event.target.matches('.diluted-dose input'))return;
+    event.preventDefault();
+    showDilutedDose(event.target.closest('.diluted-dose'));
+    event.target.blur();
+  });
   // State lives only on this rendered card. A recomputation always discards
-  // checks and any previously expanded preparation, including hidden views.
+  // checks and any previous concentration, including hidden views.
   const rights=`<details class="dilution-rights"><summary>Verify five rights</summary>
     ${['Patient','Medication','Dose','Route','Time'].map(label=>`<label><input type="checkbox" autocomplete="off">Right ${label.toLowerCase()}</label>`).join('')}
     <p>Cross-check independently with your partner.</p></details>`;
@@ -380,7 +402,11 @@
         prompts.push({slot,index,html:'<div class="dilution"><div class="dilution-stop">Do not use this draw. Check the dose and stock concentration independently.</div></div>'});
         continue;
       }
-      if(result.level==='standard'&&!result.plan&&!result.noDilution)continue;
+      const conversion=low===high?dilutedDoseHTML(ctx,result):'';
+      if(result.level==='standard'&&!result.plan&&!result.noDilution){
+        if(conversion)prompts.push({slot,index,html:`<div class="dilution">${conversion}${rights}</div>`});
+        continue;
+      }
       // Remove a nearest-step approximation throughout the card, including
       // calculation details. Preserve formulation, duration and precision flags.
       if(result.level!=='standard'&&target[volume]?.startsWith('≈ ')){
@@ -398,12 +424,10 @@
       const reason=result.plan?'':result.level==='required'?'Verify the approved preparation method and syringe capacity.':'Small administration volume — verify preparation method.';
       const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
       const concise=result.level==='small'&&!result.plan;
-      const background=ctx?.medication==='ketamine'&&ctx.route==='IV'
-        ?' See Reference → Analgesia for the unverified two-syringe proposal.':'';
       const html=`<div class="dilution">
         <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${result.plan?dilutionPlan(result,ctx):`<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.${background}</p>`}${rights}</div>`;
+        ${conversion}${result.plan?'':`<p class="dilution-info">No verified local dilution is available for this calculation. Confirm the preparation method with your base hospital.</p>`}${rights}</div>`;
       prompts.push({slot,index,html});
     }
     return {r,prompts};
