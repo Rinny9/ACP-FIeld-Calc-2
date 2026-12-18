@@ -65,6 +65,14 @@ const SmartDilution = (() => {
     const ml = dose / final;
     return positive(ml) ? ml : null;
   }
+  // Read the totals of an already diluted medication. Capacity and stock
+  // volume cannot substitute for the actual final volume on the label.
+  function fromLabelTotals(dose,stock,total,finalMl) {
+    if (!fits(dose,total)) return null;
+    const final = concentration(total,finalMl);
+    const ml = dilutedVolume(dose,stock,final);
+    return fits(ml,finalMl) ? {final,ml} : null;
+  }
   function calculate(ctx, spec) {
     if (!ctx || !spec || !massUnit(ctx.unit) || !positive(ctx.stock)) return null;
     const {stockMl,diluentMl,prepSyringe,adminSyringe} = spec;
@@ -143,6 +151,6 @@ const SmartDilution = (() => {
     return draws;
   }
   return Object.freeze({approval,thresholds,convert,concentration,weightDose,level,calculate,
-    checkedDose,dilutedVolume,assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
+    checkedDose,dilutedVolume,fromLabelTotals,assess,capture,graduationPlaces,volumes:row=>row[rawDraw] || []});
 })();
 if (typeof module !== 'undefined') module.exports = SmartDilution;

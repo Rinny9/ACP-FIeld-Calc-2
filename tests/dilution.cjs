@@ -27,12 +27,19 @@ function tests(){
     const result=check({weight,dose,drawMl});
     assert.equal(D.checkedDose({...input,weight,dose,drawMl}),dose);
     assert.equal(D.dilutedVolume(dose,50,5),administerMl);
+    assert.deepEqual(D.fromLabelTotals(dose,50,50,10),{final:5,ml:administerMl});
     assert.equal(result.level,weight===20?'consider':'small');
     assert.deepEqual(result.plan,{dose,stock:50,drawMl,stockMl:1,diluentMl:9,preparedMl:10,total:50,final:5,administerMl,unit:'mg'});
   }
   for(const bad of [NaN,Infinity,0,-1,50,100,null,undefined,'5']){
     assert.equal(D.dilutedVolume(3.5,50,bad),null);
   }
+  for(const [mg,ml] of [[0,10],[50,0],[-5,10],[50,-10],[3,10],[50,1],[50,.5],[50,NaN],[Infinity,10]]){
+    assert.equal(D.fromLabelTotals(3.5,50,mg,ml),null);
+  }
+  assert.deepEqual(D.fromLabelTotals(3.5,50,50,8),{final:6.25,ml:.56});
+  assert.deepEqual(D.fromLabelTotals(3.5,50,3.5,1),{final:3.5,ml:1});
+  assert.equal(D.fromLabelTotals(3.5,5,50,10),null);
   assert.equal(D.dilutedVolume(3.5,25,2.5),1.4);
   assert.equal(D.checkedDose({...input,weight:14.5,dose:3.6,drawMl:.0725}),null);
   assert.equal(D.checkedDose({...input,weight:50,dose:10,drawMl:.2}),10);

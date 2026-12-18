@@ -649,6 +649,11 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   width:100%;min-height:46px;border-radius:10px;background:var(--teal-dim);
   border:1px solid var(--teal);color:var(--teal);font:inherit;font-weight:750;cursor:pointer
 }
+.diluted-dose .dose-format,.diluted-dose .dose-totals{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px
+}
+.diluted-dose .dose-format button[aria-pressed="false"]{background:var(--surface);border-color:var(--border);color:var(--mut)}
+.diluted-dose .dose-totals label{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
 .diluted-dose output:not(:empty){display:block;margin-top:10px}
 .diluted-dose output:empty{display:none}
 .dilution p{margin:7px 0;color:var(--mut)}

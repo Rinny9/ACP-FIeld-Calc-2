@@ -329,6 +329,14 @@
       perKg:Number(rule[1]),maximum:Number(limit[1]),dose:Number(dose[1]),repeat:limit[2],
       patch:'Mandatory BHP patch and dosage verification before ketamine.'};
   }
+  function labelFields(totals){
+    const field=(key,title,hint='done')=>`<label>${title}
+      <input data-label="${key}" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="${hint}" spellcheck="false">
+    </label>`;
+    return totals?`<p>Use the actual final volume on the diluted label.</p>
+      <div class="dose-totals">${field('total','Total drug (mg)','next')}${field('volume','Final volume (mL)')}</div>`
+      :field('concentration','Final concentration on label (mg/mL)');
+  }
   function dilutedDoseHTML(ctx,result){
     const dose=SmartDilution.checkedDose(ctx);
     if(!dose||ctx.route!=='IV'||ctx.unit!=='mg')return '';
@@ -336,48 +344,68 @@
     return `<details class="diluted-dose" data-dose="${dose}" data-stock="${ctx.stock}">
       <summary>Dose after dilution</summary>
       ${p?`<div class="dilution-final">IV · ${p.final} mg/mL<b>${dose} mg · ${calculatedMlText(p.administerMl)} mL</b></div>`:
-        `<label>Final concentration on label (mg/mL)
-          <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" spellcheck="false">
-        </label>
-        <button type="button">Show dose</button>
+        `<div class="dose-format" role="group" aria-label="Diluted label format">
+          <button type="button" data-format="concentration" aria-pressed="true">mg/mL</button>
+          <button type="button" data-format="totals" aria-pressed="false">Total mg &amp; mL</button>
+        </div>
+        <div class="dose-fields">${labelFields(false)}</div>
+        <button type="button" class="show-dose">Show dose</button>
         <output aria-live="polite"></output>`}
       <p>${esc(ctx.patch)} Independently verify the final concentration and volume.</p>
     </details>`;
   }
   function showDilutedDose(panel){
-    const input=panel.querySelector('input'),output=panel.querySelector('output');
-    const raw=input.value.trim().replace(',','.');
-    const final=/^(?:\d+|\d*\.\d+)$/.test(raw)?Number(raw):NaN;
+    const output=panel.querySelector('output');
+    const read=key=>{
+      const raw=panel.querySelector('[data-label="'+key+'"]').value.trim().replace(',','.');
+      return /^(?:\d+|\d*\.\d+)$/.test(raw)?Number(raw):NaN;
+    };
     const dose=Number(panel.dataset.dose),stock=Number(panel.dataset.stock);
-    const ml=SmartDilution.dilutedVolume(dose,stock,final);
-    if(ml===null||ml>=1e21||ml<0.000001){
+    const totals=panel.querySelector('[data-label="total"]');
+    const finalInput=totals?null:read('concentration');
+    const result=totals?SmartDilution.fromLabelTotals(dose,stock,read('total'),read('volume')):
+      {final:finalInput,ml:SmartDilution.dilutedVolume(dose,stock,finalInput)};
+    if(!result?.ml||result.ml>=1e21||result.ml<0.000001||result.final<0.000001){
       output.className='dilution-stop';
-      output.textContent='Check the label. Enter a positive final concentration below '+stock+' mg/mL.';
+      output.textContent=totals?'Check the label. Verify the total mg covers the dose and the final mL gives a concentration below '+stock+' mg/mL.'
+        :'Check the label. Enter a positive final concentration below '+stock+' mg/mL.';
       return;
     }
+    const {ml,final}=result;
+    const concentration=calculatedMlText(final);
+    const approximate=Math.abs(Number(concentration)-final)>16*Number.EPSILON*final;
     const volume=calculatedMlText(ml);
     const rounded=Math.abs(Number(volume)-ml)>16*Number.EPSILON*ml;
     output.className='dilution-final';
-    output.textContent='Diluted IV · '+final+' mg/mL';
+    output.textContent='Diluted IV · '+(approximate?'≈ ':'')+concentration+' mg/mL';
     const value=document.createElement('b');
     value.textContent=dose+' mg · '+(rounded?'≈ ':'')+volume+' mL';
     output.append(value);
     if(rounded)output.append('Approximate volume. Verify measuring precision.');
   }
-  document.addEventListener('input',event=>{
-    if(!event.target.matches('.diluted-dose input'))return;
-    const panel=event.target.closest('.diluted-dose');
+  function clearDilutedDose(panel){
     panel.querySelector('output').replaceChildren();
     for(const box of panel.closest('.dilution').querySelectorAll('input:checked'))box.checked=false;
+  }
+  document.addEventListener('input',event=>{
+    if(event.target.matches('.diluted-dose input'))clearDilutedDose(event.target.closest('.diluted-dose'));
   });
   document.addEventListener('click',event=>{
     const button=event.target.closest('.diluted-dose button');
-    if(button)showDilutedDose(button.closest('.diluted-dose'));
+    if(!button)return;
+    const panel=button.closest('.diluted-dose');
+    if(button.matches('.show-dose'))return showDilutedDose(panel);
+    if(button.getAttribute('aria-pressed')==='true')return;
+    clearDilutedDose(panel);
+    for(const option of panel.querySelectorAll('[data-format]'))option.setAttribute('aria-pressed',option===button);
+    panel.querySelector('.dose-fields').innerHTML=labelFields(button.dataset.format==='totals');
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Enter'||!event.target.matches('.diluted-dose input'))return;
     event.preventDefault();
-    showDilutedDose(event.target.closest('.diluted-dose'));
+    const panel=event.target.closest('.diluted-dose');
+    if(event.target.dataset.label==='total')return panel.querySelector('[data-label="volume"]').focus();
+    showDilutedDose(panel);
     event.target.blur();
   });
   // State lives only on this rendered card. A recomputation always discards

@@ -57,8 +57,15 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         await panel.locator('summary').click();
         if(!simulated){
           assert.equal(await panel.locator('input').inputValue(),'');
-          await panel.locator('input').fill('5');
-          await panel.locator('button').click();
+          await panel.locator('[data-format="totals"]').click();
+          const total=panel.locator('[data-label="total"]'),vol=panel.locator('[data-label="volume"]');
+          assert.equal(await total.inputValue(),'');
+          assert.equal(await vol.inputValue(),'');
+          await total.fill('50');await total.press('Enter');
+          assert.ok(await vol.evaluate(el=>el===document.activeElement));
+          await vol.fill('10');
+          await panel.locator('.show-dose').click();
+          assert.match(await panel.locator('output').innerText(),/Diluted IV · 5 mg\/mL/);
         }
         assert.match(await panel.innerText(),/3\.5 mg · 0\.7 mL/);
         if(!simulated){
@@ -71,7 +78,7 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
       async function convert(value){
         await input.fill(value);
         assert.equal(await out.textContent(),'');
-        await panel.locator('button').click();
+        await panel.locator('.show-dose').click();
       }
       for(const [weight,dose,draw,volume] of cases){
         await patient(2,weight);
@@ -96,6 +103,24 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         await convert('3');
         assert.match(await out.innerText(),/≈ 1\.166667 mL/);
         await convert('5');
+      }
+      const toggleTotals=panel.locator('[data-format="totals"]');
+      const toggleConcentration=panel.locator('[data-format="concentration"]');
+      const total=panel.locator('[data-label="total"]'),vol=panel.locator('[data-label="volume"]');
+      if(!simulated){
+        await toggleTotals.click();
+        assert.equal(await out.textContent(),'');
+        for(const [mg,ml] of [['','10'],['50','0'],['50','1'],['2','10'],['50',''],['-1','10']]){
+          await total.fill(mg);await vol.fill(ml);await panel.locator('.show-dose').click();
+          assert.match(await out.innerText(),/Check the label/);
+          assert.equal(await panel.locator('.dilution-final b').count(),0);
+        }
+        await total.fill('50');await vol.fill('8');await vol.press('Enter');
+        assert.match(await out.innerText(),/3\.5 mg · 0\.56 mL/);
+        await vol.fill('10');
+        assert.equal(await out.textContent(),'');
+        await panel.locator('.show-dose').click();
+        assert.match(await out.innerText(),/3\.5 mg · 0\.7 mL/);
       }
       for(const width of [320,390,430])for(const light of [false,true]){
         await page.setViewportSize({width,height:844});
@@ -122,7 +147,13 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         if(!simulated)assert.equal(await iv.locator('.dilution-info').isVisible(),expanded);
       }
       if(!simulated){
-        await input.fill('2');
+        await total.fill('25');
+        assert.equal(await checks.first().isChecked(),false);
+        assert.equal(await out.textContent(),'');
+        await checks.first().check();
+        await panel.locator('.show-dose').click();
+        await toggleConcentration.click();
+        assert.equal(await input.inputValue(),'');
         assert.equal(await checks.first().isChecked(),false);
         assert.equal(await out.textContent(),'');
         await checks.first().check();
