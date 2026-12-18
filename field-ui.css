@@ -32,6 +32,12 @@ body.field-interface .ptedit,body.field-interface .crit-edit{color:var(--teal);b
 .field-interface .air-tile .rname{font-size:15px;line-height:1.5}.field-interface .air-tile .rdose{font-size:22px;line-height:1.5;overflow-wrap:anywhere;word-break:normal}.field-interface .air-tile .rsub{font-size:13px;line-height:1.65}.field-interface.large-text .air-tile .rdose{font-size:26px}
 .home-directory-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0}.home-directory-toolbar p{margin:0;font-size:12px;color:var(--mut)}.home-directory-toolbar .home-action{border:0;background:none;padding:8px 0;margin:0;font-size:13px;flex:none}
 .home-directive-row{display:grid!important;grid-template-columns:minmax(0,1fr) 20px;row-gap:3px!important}.home-directive-row>span:first-child{grid-column:1;grid-row:1}.home-directive-row>small{grid-column:1;grid-row:2;margin:0!important}.home-directive-row>span:last-child{grid-column:2;grid-row:1/span 2;font-size:24px;color:var(--teal);align-self:center}
+.home-directive-row .home-medication{grid-column:1;grid-row:2;color:var(--teal);font-size:.94em;overflow-wrap:anywhere}
+.home-directive-row[data-medications]>small{grid-row:3}
+.home-directive-row[data-medications]>span:last-child{grid-row:1/span 3}
+.home-match-status{font-weight:700;color:var(--amber)}
+.home-dose-list .home-match{outline-offset:2px}
+.home-match .care-drug + :is(.crit-alert,.warnbanner){margin-top:12px}
 .field-interface .rmain.field-long-dose:has(>.rml){grid-template-columns:minmax(0,1fr)}.field-interface .rmain.field-long-dose .rml{grid-column:1;grid-row:3;border-left:0;padding-left:0}
 body.field-interface{--bg:#0d1b26;--surface:#142632;--card:#142632;--raise:#1b303b;--border:#314653;--border2:#49606d;--text:#edf3f5;--mut:#b0c3ce;--dim:#9fb4bf;--blue:#81dbcb;--blue-dim:#1b3b3c;--teal:#81dbcb;--amber:#f4cc7a;--amber-dim:#3c3423;--red:#ff9aa5;--red-dim:#402831;--green:#a2dccc;--green-dim:#1b3b3c;--purple:#c5b3ed;--purple-dim:#302b40;--r:14px;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;line-height:1.5;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e9f0f1;--border:#d0dfe1;--border2:#a7bfc2;--text:#172e3c;--mut:#536b79;--dim:#536b79;--blue:#006c63;--blue-dim:#e0f1ed;--teal:#006c63;--amber:#855900;--amber-dim:#fff3d9;--red:#ad3345;--red-dim:#fbecef;--green:#006c63;--green-dim:#e0f1ed;--purple:#60458d;--purple-dim:#eee9f6;color-scheme:light}
@@ -542,8 +548,15 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 #critical .crit-sticky{margin-bottom:8px}
 #critical .crit-context{padding-block:6px}
 #critical .crit-condition-label{font-size:calc(19px * var(--clinical-scale));line-height:1.2}
+#critical #critPt:not(:has(#airwayPreview)){
+  grid-template-columns:1fr 1fr;gap:6px;padding:5px 0
+}
+#critical #critPt:not(:has(#airwayPreview)) .crit-ptmain{grid-column:1/-1}
+#critical #critPt:not(:has(#airwayPreview)) .cpw{font-size:calc(15px * var(--clinical-scale))}
+#critical #critPt:not(:has(#airwayPreview)) :is(.crit-edit,#critNewPatient){width:100%;max-width:none}
+
 #critical #critPt:has(#airwayPreview){
-  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0;
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr) auto;gap:0;
   padding:0;border:1px solid var(--border2);border-radius:12px;background:var(--raise)
 }
 #critPt:has(#airwayPreview) button{
@@ -706,3 +719,15 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
   grid-column:1/-1;font-size:var(--care-label);font-weight:700;color:var(--amber);
   margin-top:9px;text-align:left;line-height:1.45;letter-spacing:normal
 }
+
+#critical #critPt #critNewPatient{
+  align-self:stretch;min-height:44px;width:5.5em;padding:4px 6px;
+  border:1px solid var(--red);background:var(--red-dim);color:var(--red);
+  border-radius:10px;font-size:calc(13px * var(--clinical-scale));font-weight:750;
+  line-height:1.25;text-align:center;white-space:normal
+}
+#critical #critPt:has(#airwayPreview) #critNewPatient{border-width:0 0 0 1px;border-radius:0 11px 11px 0}
+#critical #critPt #critNewPatient:active{background:var(--red);color:var(--bg)}
+
+#critPt .patient-kg,.draw-label .stock-strength{display:inline-block}
+#airwayPreview .num{text-wrap:balance}

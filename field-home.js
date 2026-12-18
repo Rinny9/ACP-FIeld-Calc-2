@@ -9,7 +9,7 @@
     useExactCalc: window.useExactCalc,
     newPatient: window.newPatient
   };
-  const state = {mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'};
+  const state = {medications:[],mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'};
   const criticalIds = {
     arrest:'arrest',nrp:'newborn',rosc:'rosc',hyperk:'hyperk',brady:'brady',
     tachy:'tachy',cshock:'cshock',bronch:'bronch',acpe:'acpe',psed:'psed',
@@ -54,7 +54,7 @@
     if(activePane!=='calc')return;
     if(state.mode==='start')state.startScroll=window.scrollY;
     else if(state.mode==='directory')state.directoryScroll=window.scrollY;
-    else if(state.mode==='detail'&&state.selectedId)state.detailScroll[state.selectedId]=window.scrollY;
+    else if(state.mode==='detail'&&state.selectedId&&!state.medications.length)state.detailScroll[state.selectedId]=window.scrollY;
   }
   function ensureHome(){
     if(container?.isConnected)return;
@@ -93,11 +93,12 @@
       state.query=search.value;
       if(state.query)container.querySelector('#homePatientSummary').open=false;
       renderDirectory();
+      if(state.query&&state.mode==='start')alignBelowPatient(search);
     });
     container.querySelector('#homeClearSearch').addEventListener('click',()=>{state.query='';search.value='';renderDirectory();search.focus({preventScroll:true});});
     container.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button||!container.contains(button))return;
-      if(button.dataset.homeDirective)openDirective(button.dataset.homeDirective);
+      if(button.dataset.homeDirective)openDirective(button.dataset.homeDirective,button.dataset.medications?.split('|'));
       else if(button.id==='homeDetails')applyViewMode(S.viewMode==='field'?'reference':'field');
       else if(button.hasAttribute('data-home-back'))returnFromDetail();
       else if(button.hasAttribute('data-home-start'))goHome();
@@ -119,13 +120,36 @@
       </button>`;
     }).join('')}</div>`;
   }
+  // Resolve names in the directive text independently of patient eligibility.
+  // Never create a dose card just because the directive mentions a medication.
+  const medicationNames=[...new Set([...Object.keys(STOCK_NAMES),...Object.values(SEARCH_ALIASES),
+    'epinephrine','nitroglycerin','calcium gluconate','buprenorphine','dextrose','xylometazoline'])];
+  const shortNames={epinephrine:'epi',nitroglycerin:'nitro',txa:'tranexamic acid'};
+  function terms(name){return shortNames[name]?[name,shortNames[name]]:[name];}
+  function mentions(text,name){
+    return terms(name).some(term=>new RegExp('\\b'+term+'\\b','i').test(text));
+  }
+  function drugLabel(name){
+    return ['txa','asa','d10w','d50w'].includes(name)?name.toUpperCase():name[0].toUpperCase()+name.slice(1);
+  }
+  function medicationMatches(text,query){
+    if(!query)return [];
+    return medicationNames.filter(name=>terms(name).some(term=>term.includes(query))&&mentions(text,name));
+  }
+  function matchesCard(row){
+    // Look only at the drug name and drug-specific route labels. Contraindications
+    // and notes often name other medications.
+    const labels=[row.name.split(' (')[0],...(row.lines||[]).map(line=>line.l)];
+    return state.medications.some(name=>labels.some(label=>mentions(label,name)));
+  }
   function directoryEntries(items,group=''){
     let last='',html='';
     const heading=group?'h3':'h2';
-    for(const d of items){
+    for(const {d,medications} of items){
       const letter=d.n.slice(0,1).toLocaleUpperCase();
       if(letter!==last){html+=`<${heading} class="home-letter" id="home-letter-${group?group+'-':''}${esc(letter)}">${esc(letter)}</${heading}>`;last=letter;}
-      html+=`<button type="button" class="home-directive-row" data-home-directive="${esc(d.id)}"><span>${esc(d.n)}</span><small>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</small><span aria-hidden="true">›</span></button>`;
+      const match=medications.length?`<span class="home-medication">${esc(medications.map(drugLabel).join(' · '))}</span>`:'';
+      html+=`<button type="button" class="home-directive-row" data-home-directive="${esc(d.id)}"${match?` data-medications="${esc(medications.join('|'))}"`:''}><span>${esc(d.n)}</span>${match}<small>${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</small><span aria-hidden="true">›</span></button>`;
     }
     return html;
   }
@@ -163,7 +187,7 @@
   function renderDirectory(){
     if(!directoryList)return;
     const group=state.group;
-    const raw=group?'':state.query.toLocaleLowerCase().trim(),query=SEARCH_ALIASES[raw]||raw;
+    const raw=group?'':state.query.toLocaleLowerCase().trim(),query=Object.hasOwn(SEARCH_ALIASES,raw)?SEARCH_ALIASES[raw]:raw;
     search.closest('.home-search').hidden=!!group;
     const directory=state.mode==='directory',showResults=directory||!!raw;
     browse.querySelector('.home-heading').classList.toggle('home-screen-reader-only',!directory);
@@ -183,12 +207,16 @@
       return;
     }
     if(!showResults){directoryList.innerHTML='';count.textContent='';return;}
-    const matches=directives.filter(d=>!query||[d.n,d.ind,...(d.tx||[]),d.cc||''].join(' ').toLocaleLowerCase().includes(query));
+    const matches=directives.flatMap(d=>{
+      const text=[d.n,d.ind,...(d.tx||[]),d.cc||''].join(' ').toLocaleLowerCase();
+      const medications=medicationMatches(text,query);
+      return !query||text.includes(query)||medications.length?[{d,medications}]:[];
+    });
     const html=directory?[
       {tag:'core',label:'Core directives'},
       {tag:'aux',label:'Auxiliary directives'}
     ].map(group=>{
-      const items=matches.filter(d=>d.tag===group.tag);
+      const items=matches.filter(({d})=>d.tag===group.tag);
       return items.length?`<section class="home-directive-group" data-home-directive-group="${group.tag}" aria-labelledby="home-${group.tag}-title"><h2 id="home-${group.tag}-title" class="home-directive-group-title">${group.label}</h2>${directoryEntries(items,group.tag)}</section>`:'';
     }).join(''):directoryEntries(matches);
     directoryList.innerHTML=html||'<p class="home-empty">No directive matches. Try another medical directive or medication.</p>';
@@ -260,7 +288,7 @@
     const hasCalculations=doseDirectiveNames.has(d.n);
     const action=hasCalculations&&!hasPatient?'<button type="button" class="home-action" data-home-edit>Enter patient</button>':'';
     const show=S.viewMode==='reference';
-    const back=state.group?esc(state.group.label):state.returnMode==='directory'?'All directives':'Home';
+    const back=state.medications.length?'Search results':state.group?esc(state.group.label):state.returnMode==='directory'?'All directives':'Home';
     const heading=`<div class="home-heading">
       <div class="home-detail-actions">
         <button type="button" class="home-back" data-home-back>‹ ${back}</button>
@@ -269,8 +297,29 @@
       <h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1>
     </div>`;
     let html=`<p class="directive-meta">${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p><p class="care-indication">${esc(d.ind)}</p>${action}`;
+    const rows=homeTreatmentRows(d,data.rows);
+    const matched=state.medications.length?rows.filter(matchesCard):[];
+    const ready=matched.filter(row=>!row.needW);
+    if(state.medications.length&&hasCalculations&&!ready.length&&!S.validation.length){
+      const missing=[];
+      if(p?.ageYears==null)missing.push('age');
+      if(p?.weightKg==null&&(matched.length||!rows.length||p?.ageYears==null))missing.push('weight');
+      const drug=esc(state.medications.map(drugLabel).join(' / '));
+      html+=`<p class="home-match-status" role="status">${missing.length?
+        `Enter ${missing.join(' and ')} to check ${drug} calculations.`:
+        `No ${drug} calculation is available for this patient. Review the directive criteria.`}</p>`;
+    }
     const display=content=>{
       detail.innerHTML=heading+'<div id="homeDetailBody">'+content+'</div>';
+      if(ready.length){
+        const card=detail.querySelector('.home-dose-list .row');
+        card.classList.add('home-match');
+        card.tabIndex=-1;
+        // Keep the original notices between the matched drug name and its
+        // first value. An estimated weight plus a patch can fill a short phone.
+        const notices=detail.querySelectorAll('#homeDetailBody > :is(.crit-alert,.warnbanner)');
+        card.querySelector('.care-drug').after(...notices);
+      }
       syncCalculatorPanels(detail);
     };
     // Procedures have no dose cards. Show their instructions once under the existing heading.
@@ -284,8 +333,10 @@
       const review=REFERENCE_REVIEW[d.id].replace(' below',' in Reference');
       html+=`<div class="warnbanner red">${referenceHTML(review)}</div>`;
     }
-    if(data.rows.length){
-      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(homeTreatmentRows(d,data.rows),d.n,'home')}</div></section>`;
+    if(rows.length){
+      // Group search matches first without filtering out routes or alternatives.
+      const ordered=ready.length?[...ready,...rows.filter(row=>!ready.includes(row))]:rows;
+      html+=`<section class="home-calculations${pediatricChart?'':' care-summary'}" aria-labelledby="homeCalculationTitle"><h2 id="homeCalculationTitle">${pediatricChart?'Pediatric BHP patch-reference values':'Patient-specific calculations'}</h2><p>${pediatricChart?'Published chart-band values for BHP consultation, not exact patient calculations or authorization to treat.':'Check conditions, contraindications and patch requirements. A dose alone does not establish eligibility.'}</p><div class="home-dose-list">${treatmentRowsHTML(ordered,d.n,'home')}</div></section>`;
     }else if(!data.electrical.length){
       html+=`<p class="home-empty">${hasPatient?'No patient-specific calculation available.':'Enter age and weight to see applicable calculations.'} See ${esc(d.n)} in the Reference tab for the full directive.</p>`;
     }
@@ -311,15 +362,31 @@
     S.entryCollapsed=false;renderEntryState();switchPane('calc');
     requestAnimationFrame(()=>document.getElementById('ageIn')?.focus({preventScroll:true}));
   }
-  function openDirective(id){
+  function patientOffset(){
+    return document.querySelector('.field-header').offsetHeight+document.getElementById('ptbar').offsetHeight+12;
+  }
+  function alignBelowPatient(element){
+    window.scrollBy(0,element.getBoundingClientRect().top-patientOffset());
+  }
+  function focusMatch(card){
+    const heading=detail.querySelector('.home-heading');
+    const available=document.getElementById('fieldNav').getBoundingClientRect().top-patientOffset();
+    const header=card.querySelector('.care-drug');
+    const fits=header.getBoundingClientRect().bottom-heading.getBoundingClientRect().top<=available;
+    alignBelowPatient(fits?heading:detail.querySelector('.home-calculations > p'));
+    card.focus({preventScroll:true});
+  }
+  function openDirective(id,medications=[]){
     if(!DIR.some(d=>d.id===id))return false;
     rememberScroll();if(state.mode==='start'||state.mode==='directory')state.returnMode=state.mode;
-    state.mode='detail';state.selectedId=id;S.uiDirective=id;
+    state.medications=medications;state.mode='detail';state.selectedId=id;S.uiDirective=id;
     resetPedsExact();S.query='';document.getElementById('calcSearch').value='';
     switchPane('calc');renderResults();
     requestAnimationFrame(()=>{
       if(state.mode!=='detail'||state.selectedId!==id)return;
-      if(state.detailScroll[id]!=null)window.scrollTo(0,state.detailScroll[id]);
+      const match=detail.querySelector('.home-match');
+      if(match){focusMatch(match);return;}
+      if(!state.medications.length&&state.detailScroll[id]!=null)window.scrollTo(0,state.detailScroll[id]);
       else if(S.pt&&(S.pt.ageYears!=null||S.pt.weightKg!=null)&&!S.validation.length){
         detail.querySelector('.home-heading')?.scrollIntoView({block:'start'});
       }else window.scrollTo(0,0);
@@ -330,7 +397,7 @@
   function showBrowse(mode,group=null){
     const returning=state.mode==='detail';
     const previousGroup=state.group;
-    rememberScroll();state.mode=mode;state.group=group;S.uiDirective=null;
+    rememberScroll();state.medications=[];state.mode=mode;state.group=group;S.uiDirective=null;
     if(!returning&&mode==='directory')state.directoryScroll=0;
     switchPane('calc');renderResults();
     requestAnimationFrame(()=>{
@@ -390,7 +457,11 @@
     const before=S.pt,result=base.newPatient.apply(this,args);
     // Accepted resets rebuild S.pt; cancelling leaves the encounter untouched.
     if(S.pt!==before&&S.ageVal==null&&S.wtVal==null&&S.tool==null){
-      Object.assign(state,{mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'});
+      Object.assign(state,{medications:[],mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'});
+      // Inactive views can still hold the last rendered patient cards.
+      detail?.replaceChildren();
+      document.getElementById('results').replaceChildren();
+      document.getElementById('searchStatus').replaceChildren();
       S.uiDirective=null;if(search)search.value='';renderResults();
     }
     return result;

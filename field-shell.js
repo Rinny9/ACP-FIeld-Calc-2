@@ -59,7 +59,7 @@
   document.addEventListener('pointerup',()=>{tapping=false;},true);
   document.addEventListener('click',e=>{
     if(!patientControls.hidden&&!S.validation.length&&!patientControls.contains(e.target)&&
-       !e.target.closest('#fieldEditPatient,.crit-edit,#newPtTop'))setEntry(false);
+       !e.target.closest('#fieldEditPatient,.crit-edit,#newPtTop,#critNewPatient'))setEntry(false);
   },true);
   patientControls.addEventListener('focusout',()=>{
     if(tapping)return;
@@ -94,7 +94,15 @@
     const input=$(S.mode==='wt'?'wtIn':'ageIn');input.focus({preventScroll:true});
   }
   window.editPatient=openPatient;window.criticalEditPatient=openPatient;
-  $('newPtTop').onclick=()=>{const before=S.pt;newPatient();if(S.pt!==before){UI.goHome?.();requestAnimationFrame(openPatient);}};
+  function startNewPatient(){
+    const before=S.pt;
+    newPatient();
+    if(S.pt!==before){UI.goHome?.();requestAnimationFrame(openPatient);}
+  }
+  reset.onclick=startNewPatient;
+  $('critPt').addEventListener('click',event=>{
+    if(event.target.closest('#critNewPatient'))startNewPatient();
+  });
 
   const summary=document.createElement('div');
   summary.className='field-patient-main';$('ptcard').prepend(summary);
@@ -112,9 +120,10 @@
   const pencil=svg('<path d="m15 5 4 4M4 20l4-1L21 6l-3-3L5 16Z"/>');
   const lungs=svg('<path d="M12 2v8m-4 3 4-4 4 4M9 7C6 6 2 14 2 19c0 3 8 1 8-3V8Zm6 0c3-1 7 7 7 12 0 3-8 1-8-3V8Z"/>');
   const baseCriticalPatient=critPatientCard;
+  const criticalReset='<button type="button" id="critNewPatient">New patient</button>';
   critPatientCard=function(p){
     const has=p&&(p.ageYears!=null||p.weightKg!=null);
-    if(!has||S.validation.length)return baseCriticalPatient(p);
+    if(!has||S.validation.length)return baseCriticalPatient(p)+criticalReset;
     const estimated=p.weightKg!=null&&p.weightSrc!=='entered';
     const tube=critEssentialAirway(p).find(r=>r.name.startsWith('ETT —'));
     const size=tube?.dose.split(' (')[0];
@@ -122,12 +131,12 @@
     const group=p.isPeds==null?'Age required':p.isPeds?'Pediatric':'Adult';
     return `<button type="button" class="crit-edit crit-ptmain" onclick="criticalEditPatient()" aria-controls="fieldPatientControls" aria-expanded="${!patientControls.hidden}">
       <span class="preview-label">${svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>')}${group} ${pencil}</span>
-      <span class="cpw num">${p.ageYears!=null?esc(critAgeLabel(p))+' <i></i> ':''}${p.weightKg!=null?fmt(p.weightKg)+' kg':'Weight required'}</span>
+      <span class="cpw num">${p.ageYears!=null?esc(critAgeLabel(p))+' <i></i> ':''}${p.weightKg!=null?'<span class="patient-kg">'+fmt(p.weightKg)+' kg</span>':'Weight required'}</span>
       ${estimated?'<span class="preview-estimate">Estimated weight</span>':''}
       <span class="edit-hint">Edit patient</span></button>
       <button type="button" id="airwayPreview" data-jump="crit-airway">
       <span class="preview-label">${lungs}Airway${svg('<path d="m6 9 6 6 6-6"/>')}</span>
-      <span class="num">${esc(airwayLabel)}</span></button>`;
+      <span class="num">${esc(airwayLabel)}</span></button>${criticalReset}`;
   };
   const shortcuts=document.createElement('div');
   shortcuts.id='criticalJumps';shortcuts.hidden=true;
@@ -336,7 +345,7 @@
     return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
       <summary>Diluted dose</summary>
       <div class="diluted-label">
-        <strong>Dilution required for this calculation</strong>
+        <strong>Use only if the diluted label matches</strong>
         <div><b>${label.final} mg/mL</b> · ${label.total} mg in ${label.finalMl} mL total</div>
       </div>
       <p>Mandatory BHP patch. If the authorized dose or label differs, do not use this calculation.</p>
@@ -359,7 +368,7 @@
     if(!panel.open||!conversion||S.pt?.weightKg!==Number(weight)||S.pt.ageYears!==Number(age)||
        CONC.ketamine.unit!=='mg/mL')return resetDilution(panel);
     const output=panel.querySelector('output');
-    output.textContent='Diluted IV ketamine · '+conversion.final+' mg/mL';
+    output.textContent='Diluted IV volume · '+conversion.final+' mg/mL';
     const value=document.createElement('b');
     value.textContent=dose+' mg · '+calculatedMlText(conversion.ml)+' mL';
     output.append(value);
@@ -396,9 +405,10 @@
         prompts.push({slot,index,html:'<div class="dilution"><div class="dilution-stop">Do not use this draw. Check the dose and stock concentration independently.</div></div>'});
         continue;
       }
+      const stock=ctx?.stock;
       const conversion=low===high?dilutedDoseHTML(ctx,result):'';
       if(result.level==='standard'&&!result.plan&&!result.noDilution){
-        if(conversion)prompts.push({slot,index,html:`<div class="dilution">${conversion}${rights}</div>`});
+        if(conversion)prompts.push({slot,index,stock,html:`<div class="dilution">${conversion}${rights}</div>`});
         continue;
       }
       // Remove a nearest-step approximation throughout the card, including
@@ -414,15 +424,17 @@
         continue;
       }
       const small=result.level==='small'||result.level==='required';
+      const stockWarning=ctx?.route==='IV'&&ctx.medication==='ketamine'&&['small','consider'].includes(result.level);
       const heading=result.level==='small'?'Small volume':result.level==='consider'?'Consider dilution':'Dilution required';
       const reason=result.plan?'':result.level==='required'?'Verify the approved preparation method and syringe capacity.':'Small administration volume — verify preparation method.';
       const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
       const concise=result.level==='small'&&!result.plan;
+      const title=stockWarning?'Small stock draw · Verify measuring precision.':concise?reason:heading;
       const html=`<div class="dilution">
-        <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${concise?reason:heading}</strong>${concise?'':reason}
+        <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${title}</strong>${stockWarning||concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
         ${conversion}${result.plan?'':`<p class="dilution-info">No local preparation method is verified in this app. Confirm the method with your base hospital.</p>`}${rights}</div>`;
-      prompts.push({slot,index,html});
+      prompts.push({slot,index,stock,html});
     }
     return {r,prompts};
   }
@@ -456,11 +468,19 @@
     if(r.treatment){
       const element=template.content.querySelector('.row');
       careLayout(element,card);
-      for(const {slot,index,html} of prompts){
+      for(const {slot,index,stock,html} of prompts){
         const target=slot==='line'?element.querySelectorAll('.rline')[index]:
           card.d2?element.querySelectorAll('.rsv')[index]:element.querySelector('.rmain');
         const label=target.querySelector('.draw-label');
-        if(label)label.textContent='Stock volume';
+        if(label){
+          label.textContent='Stock volume';
+          if(stock){
+            const strength=document.createElement('span');
+            strength.className='stock-strength';
+            strength.textContent=stock+' mg/mL';
+            label.append(' · ',strength);
+          }
+        }
         target.insertAdjacentHTML('beforeend',html);
         target.closest('.rseq')?.classList.add('dilution-sequence');
       }

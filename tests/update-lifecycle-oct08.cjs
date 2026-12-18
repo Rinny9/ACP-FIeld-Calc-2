@@ -5,7 +5,7 @@ const {execFileSync}=require('node:child_process');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),currentHTML=fs.readFileSync(path.join(root,'index.html'),'utf8'),currentSW=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const currentBuild=currentHTML.match(/const APP_BUILD='([^']+)'/)[1],futureBuild=currentBuild.replace(/\.(\d+)$/,(_,n)=>'.'+(Number(n)+1));
-assert.equal(currentBuild,'2026.12.18.2');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
+assert.equal(currentBuild,'2026.12.18.3');assert.match(currentSW,new RegExp(currentBuild.replace(/\./g,'\\.')));
 const legacyRef=process.env.LEGACY_REF||'6e1bd965aa29ad5d0de275a7c80037bbf4207732';
 const gitFile=file=>execFileSync('git',['-c',`safe.directory=${root.replace(/\\/g,'/')}`,'show',`${legacyRef}:${file}`],{cwd:root,encoding:'utf8'});
 const assetNames=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
@@ -78,7 +78,7 @@ async function enterPatient(page,age,weight){
     const seizure=page.locator('#homeDirectiveDetail .home-dose-list .row').filter({hasText:'Midazolam — active seizure'});assert.equal(await seizure.count(),1);assert.match(await seizure.innerText(),/mg/,'Offline cached app still calculates patient-specific medication results');
     await page.evaluate(()=>FIELD_UI.openDirective('analgesia'));
     const ketamine=page.locator('#homeDirectiveDetail .row').filter({hasText:'Ketamine (1–17 y)'});
-    assert.match(await ketamine.innerText(),/Small administration volume — verify preparation method/);
+    assert.match(await ketamine.innerText(),/Small stock draw · Verify measuring precision/);
     assert.equal(await ketamine.locator('.dilution-plan').count(),0);
     assert.match(await ketamine.locator('.rline').last().innerText(),/IV dilution calculation does not apply/);
     const conversion=ketamine.locator('.diluted-dose');
