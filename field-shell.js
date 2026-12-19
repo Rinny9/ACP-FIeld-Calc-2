@@ -290,6 +290,9 @@
       if(!key)continue;
       const heading=entry.querySelector('b');
       heading.insertAdjacentHTML('afterbegin',svg(careSymbols[key]));
+      if(key==='rcontra'&&r.directiveId==='analgesia'){
+        entry.innerHTML=analgesiaContraHTML(heading.outerHTML,entry.querySelector('ul.criteria').outerHTML,r.name);
+      }
       if(key==='rsub'&&!entry.classList.contains('field-ett-route'))entry.querySelector('br')?.remove();
     }
     if(details){
@@ -468,6 +471,7 @@
     if(r.treatment){
       const element=template.content.querySelector('.row');
       careLayout(element,card);
+      highlightMedicationRoutes(element,'.rname,.rlL,.rdose,.rlD,.rlM,.rml,.rsv>small,.rsv>.num,.care-rule>strong');
       for(const {slot,index,stock,html} of prompts){
         const target=slot==='line'?element.querySelectorAll('.rline')[index]:
           card.d2?element.querySelectorAll('.rsv')[index]:element.querySelector('.rmain');

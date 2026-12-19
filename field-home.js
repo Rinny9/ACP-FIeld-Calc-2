@@ -325,6 +325,7 @@
     // Procedures have no dose cards. Show their instructions once under the existing heading.
     if(!hasCalculations){
       display(html+directiveSectionsHTML(d));
+      highlightMedicationRoutes(detail,'.dir-treatment-list');
       return;
     }
     if(hasPatient)html+=patientNotices(p,d.id);

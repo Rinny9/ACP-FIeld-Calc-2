@@ -202,7 +202,10 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   font-size:var(--care-label);font-weight:650;line-height:1.4;padding:4px 9px;margin:0;
 }
 .field-interface .care-dose .rdirective{font-size:var(--care-label);margin-top:7px}
-.care-route{margin:14px 0 0;font-size:var(--care-copy);font-weight:700;color:var(--text)}
+.field-interface{--med-route:#83ceff}
+.field-interface.daylight{--med-route:#005c96}
+.field-interface :is(.med-route,.care-route){color:var(--med-route);font-weight:750;overflow-wrap:anywhere}
+.care-route{margin:14px 0 0;font-size:var(--care-copy)}
 .field-interface .care-dose .care-route+.rmain{margin-top:6px}
 .field-interface .care-dose .rlines,.field-interface .care-dose .rseq{display:grid;gap:11px;margin:14px 0 0}
 .field-interface .care-dose .rline:not(.field-infusion-step),
@@ -259,10 +262,26 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .field-interface .care-guide>:is(.rcond,.rcontra,.rsub,.care-pearls)+:is(.rcond,.rcontra,.rsub,.care-pearls){
   border-top:1px solid var(--border);margin-top:15px;padding-top:15px
 }
+.field-interface .care-guide .analgesia-contra>summary>b,
 .field-interface .care-guide :is(.rcond,.rcontra,.rsub,.care-pearls)>b,.care-pearls>b{
   display:block;position:relative;text-transform:none;letter-spacing:-.25px;margin-bottom:5px;
   font-size:calc(var(--care-copy,15px) + 1px);color:var(--text);font-weight:740;line-height:1.35
 }
+.field-interface .analgesia-contra{margin:0;padding:0;background:none;border:0}
+.field-interface .analgesia-contra>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  cursor:pointer;min-height:46px;list-style:none;padding:0;overflow-wrap:anywhere
+}
+.analgesia-contra>summary::-webkit-details-marker{display:none}
+.field-interface .analgesia-contra>summary::after{
+  content:"";flex:none;width:9px;height:9px;margin:0 5px 5px 0;color:var(--mut);
+  border-right:2px solid;border-bottom:2px solid;transform:rotate(45deg)
+}
+.field-interface .analgesia-contra[open]>summary::after{transform:rotate(225deg);margin-block:5px 0}
+.field-interface .care-guide .rcontra:has(>.analgesia-contra){padding-top:3px}
+.field-interface .care-guide .rcontra:has(>.analgesia-contra:not([open]))+*{margin-top:3px}
+.field-interface .care-guide .analgesia-contra>summary{margin-left:-28px;padding-left:28px}
+.field-interface .care-guide .analgesia-contra>summary>b,.field-interface .analgesia-contra>summary>h4.contra{margin:0}
 .care-guide b>svg{width:20px;height:20px;position:absolute;left:-28px;top:1px;color:var(--teal)}
 .care-guide .rcontra b>svg{color:var(--red)}
 .care-guide .rsub b>svg{color:#91c1ff}
