@@ -36,6 +36,9 @@ const server=http.createServer((req,res)=>{
     await tap('#patientDone');
     await tap(critical);assert.equal(await bg(),'rgb(255, 119, 125)');
     assert.match(await page.innerText('#airwayPreview'),/7.0–8.5 mm/);
+    const ranges=page.locator('#crit-airway .ett-ranges');
+    assert.deepEqual(await ranges.locator('dt').allTextContents(),['Overall','Female','Male']);
+    assert.deepEqual(await ranges.locator('dd').allTextContents(),['7.0–8.5 mm','7.0–7.5 mm','7.5–8.5 mm']);
     await tap('#critPaths [data-group="arrest"]');
     const first=await page.locator('#defibCard .rlD').first().boundingBox();
     assert.ok(first.y+first.height<(await page.locator('#fieldNav').boundingBox()).y);
@@ -50,6 +53,15 @@ const server=http.createServer((req,res)=>{
             const rect=s=>document.querySelector(s).getBoundingClientRect(),header=rect('.crit-sticky'),target=rect('#'+id);
             const bad=[...document.querySelectorAll('.crit-sticky button:not([hidden])')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.id||b.innerText);
             if(Math.abs(target.top-header.bottom-8)>2||target.top>=rect('#fieldNav').top)bad.push([target.top,header.bottom]);
+            if(id==='crit-airway'){
+              const tile=rect('.air-tile:has(.ett-ranges)');
+              if(tile.width<rect('.crit-air-grid').width-1)bad.push('narrow ETT card');
+              for(const el of document.querySelectorAll('.ett-ranges dd,#airwayPreview .preview-size')){
+                const range=document.createRange();range.selectNodeContents(el);
+                const bounds=el.closest('.air-tile,button').getBoundingClientRect();
+                if(range.getClientRects().length!==1||range.getBoundingClientRect().right>bounds.right)bad.push('ETT wrapping or clipping');
+              }
+            }
             if(document.querySelector('#critical').scrollWidth>innerWidth)bad.push('overflow');
             return bad;
           },id);
@@ -60,10 +72,20 @@ const server=http.createServer((req,res)=>{
     await page.setViewportSize({width:390,height:844});
     await tap('#airwayPreview');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'crit-airway');
-    await tap('#critPt .crit-edit');await page.fill('#wtIn','2');
+    await tap('#critPt .crit-edit');
+    await tap('#advancedToggle');
+    for(const [sex,size] of [['f','7.0 mm'],['m','8.0 mm']]){
+      await page.selectOption('#sexIn',sex);
+      assert.equal(await ranges.count(),0);
+      assert.equal(await page.locator('#crit-airway .air-tile .rdose').first().textContent(),size);
+    }
+    await page.selectOption('#sexIn','');
+    await tap('#advancedToggle');
+    await page.fill('#wtIn','2');
     assert.ok(!await visible('#airwayPreview')&&!await visible('#criticalJumps'));
     await page.fill('#ageIn','6');await page.fill('#wtIn','');await tap('#patientDone');
     assert.match(await page.innerText('#airwayPreview'),/cuffed 5.0 mm/);
+    assert.equal(await ranges.count(),0,'A pediatric tube size remains a single value');
     assert.ok(await visible('#defibStart .estimated-check'));
     assert.equal((await page.innerText('#critContent')).match(/Estimated weight/gi)?.length,1);
     assert.ok(await visible('#critPt .preview-estimate'));

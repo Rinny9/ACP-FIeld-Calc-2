@@ -127,7 +127,8 @@
     const estimated=p.weightKg!=null&&p.weightSrc!=='entered';
     const tube=critEssentialAirway(p).find(r=>r.name.startsWith('ETT —'));
     const size=tube?.dose.split(' (')[0];
-    const airwayLabel=tube?'ETT '+(tube.name.includes('uncuffed')?'uncuffed ':p.ageYears<=12?'cuffed ':'')+size:'Age required';
+    const airwayLabel=tube?'ETT '+(tube.name.includes('uncuffed')?'uncuffed ':p.ageYears<=12?'cuffed ':'')+
+      '<span class="preview-size">'+esc(size)+'</span>':'Age required';
     const group=p.isPeds==null?'Age required':p.isPeds?'Pediatric':'Adult';
     return `<button type="button" class="crit-edit crit-ptmain" onclick="criticalEditPatient()" aria-controls="fieldPatientControls" aria-expanded="${!patientControls.hidden}">
       <span class="preview-label">${svg('<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>')}${group} ${pencil}</span>
@@ -136,7 +137,7 @@
       <span class="edit-hint">Edit patient</span></button>
       <button type="button" id="airwayPreview" data-jump="crit-airway">
       <span class="preview-label">${lungs}Airway${svg('<path d="m6 9 6 6 6-6"/>')}</span>
-      <span class="num">${esc(airwayLabel)}</span></button>${criticalReset}`;
+      <span class="num">${airwayLabel}</span></button>${criticalReset}`;
   };
   const shortcuts=document.createElement('div');
   shortcuts.id='criticalJumps';shortcuts.hidden=true;
@@ -447,7 +448,12 @@
     const lidocaineStock=`lidocaine: ${fmt(CONC.lidocaine.v)} mg/mL`;
     const displayRow=lidocaineAlternative?{...r,ml:r.ml?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),ml2:r.ml2?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),concentrationDetails:r.ml?lidocaineStock:''}:r;
     const {r:card,prompts}=r.treatment?dilutionDisplay(displayRow):{r:displayRow,prompts:[]};
-    const template=document.createElement('template');template.innerHTML=baseRow(card).replace('✓ Conditions','Conditions').replace('✗ Contraindications','Contraindications');
+    // Both vascular doses share the route in the heading. Strip the redundant
+    // first-dose suffix only from the display copy, after dilution checks.
+    const arrestVascular=r.treatment&&r.directiveId==='arrest'&&(lidocaineAlternative||r.name==='Amiodarone (VF/pVT)');
+    const displayCard=arrestVascular&&lidocaineAlternative&&card.dose
+      ?{...card,dose:card.dose.replace(/ mg IV$/,' mg')}:card;
+    const template=document.createElement('template');template.innerHTML=baseRow(displayCard).replace('✓ Conditions','Conditions').replace('✗ Contraindications','Contraindications');
     const hasVolume=!!r.ml||(r.lines||[]).some(l=>/mL\b/.test(l.m||''));
     const stockText=hasVolume&&!/^PDC/.test(r.src||'')?[lidocaineAlternative?'Lidocaine':r.name,...(r.lines||[]).map(l=>l.l)].join(' ').toLowerCase():'';
     const stock=lidocaineAlternative&&hasVolume?lidocaineStock:[...new Set(Object.entries(STOCK_NAMES).filter(([name])=>stockText.includes(name)).map(([,key])=>`${CONC[key].label}: ${fmt(CONC[key].v)} ${CONC[key].unit}`))].join(' · ');
@@ -459,7 +465,10 @@
       if((doses||formula)&&section){
         const values=doses||formula,unit=doses?' mg':' mg/kg';
         section.classList.add('field-ett-route');section.innerHTML=`<b>Alternative route · endotracheal tube (ETT)</b>${!doses&&vascular?`<p>IV/IO/CVAD: first ${doseTextHTML(vascular[1]+' mg/kg')}; second ${doseTextHTML(vascular[2]+' mg/kg')}. Enter weight for patient-specific doses.</p>`:''}<p>ETT may be used when vascular access (IV/IO/CVAD) is delayed, e.g. ≥5 min.</p><dl><div><dt>1st ETT dose</dt><dd class="num">${doseTextHTML(values[1]+unit)}</dd></div><div><dt>2nd ETT dose</dt><dd class="num">${doseTextHTML(values[2]+unit)}</dd></div></dl><p>Second dose after 4 min if indicated. These are alternative-route doses, not additional doses.</p>${srcLink('PCS p.105, 107')}`;
-        const labels=template.content.querySelectorAll('.rseq .rsv>small');if(labels[0])labels[0].textContent='1st vascular dose · IV/IO/CVAD';if(labels[1])labels[1].textContent='2nd vascular dose · IV/IO/CVAD';
+        const labels=template.content.querySelectorAll('.rseq .rsv>small');
+        const suffix=arrestVascular?'':' · '+ARREST_VASCULAR_ROUTE;
+        if(labels[0])labels[0].textContent='1st vascular dose'+suffix;
+        if(labels[1])labels[1].textContent='2nd vascular dose'+suffix;
       }
     }
     const dopamineContext=r.directive?['Symptomatic Bradycardia','Cardiogenic Shock'].includes(r.directive):activePane==='critical'&&['brady','cshock'].includes(critScenario);
@@ -470,7 +479,8 @@
     }
     if(r.treatment){
       const element=template.content.querySelector('.row');
-      careLayout(element,card);
+      if(arrestVascular)element.querySelector('.rname').firstChild.textContent=r.name+' '+ARREST_VASCULAR_ROUTE+' ';
+      careLayout(element,displayCard);
       highlightMedicationLabels(element,'.rname,.rlL,.rdose,.rlD,.rlM,.rml,.rsv>small,.rsv>.num,.care-rule>strong');
       for(const {slot,index,stock,html} of prompts){
         const target=slot==='line'?element.querySelectorAll('.rline')[index]:

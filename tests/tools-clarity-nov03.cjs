@@ -13,7 +13,7 @@ const engine=source=>{const context=vm.createContext({module:{exports:{}}});vm.r
 assert.equal(clinical(html),clinical(baseline),'Clinical constants/doses/formulas/gates and directive text match outside the two fixed, audited Childbirth summary fields');
 assert.equal(html.slice(html.indexOf('const SRC_LINKS='),html.indexOf('function rowHTML(')),baseline.slice(baseline.indexOf('const SRC_LINKS='),baseline.indexOf('function rowHTML(')),'All source links, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart values remain exact');
-assert.match(html,/const APP_BUILD='2026\.12\.19\.2'/);
+assert.match(html,/const APP_BUILD='2026\.12\.19\.3'/);
 const current=engine(html),previous=engine(baseline);
 for(const ageYears of [0,1/365.25,2,8,12,18,28,65,null])for(const weightKg of [4,18,33.3,40,80,125,null]){
   const input={ageYears,weightKg,suppressWeightEstimate:weightKg==null},pt=current.buildPatient(input);
@@ -163,9 +163,15 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
         for(const view of ['home','calculator','critical']){
           await page.evaluate(view=>{if(view==='home')FIELD_UI.openDirective('arrest');else if(view==='critical'){switchPane('critical');selectCriticalPath('arrest');}else{FIELD_UI.showAllCalculations();selectCase('arrest');}},view);await settle();
           const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment',card=page.locator(region+' .row').filter({hasText:'Lidocaine (if not amiodarone)'});assert.equal(await card.count(),1);
+          const amio=page.locator(region+' .care-row').filter({has:page.locator('.rname',{hasText:/^Amiodarone \(VF\/pVT\)/})});
+          assert.deepEqual(await amio.locator('.med-route').allTextContents(),['IV/IO/CVAD']);
+          assert.ok(await amio.locator('.rname .med-route').isVisible());
+          assert.deepEqual(await amio.locator('.rseq .rsv>.num:not(.rsml)').allTextContents(),age<12?['70 mg','70 mg']:['300 mg','150 mg']);
           const section=card.locator('.field-ett-route');assert.equal(await section.isVisible(),true);assert.deepEqual(await section.locator('dd').allTextContents(),ett.map(value=>value+' mg'),'Original ETT first/second quantities preserved');
-          assert.deepEqual(await card.locator('.rseq .rsv>small').allTextContents(),['1st vascular dose · IV/IO/CVAD','2nd vascular dose · IV/IO/CVAD'],'Vascular route clearly separate from ETT alternative');
-          assert.deepEqual(await card.locator('.rseq .rsv>.num:not(.rsml)').allTextContents(),[original.dose,original.d2],'Original vascular mass doses unchanged');
+          assert.deepEqual(await card.locator('.care-dose .med-route').allTextContents(),['IV/IO/CVAD'],'One vascular route for both doses');
+          assert.ok(await card.locator('.rname .med-route').isVisible());
+          assert.deepEqual(await card.locator('.rseq .rsv>small').allTextContents(),['1st vascular dose','2nd vascular dose'],'Vascular doses clearly separate from ETT alternative');
+          assert.deepEqual(await card.locator('.rseq .rsv>.num:not(.rsml)').allTextContents(),[original.dose.replace(/ IV$/,''),original.d2],'Original vascular mass doses unchanged');
           assert.match(await section.innerText(),/vascular access \(IV\/IO\/CVAD\) is delayed, e\.g\. ≥5 min/);assert.match(await section.innerText(),/Second dose after 4 min if indicated/);assert.match(await section.innerText(),/alternative-route doses, not additional doses/);
           assert.deepEqual(await section.locator('a[data-source="PCS"]').evaluateAll(elements=>elements.map(element=>({page:element.dataset.page,href:element.href}))),await page.evaluate(()=>[105,107].map(page=>({page:String(page),href:srcHref('PCS',page)}))),'ETT explanation cites verified directive pages');
           assert.doesNotMatch(await card.locator('.field-stock').innerText(),/amiodarone/i,'Stock strip lists only the selected lidocaine formulation');
@@ -176,7 +182,7 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
       for(const view of ['home','calculator','critical']){
         await page.evaluate(view=>{if(view==='home')FIELD_UI.openDirective('arrest');else if(view==='critical'){switchPane('critical');selectCriticalPath('arrest');}else{FIELD_UI.showAllCalculations();selectCase('arrest');}},view);await settle();
         const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment',card=page.locator(region+' .row').filter({hasText:'Lidocaine (if not amiodarone)'});
-        assert.deepEqual(await card.locator('.rseq .rsv>.num:not(.rsml)').allTextContents(),['90 mg IV','45 mg']);assert.match(await card.locator('.rsml').first().innerText(),/9 mL/);assert.match(await card.locator('.rsml').nth(1).innerText(),/4\.5 mL/);
+        assert.deepEqual(await card.locator('.rseq .rsv>.num:not(.rsml)').allTextContents(),['90 mg','45 mg']);assert.match(await card.locator('.rsml').first().innerText(),/9 mL/);assert.match(await card.locator('.rsml').nth(1).innerText(),/4\.5 mL/);
         assert.match(await card.locator('.field-stock').innerText(),/lidocaine: 10 mg\/mL/);assert.doesNotMatch(await card.locator('.field-stock').innerText(),/2%|amiodarone/i);
         await card.locator('.card-details').evaluate(element=>element.open=true);assert.match(await card.locator('.card-details').innerText(),/lidocaine: 10 mg\/mL/);assert.doesNotMatch(await card.locator('.card-details').innerText(),/2%|amiodarone/i);
         if(view==='critical'){assert.match(await card.locator('.rsml').first().innerText(),/9 mL @ 10 mg\/mL/);assert.doesNotMatch(await card.locator('.rsml').first().innerText(),/2%/);}

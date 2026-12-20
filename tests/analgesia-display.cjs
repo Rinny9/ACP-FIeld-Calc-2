@@ -97,6 +97,12 @@ const {chromium}=require('playwright');
       assert.deepEqual(await card.locator('.rlL .med-route').allTextContents(),['IV','IN']);
     }
     await page.evaluate(()=>switchPane('dir'));
+    await page.fill('#dirSearch','Medical Cardiac Arrest');
+    const headings=page.locator('#directive-arrest .dir-tx-heading').filter({hasText:/^(Amiodarone|Lidocaine)/});
+    assert.deepEqual(await headings.allInnerTexts(),['Amiodarone IV/IO/CVAD','Lidocaine IV/IO/CVAD']);
+    await page.fill('#dirSearch','Tachydysrhythmia');
+    assert.match(await page.locator('#directive-tachy .dir-treatment-list').innerText(),/150 mg IV over 10 min/);
+    assert.doesNotMatch(await page.locator('#directive-tachy .dir-treatment-list').innerText(),/IV\/IO\/CVAD/);
     await page.fill('#dirSearch','Analgesia');
     const ref=page.locator('#directive-analgesia');
     assert.ok(await ref.locator('.analgesia-contra summary').isVisible());
