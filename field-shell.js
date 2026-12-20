@@ -471,7 +471,7 @@
     if(r.treatment){
       const element=template.content.querySelector('.row');
       careLayout(element,card);
-      highlightMedicationRoutes(element,'.rname,.rlL,.rdose,.rlD,.rlM,.rml,.rsv>small,.rsv>.num,.care-rule>strong');
+      highlightMedicationLabels(element,'.rname,.rlL,.rdose,.rlD,.rlM,.rml,.rsv>small,.rsv>.num,.care-rule>strong');
       for(const {slot,index,stock,html} of prompts){
         const target=slot==='line'?element.querySelectorAll('.rline')[index]:
           card.d2?element.querySelectorAll('.rsv')[index]:element.querySelector('.rmain');

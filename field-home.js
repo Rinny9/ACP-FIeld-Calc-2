@@ -122,8 +122,6 @@
   }
   // Resolve names in the directive text independently of patient eligibility.
   // Never create a dose card just because the directive mentions a medication.
-  const medicationNames=[...new Set([...Object.keys(STOCK_NAMES),...Object.values(SEARCH_ALIASES),
-    'epinephrine','nitroglycerin','calcium gluconate','buprenorphine','dextrose','xylometazoline'])];
   const shortNames={epinephrine:'epi',nitroglycerin:'nitro',txa:'tranexamic acid'};
   function terms(name){return shortNames[name]?[name,shortNames[name]]:[name];}
   function mentions(text,name){
@@ -325,7 +323,7 @@
     // Procedures have no dose cards. Show their instructions once under the existing heading.
     if(!hasCalculations){
       display(html+directiveSectionsHTML(d));
-      highlightMedicationRoutes(detail,'.dir-treatment-list');
+      highlightMedicationLabels(detail,'.dir-treatment-list');
       return;
     }
     if(hasPatient)html+=patientNotices(p,d.id);

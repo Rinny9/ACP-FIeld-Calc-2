@@ -40,14 +40,21 @@ const {chromium}=require('playwright');
       assert.equal(await panels.locator('ul:visible').count(),0);
       assert.deepEqual(await region.locator('.rname .med-route').allTextContents(),['PO','PO','IM/IV','IV/IN','IV/SC']);
       assert.deepEqual(await region.locator('.rlL .med-route').allTextContents(),['IV','IN']);
+      assert.deepEqual(await region.locator('.rname .med-name').allTextContents(),
+        ['Acetaminophen','Ibuprofen','Ketorolac','FentaNYL','Morphine','Ketamine']);
       return region.locator('.rname .med-route').first().evaluate(el=>{
         const color=node=>getComputedStyle(node).color;
         const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).reduce((sum,v,i)=>{
           const x=v/255;
           return sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
         },0);
-        const a=luminance(color(el)),b=luminance(getComputedStyle(el.closest('.care-dose')).backgroundColor);
-        return {route:color(el),name:color(el.closest('.rname')),contrast:(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+        const card=el.closest('.care-dose'),b=luminance(getComputedStyle(card).backgroundColor);
+        const contrast=ink=>{
+          const a=luminance(ink);
+          return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+        };
+        const name=color(card.querySelector('.med-name')),route=color(el);
+        return {name,route,dose:color(card.querySelector('.rdose')),contrast:Math.min(contrast(name),contrast(route))};
       });
     };
     await patient('28','80');
@@ -57,16 +64,22 @@ const {chromium}=require('playwright');
     await openPain();
     const light=await checkDisclosures(critical);
     assert.notEqual(dark.route,light.route);
+    assert.notEqual(dark.name,light.name);
     for(const theme of [light,dark]){
       assert.notEqual(theme.route,theme.name);
+      assert.notEqual(theme.dose,theme.name);
       assert.ok(theme.contrast>=4.5,JSON.stringify(theme));
     }
+    await page.evaluate(()=>FIELD_UI.openDirective('arrest'));
+    const lidocaine=home.locator('.rname').filter({hasText:'Lidocaine (if not amiodarone)'});
+    assert.deepEqual(await lidocaine.locator('.med-name').allTextContents(),['Lidocaine']);
     await page.evaluate(()=>FIELD_UI.openDirective('combative'));
     assert.equal(await home.locator('.analgesia-contra').count(),0);
     assert.equal(await home.locator('.rcontra ul:visible').count(),2);
     await page.evaluate(()=>FIELD_UI.openDirective('psed'));
     assert.deepEqual(await home.locator('.rlL .med-route').allTextContents(),['IV/IO/CVAD/IN','IV/IO/CVAD/IN']);
-    assert.equal(await home.locator('.rname .med-route').count(),0);
+    assert.equal(await home.locator('.rname .med-route,.rname .med-name,.care-cap .med-name').count(),0);
+    assert.deepEqual(await home.locator('.rlL .med-name').allTextContents(),['FentaNYL','Midazolam']);
     await page.setViewportSize({width:390,height:844});
     await patient('2','14');
     await page.evaluate(()=>{applyLargeText(false);FIELD_UI.openDirective('analgesia');});
@@ -74,6 +87,7 @@ const {chromium}=require('playwright');
       if(region===critical)await openPain();
       if(region!==home&&region!==critical)await page.evaluate(()=>{FIELD_UI.showAllCalculations();updateCalcSearch('Ketamine');});
       const card=region.locator('.care-row').filter({hasText:'Ketamine (1–17 y)'});
+      assert.equal(await card.locator('.rname .med-name').innerText(),'Ketamine');
       assert.ok(await card.locator('.analgesia-contra summary').isVisible());
       assert.ok(await card.locator('.rcontra ul').isHidden());
       assert.match(await card.innerText(),/BHP/);
@@ -86,6 +100,7 @@ const {chromium}=require('playwright');
     assert.ok(await ref.locator('.analgesia-contra summary').isVisible());
     assert.ok(await ref.locator('.dir-contra li').first().isHidden());
     assert.ok(await ref.locator('.patchbox').isVisible());
+    assert.ok((await ref.locator('.med-name').allTextContents()).includes('Ketamine'));
     assert.ok((await ref.locator('.med-route').allTextContents()).includes('IV/IN'));
     await page.fill('#dirSearch','liver disease');
     assert.ok(await ref.locator('.dir-contra li').first().isVisible());

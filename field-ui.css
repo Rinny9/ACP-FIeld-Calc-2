@@ -32,7 +32,7 @@ body.field-interface .ptedit,body.field-interface .crit-edit{color:var(--teal);b
 .field-interface .air-tile .rname{font-size:15px;line-height:1.5}.field-interface .air-tile .rdose{font-size:22px;line-height:1.5;overflow-wrap:anywhere;word-break:normal}.field-interface .air-tile .rsub{font-size:13px;line-height:1.65}.field-interface.large-text .air-tile .rdose{font-size:26px}
 .home-directory-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:5px 0}.home-directory-toolbar p{margin:0;font-size:12px;color:var(--mut)}.home-directory-toolbar .home-action{border:0;background:none;padding:8px 0;margin:0;font-size:13px;flex:none}
 .home-directive-row{display:grid!important;grid-template-columns:minmax(0,1fr) 20px;row-gap:3px!important}.home-directive-row>span:first-child{grid-column:1;grid-row:1}.home-directive-row>small{grid-column:1;grid-row:2;margin:0!important}.home-directive-row>span:last-child{grid-column:2;grid-row:1/span 2;font-size:24px;color:var(--teal);align-self:center}
-.home-directive-row .home-medication{grid-column:1;grid-row:2;color:var(--teal);font-size:.94em;overflow-wrap:anywhere}
+.home-directive-row .home-medication{grid-column:1;grid-row:2;color:var(--med-name);font-size:.94em;overflow-wrap:anywhere}
 .home-directive-row[data-medications]>small{grid-row:3}
 .home-directive-row[data-medications]>span:last-child{grid-row:1/span 3}
 .home-match-status{font-weight:700;color:var(--amber)}
@@ -202,8 +202,9 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   font-size:var(--care-label);font-weight:650;line-height:1.4;padding:4px 9px;margin:0;
 }
 .field-interface .care-dose .rdirective{font-size:var(--care-label);margin-top:7px}
-.field-interface{--med-route:#83ceff}
-.field-interface.daylight{--med-route:#005c96}
+.field-interface{--med-name:#b5ff86;--med-route:#83ceff}
+.field-interface.daylight{--med-name:#12732e;--med-route:#005c96}
+.field-interface .med-name{color:var(--med-name);font-weight:800}
 .field-interface :is(.med-route,.care-route){color:var(--med-route);font-weight:750;overflow-wrap:anywhere}
 .care-route{margin:14px 0 0;font-size:var(--care-copy)}
 .field-interface .care-dose .care-route+.rmain{margin-top:6px}
