@@ -202,8 +202,8 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   font-size:var(--care-label);font-weight:650;line-height:1.4;padding:4px 9px;margin:0;
 }
 .field-interface .care-dose .rdirective{font-size:var(--care-label);margin-top:7px}
-.field-interface{--med-name:#b5ff86;--med-route:#83ceff}
-.field-interface.daylight{--med-name:#12732e;--med-route:#005c96}
+.field-interface{--med-name:#fff;--med-route:#b5ff86}
+.field-interface.daylight{--med-name:var(--text);--med-route:#12732e}
 .field-interface .med-name{color:var(--med-name);font-weight:800}
 .field-interface :is(.med-route,.care-route){color:var(--med-route);font-weight:750;overflow-wrap:anywhere}
 .care-route{margin:14px 0 0;font-size:var(--care-copy)}

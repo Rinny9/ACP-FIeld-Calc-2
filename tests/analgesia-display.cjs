@@ -63,11 +63,13 @@ const {chromium}=require('playwright');
     await page.evaluate(()=>applyDaylight(true));
     await openPain();
     const light=await checkDisclosures(critical);
-    assert.notEqual(dark.route,light.route);
-    assert.notEqual(dark.name,light.name);
+    assert.equal(dark.name,'rgb(255, 255, 255)');
+    assert.equal(dark.route,'rgb(181, 255, 134)');
+    assert.equal(light.name,light.dose);
+    assert.equal(light.route,'rgb(18, 115, 46)');
     for(const theme of [light,dark]){
       assert.notEqual(theme.route,theme.name);
-      assert.notEqual(theme.dose,theme.name);
+      assert.notEqual(theme.dose,theme.route);
       assert.ok(theme.contrast>=4.5,JSON.stringify(theme));
     }
     await page.evaluate(()=>FIELD_UI.openDirective('arrest'));
