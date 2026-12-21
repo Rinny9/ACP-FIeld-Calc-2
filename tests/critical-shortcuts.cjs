@@ -40,6 +40,9 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(await ranges.locator('dt').allTextContents(),['Overall','Female','Male']);
     assert.deepEqual(await ranges.locator('dd').allTextContents(),['7.0–8.5 mm','7.0–7.5 mm','7.5–8.5 mm']);
     await tap('#critPaths [data-group="arrest"]');
+    const limits=page.locator('#critProfile .crit-patient-limits');
+    assert.equal(await limits.count(),0,'No general thresholds in adult medical arrest');
+    assert.match(await page.innerText('#drugStart #critProfile'),/Verify vial, dose, route and draw volume with your partner/);
     const first=await page.locator('#defibCard .rlD').first().boundingBox();
     assert.ok(first.y+first.height<(await page.locator('#fieldNav').boundingBox()).y);
     for(const [width,height,top] of [[430,932,62],[390,844,47],[320,568,0],[844,390,0]]){
@@ -98,8 +101,11 @@ const server=http.createServer((req,res)=>{
     await tap('#critDetails');
     assert.ok(await visible('#defibStart .crit-extra'));
     assert.ok(await visible('#firstArrestDrug .critical-formula'));
+    assert.equal(await limits.count(),0,'No general thresholds in pediatric arrest with details open');
     await tap('#critDetails');await tap('#critChange');await tap('#critPicker [data-path="rosc"]');
     assert.ok(!await visible('#criticalJumps'));
+    assert.ok(await limits.isVisible());
+    assert.equal(await limits.innerText(),'Hypo <82 mmHg · low BGL <4.0 mmol/L','ROSC retains the patient thresholds');
     await tap('#fieldNav [data-pane="calc"]');
     assert.ok(!await visible('#fieldPatientControls'));
     page.once('dialog',d=>d.dismiss());await tap('#newPtTop');
