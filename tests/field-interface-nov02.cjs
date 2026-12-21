@@ -13,7 +13,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Clinical source unchanged except the two fixed, audited Emergency Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Existing source URLs, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
-const build='2026.12.20.3',assets=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
+const build='2026.12.20.4',assets=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
 for(const name of assets)assert.ok(html.includes(name+'?v='+build),'Versioned asset linked: '+name);
 const files=new Map([['/index.html',html],['/',html],['/baseline.html',baseline],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')]),...['manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname,body=files.get(pathname);res.writeHead(body?200:404,{'Content-Type':pathname.endsWith('.css')?'text/css; charset=utf-8':pathname.endsWith('.js')?'text/javascript; charset=utf-8':pathname.endsWith('.svg')?'image/svg+xml':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8'});res.end(body||'Not found');});
@@ -320,7 +320,8 @@ async function runDirectoryChecks(page,settle,name){
       await browse();await click('#homeDirectory [data-home-directive="seizure"]');
       const seizure=page.locator('#pane-calc .row').filter({hasText:'Midazolam — active seizure'});assert.equal(await seizure.count(),1);assert.match(await seizure.innerText(),/5 mg/);assert.match(await seizure.innerText(),/10 mg/);assert.match(await seizure.innerText(),/Draw volume/i);
       await nav('critical');assert.equal(await page.evaluate(()=>critScenario),null);assert.notEqual(await page.locator('#critical').getAttribute('aria-modal'),'true');assert.notEqual(await page.locator('#critical').getAttribute('role'),'dialog');
-      await click('#critPaths [onclick="selectCriticalGroup(\'rhythm\')"]');assert.equal(await page.evaluate(()=>critScenario),'brady');assert.match(await page.locator('#critContext').innerText(),/Cardiac/);
+      await click('#critPaths [onclick="selectCriticalGroup(\'rhythm\')"]');assert.equal(await page.evaluate(()=>critScenario),null);
+      await click('#critPaths [data-path="brady"]');assert.equal(await page.evaluate(()=>critScenario),'brady');assert.match(await page.locator('#critContext').innerText(),/Cardiac/);
       await click('#critPt .crit-edit');
       await page.locator('#ageIn').fill('');await page.locator('#ageIn').pressSequentially('28',{delay:20});assert.equal(await page.locator('#ageIn').inputValue(),'28');assert.equal(await page.locator('#ageIn').evaluate(el=>el===document.activeElement),true,'Critical recompute does not steal focus between typed age digits');
       await page.locator('#wtIn').fill('');await page.locator('#wtIn').pressSequentially('80',{delay:20});assert.equal(await page.locator('#wtIn').inputValue(),'80');assert.equal(await page.locator('#wtIn').evaluate(el=>el===document.activeElement),true,'Critical recompute does not steal focus between typed weight digits');

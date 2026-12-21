@@ -51,11 +51,14 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
       const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
       const settle=()=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       const click=async selector=>{await page.locator(selector).click();await settle();};
-      const selectGroup=async id=>{
-        if(await page.locator('#critPaths').isVisible())return click(`#critPaths [onclick="selectCriticalGroup('${id}')"]`);
-        if(!await page.locator('#critPicker').isVisible())await click('#critChange');
-        if(!await page.locator('#critPicker .crit-paths').count())await click('#critPicker [onclick="showCriticalPicker(\'all\')"]');
-        await click(`#critPicker .crit-paths [onclick="selectCriticalGroup('${id}')"]`);
+      const chooseCondition=async (group,id)=>{
+        const previous=await page.evaluate(()=>critScenario);
+        await click('#critChange');
+        await click('#critPicker .crit-picker-switch');
+        await click('#critPicker [data-group="'+group+'"]');
+        assert.equal(await page.evaluate(()=>critScenario),previous,'Browsing a category leaves treatment unchanged');
+        await click('#critPicker [data-path="'+id+'"]');
+        assert.equal(await page.evaluate(()=>critScenario),id);
       };
       const checkNotices=async(selector,id)=>{
         if(selector==='#critContent'&&id==='pain'){
@@ -131,7 +134,9 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
 
       // Exercise the actual category/subcategory buttons and destination actions.
       await click('#critPaths [onclick="selectCriticalGroup(\'painsedation\')"]');
-      assert.deepEqual(await page.locator('#critSubpaths button').evaluateAll(nodes=>nodes.map(el=>el.dataset.path)),['pain','combative','psed']);
+      assert.deepEqual(await page.locator('#critPaths [data-path]').evaluateAll(nodes=>nodes.map(el=>el.dataset.path)),['pain','combative','psed']);
+      assert.equal(await page.evaluate(()=>critScenario),null);
+      await click('#critPaths [data-path="pain"]');
       assert.equal(await page.evaluate(()=>critScenario),'pain');
       for(const id of ['pain','combative']){
         await click(`#critSubpaths [data-path="${id}"]`);
@@ -164,11 +169,10 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
         assert.equal(await page.locator('#caseChips .casechip').count(),9,'Main Calculator scenario count is preserved');
         await click('nav [data-pane="critical"]');
       }
-      await selectGroup('rhythm');
+      await chooseCondition('rhythm','brady');
       assert.equal(await page.locator('#critContent .pathway-notice').count(),0,'Pain/sedation notice does not leak into unrelated pathways');
       assert.ok(!(await page.locator('#critContent').innerText()).includes('Opioid ↔ ketamine:'));
-      await selectGroup('painsedation');
-      assert.equal(await page.evaluate(()=>critScenario),'combative','Last subcategory is remembered within this encounter');
+      await chooseCondition('painsedation','combative');
 
       for(const age of [0,1,11,12,17,null]){
         await page.evaluate(age=>{S.ageVal=age;S.wtVal=20;recompute();selectCriticalPath('combative');},age);await settle();
@@ -207,9 +211,8 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
       }
       await page.evaluate(()=>{document.body.classList.remove('large-text','daylight');});
       // Procedural Sedation remains complete, with one Pain / Sedation entry.
-      const chooseGroup=selectGroup;
       for(const groupId of ['painsedation']){
-        await chooseGroup(groupId);await click('#critSubpaths [data-path="psed"]');
+        await chooseCondition(groupId,'psed');
         assert.equal(await page.evaluate(()=>critGroup),groupId,'Procedural Sedation does not jump categories');
         assert.equal(await page.locator('#critContext .crit-group-label').innerText(),groupId==='painsedation'?'Pain / Sedation':'Airway / Respiratory');
         assert.equal(await page.locator('#critContext .crit-condition-label').innerText(),'Procedural Sedation');
@@ -223,22 +226,19 @@ const patients=[0,1,11,12,17,18,64,65,null].flatMap(ageYears=>[
         await click('#critContent [onclick="openCriticalDirective()"]');
         assert.equal(await page.locator('#dirSearch').inputValue(),'Procedural Sedation');
         await click('nav [data-pane="critical"]');assert.equal(await page.evaluate(()=>critGroup),groupId);
-        await chooseGroup('rhythm');await chooseGroup(groupId);
-        assert.equal(await page.evaluate(()=>critScenario),'psed','Pain / Sedation remembers its selected pathway');
+        await chooseCondition('rhythm','brady');
+        await chooseCondition(groupId,'psed');
       }
-      await chooseGroup('painsedation');assert.equal(await page.evaluate(()=>critScenario),'psed');
-      await chooseGroup('airbreath');
-      assert.notEqual(await page.evaluate(()=>critScenario),'psed','Airway / Respiratory never selects the retired duplicate');
+      await chooseCondition('airbreath','bronch');
       assert.equal(await page.locator('#critSubpaths [data-path="psed"]').count(),0);
       await click('#critSubpaths [data-path="allergy"]');
-      await chooseGroup('painsedation');assert.equal(await page.evaluate(()=>critScenario),'psed','Changing respiratory categories preserves the Pain / Sedation choice');
-      await click('#critSubpaths [data-path="pain"]');
-      await chooseGroup('airbreath');assert.equal(await page.evaluate(()=>critScenario),'allergy','Category selections remain independent');
-      await chooseGroup('painsedation');assert.equal(await page.evaluate(()=>critScenario),'pain');
+      await chooseCondition('painsedation','pain');
+      await chooseCondition('airbreath','allergy');
+      await chooseCondition('painsedation','pain');
       await click('#critClose');await click('#newPtTop');await click('nav [data-pane="critical"]');
       assert.equal(await page.evaluate(()=>critScenario),null,'New patient clears chosen scenario');
       await click('#critPaths [onclick="selectCriticalGroup(\'painsedation\')"]');
-      assert.equal(await page.evaluate(()=>critScenario),'pain','New patient clears last Pain/Sedation subcategory');
+      assert.equal(await page.evaluate(()=>critScenario),null,'New patient waits for a condition choice');
       assert.deepEqual(errors,[]);
       console.log('PASS '+engine+': Pain/Sedation navigation, unchanged source cards across age/weight boundaries, adult-only combative gates, airway preservation and phone layouts.');
     }finally{await browser.close();}

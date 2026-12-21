@@ -40,6 +40,8 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(await ranges.locator('dt').allTextContents(),['Overall','Female','Male']);
     assert.deepEqual(await ranges.locator('dd').allTextContents(),['7.0–8.5 mm','7.0–7.5 mm','7.5–8.5 mm']);
     await tap('#critPaths [data-group="arrest"]');
+    assert.equal(await visible('#criticalJumps'),false);
+    await tap('#critPaths [data-path="arrest"]');
     const limits=page.locator('#critProfile .crit-patient-limits');
     assert.equal(await limits.count(),0,'No general thresholds in adult medical arrest');
     assert.match(await page.innerText('#drugStart #critProfile'),/Verify vial, dose, route and draw volume with your partner/);

@@ -52,18 +52,42 @@ async function run(engine) {
     await tap('#fieldNav [data-pane="critical"]');
     assert.equal(await p.locator('#critPaths .crit-symbol svg').count(),6);
     assert.equal(await p.locator('#critPaths .crit-checked').count(),0);
+    const groups=await p.evaluate(()=>CRIT_GROUPS);
+    const choices=selector=>p.locator(selector+' [data-path]').evaluateAll(es=>es.map(e=>e.dataset.path));
+    const current=()=>p.evaluate(()=>[critGroup,critScenario]);
+    for(const group of groups){
+      await tap('#critPaths [data-group="'+group.id+'"]');
+      assert.deepEqual(await current(),[group.id,null]);
+      assert.deepEqual(await choices('#critPaths'),group.paths);
+      assert.equal(await p.locator('#critPaths [aria-pressed="true"],#crit-treatment').count(),0);
+      assert.match(await p.innerText('#critContext'),/Choose a condition/);
+      await tap('#critChange');
+      assert.deepEqual(await current(),[null,null]);
+    }
     await tap('#critPaths [data-group="arrest"]');
-    await tap('#critChange');
-    await tap('#critPicker [data-path="rosc"]');
-    assert.equal(await p.evaluate(()=>critScenario),'rosc');
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await current(),[null,null]);
+    await tap('#critPaths [data-group="arrest"]');
+    await tap('#critPaths [data-path="rosc"]');
+    assert.deepEqual(await current(),['arrest','rosc']);
     await tap('#critChange');
     await tap('#critPicker .crit-picker-switch');
     await tap('#critPicker [data-group="rhythm"]');
-    assert.equal(await p.evaluate(()=>critScenario),'brady');
+    assert.deepEqual(await current(),['arrest','rosc'],'Browsing must leave the current treatment intact');
+    assert.equal(await p.locator('#critPicker [aria-pressed="true"]').count(),0);
+    await tap('#critChange');
+    assert.deepEqual(await current(),['arrest','rosc']);
+    await tap('#critChange');
+    await tap('#critPicker .crit-picker-switch');
+    await tap('#critPicker [data-group="rhythm"]');
+    await tap('#critPicker [data-path="tachy"]');
+    assert.deepEqual(await current(),['rhythm','tachy']);
     await tap('#critChange');
     await tap('#critPicker .crit-picker-switch');
     await tap('#critPicker [data-group="arrest"]');
-    assert.equal(await p.evaluate(()=>critScenario),'rosc','Switching back remembers the condition');
+    assert.deepEqual(await current(),['rhythm','tachy'],'No automatic return to the last condition');
+    await tap('#critPicker [data-path="arrest"]');
+    assert.deepEqual(await current(),['arrest','arrest']);
 
     for (const [width,height] of [[320,568],[390,844],[430,932],[568,320],[844,390],[1049,1309]]) {
       await p.setViewportSize({width,height});
@@ -87,8 +111,16 @@ async function run(engine) {
       }
     }
     await p.setViewportSize({width:390,height:844});
-    for (const group of await p.evaluate(()=>CRIT_GROUPS)) {
-      await p.evaluate(id=>selectCriticalGroup(id),group.id);
+    for (const group of groups) {
+      const before=await current();
+      await tap('#critChange');
+      await tap('#critPicker .crit-picker-switch');
+      await tap('#critPicker [data-group="'+group.id+'"]');
+      assert.deepEqual(await current(),before);
+      assert.deepEqual(await choices('#critPicker'),group.paths);
+      assert.equal(await p.innerText('#critPickerTitle'),group.label);
+      await tap('#critPicker [data-path="'+group.paths[1]+'"]');
+      assert.deepEqual(await current(),[group.id,group.paths[1]]);
       await tap('#critChange');
       assert.deepEqual(await p.locator('#critPicker [data-path]').evaluateAll(es=>es.map(e=>e.dataset.path)),group.paths);
       assert.deepEqual(await p.evaluate(inspectPicker),[],group.label);

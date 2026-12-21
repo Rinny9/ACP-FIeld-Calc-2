@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.20.3">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.20.4">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.20.3</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.20.4</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -578,7 +578,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.20.3</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.20.4</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -595,7 +595,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Smart Dilution Assistant</b> · Look below the stock volume on a medication card in Calculator or Critical. The app flags calculated stock volumes below 0.10 mL and suggests considering dilution from 0.10 to below 0.20 mL. It checks the low end of a range and shows calculated values for flagged draws. For pediatric IV ketamine in Analgesia, open Diluted dose. Confirm the weight-based IV dose and exact diluted label with your partner and the BHP for this patient. If either differs, skip this calculation. These prompts do not authorize dilution. Verify the preparation method, measuring precision and required BHP patch.</p>
       <p class="p"><b>Other calculated draws</b> · The app uses the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Medical Cardiac Arrest in Calculator and Critical uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.20.3 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.20.4 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -626,7 +626,7 @@ body.critical-open .update-notice{display:none}
 </nav>
 <aside id="updateNotice" class="update-notice" hidden aria-label="App update available"><div role="status" aria-live="polite"><strong>Update ready</strong><span id="updateNoticeText"></span></div><div class="update-notice-actions"><button id="applyUpdate" type="button">Reload app</button><button id="dismissUpdate" type="button">Later</button></div></aside>
 
-<script src="./dilution.js?v=2026.12.20.3"></script>
+<script src="./dilution.js?v=2026.12.20.4"></script>
 <script>
 // ============================================================
 // ALS PCS 5.4 CLINICAL CALCULATION ENGINE
@@ -2599,7 +2599,6 @@ function tbsaTotal(){let t=0;for(const [n,v] of T9[tbsaAge]) if(tbsaOn[n]) t+=v;
 
 // ============ CRITICAL MODE ============
 let critScenario=null,critGroup=null,critPickerMode=null;
-const criticalGroupSelection={};
 const CRIT_RESP_PRIORITIES=['Prioritize ventilation and the condition-specific treatment.','Reassess after every intervention and escalate airway support early if fatigue or failure develops.'];
 const CRIT_METAB_PRIORITIES=['Support airway and ventilation; rapidly check glucose when indicated.','Treat the identified toxicologic or metabolic emergency using its specific directive conditions.'];
 const CRIT_AIRWAY={directives:['oti','sga','suction'],calc:'crit-airway',priorities:['Optimize basic airway management first and choose the least invasive effective airway.','Limit OTI and SGA insertion attempts to the directive maximum; use waveform ETCO₂ for confirmation.','Reconfirm after every move and apply post-intubation sedation only when its conditions are met.']};
@@ -2844,25 +2843,32 @@ function critChoiceLabel(label){
 function renderCritPaths(){
   const el=$('critPaths'),sub=$('critSubpaths');if(!el||!sub)return;
   const group=CRIT_GROUPS.find(x=>x.id===critGroup),path=critPath();
+  const choosing=group&&!path;
   el.hidden=!!path;
+  el.setAttribute('aria-label',choosing?group.label+' conditions':'Critical categories');
   if(!path)critPickerMode=null;
   document.querySelector('.crit-sticky').classList.toggle('picker-open',!el.hidden);
   sub.classList.toggle('many',!!group&&(group.paths.length>3||group.id==='painsedation'));
-  $('critContext').innerHTML=group&&path?`<span class="crit-group-label">${esc(group.label)}</span><b class="crit-condition-label">${critChoiceLabel(path.id==='arrest'?'Medical arrest':path.label)}</b>`:'<b class="crit-condition-label">Choose a category</b>';
-  $('critChange').hidden=!path;
-  $('critDetails').hidden=!path;
-  $('critChangeLabel').textContent=critPickerMode?'Close chooser':'Change condition';
-  $('critChange').setAttribute('aria-expanded',String(!!critPickerMode));
+  const conditionLabel=x=>x.id==='arrest'?'Medical arrest':x.label;
+  const label=path?conditionLabel(path):group?'Choose a condition':'Choose a category';
+  $('critContext').innerHTML=`${group?`<span class="crit-group-label">${esc(group.label)}</span>`:''}<b class="crit-condition-label">${critChoiceLabel(label)}</b>`;
+  $('critChange').hidden=!group;
+  $('critChangeLabel').textContent=choosing?'All categories':critPickerMode?'Close chooser':'Change condition';
+  $('critChange').setAttribute('aria-controls',choosing?'critPaths':'critPicker');
+  if(choosing)$('critChange').removeAttribute('aria-expanded');
+  else $('critChange').setAttribute('aria-expanded',String(!!critPickerMode));
   const check='<svg class="crit-checked" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="m7 12 3.5 3.5L17 9" fill="none" stroke="var(--teal)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  el.innerHTML=CRIT_GROUPS.map(x=>{
+  const categories=CRIT_GROUPS.map(x=>{
     const current=x.id===group?.id;
     const icon=window.FIELD_UI?.problemIcon?.(x.id)||x.icon;
     return `<button type="button" class="${current?'on':''}" data-group="${x.id}" aria-pressed="${current}" onclick="selectCriticalGroup('${x.id}')"><span class="crit-symbol" aria-hidden="true">${icon}</span>${esc(x.label)}${current?check:''}</button>`;
   }).join('');
-  sub.innerHTML=group&&group.paths.length>1?group.paths.map(id=>{
+  const conditions=category=>category.paths.map(id=>{
     const x=CRIT_PATHS.find(p=>p.id===id),current=id===critScenario;
-    return `<button type="button" data-path="${id}" class="${current?'on':''}" aria-pressed="${current}" onclick="selectCriticalPath('${id}')"><span>${critChoiceLabel(x.label)}</span>${current?check:''}</button>`;
-  }).join(''):'';
+    return `<button type="button" data-path="${id}" class="${current?'on':''}" aria-pressed="${current}" onclick="selectCriticalPath('${id}')"><span>${critChoiceLabel(conditionLabel(x))}</span>${current?check:''}</button>`;
+  }).join('');
+  el.innerHTML=choosing?conditions(group):categories;
+  sub.innerHTML=path&&group?conditions(group):'';
   const picker=$('critPicker');
   $('critShade').hidden=picker.hidden=!critPickerMode;
   // Only the visible choices should respond while the chooser covers the pathway.
@@ -2870,21 +2876,24 @@ function renderCritPaths(){
     section.inert=!!critPickerMode;
   }
   if(!critPickerMode){picker.replaceChildren();return;}
+  // A different category in the chooser is only a preview until a condition is chosen.
   const all=critPickerMode==='all';
+  const browsing=CRIT_GROUPS.find(x=>x.id===critPickerMode)||group;
   picker.innerHTML=`<div class="crit-picker-head">
-    <div class="crit-picker-title" id="critPickerTitle">${all?'All categories':'Conditions'}</div>
+    <div class="crit-picker-title" id="critPickerTitle">${all?'All categories':esc(browsing.label)}</div>
     <button class="crit-picker-switch" type="button" onclick="showCriticalPicker('${all?'related':'all'}')">
       ${all?'<span aria-hidden="true">‹</span> Conditions':$('critChange').querySelector('svg').outerHTML+' All categories'}
     </button>
   </div>
-  <div class="${all?'crit-paths':'crit-subpaths'}" role="group" aria-labelledby="critPickerTitle">${all?el.innerHTML:sub.innerHTML}</div>`;
+  <div class="${all?'crit-paths':'crit-subpaths'}" role="group" aria-labelledby="critPickerTitle">${all?categories:conditions(browsing)}</div>`;
 }
 window.showCriticalPicker=mode=>{
   if(!critPath())return;
-  critPickerMode=mode==='all'?'all':'related';renderCritPaths();
+  critPickerMode=mode==='related'?critGroup:mode;
+  renderCritPaths();
   const picker=$('critPicker');
   picker.scrollTop=0;
-  picker.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  (picker.querySelector('[aria-pressed="true"]')||picker.querySelector('[data-path]'))?.focus({preventScroll:true});
 };
 // Keep focus in view on short screens and rotation, without scrolling the treatment cards.
 function revealCriticalChoice(){
@@ -2900,7 +2909,11 @@ $('critPicker').addEventListener('focusin',revealCriticalChoice);
 if('ResizeObserver'in window)new ResizeObserver(revealCriticalChoice).observe($('critPicker'));
 function closeCriticalPicker(refocus=true){if(!critPickerMode)return;critPickerMode=null;renderCritPaths();if(refocus)$('critChange').focus({preventScroll:true});}
 document.addEventListener('click',e=>{const route=e.composedPath();if(critPickerMode&&!route.includes($('critPicker'))&&!route.includes($('critChange')))closeCriticalPicker(false);});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&critPickerMode){e.preventDefault();closeCriticalPicker();}});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||activePane!=='critical')return;
+  if(critPickerMode){e.preventDefault();closeCriticalPicker();}
+  else if(!critScenario&&critGroup&&$('critPaths').contains(e.target)){e.preventDefault();showCriticalCategories();}
+});
 if('ResizeObserver'in window)new ResizeObserver(entries=>document.documentElement.style.setProperty('--critical-header-height',entries[0].target.getBoundingClientRect().height+'px')).observe(document.querySelector('.crit-sticky'),{box:'border-box'});
 
 function critPatientCard(p){
@@ -2983,9 +2996,10 @@ function renderCritGrid(){
   };
   const p=S.pt,path=critPath();renderCritPaths();
   $('critPt').innerHTML=critPatientCard(p);
+  $('critDetails').hidden=!path;
   const limits=path?.id==='arrest'?'':[p?.hypoSBP!=null?`Hypo <${p.hypoSBP} mmHg`:null,p?.hypoglycemia!=null?`low BGL <${p.hypoglycemia.toFixed(1)} mmol/L`:null].filter(Boolean).join(' · ');
   $('critProfile').innerHTML=`${limits?`<span class="crit-patient-limits">${esc(limits)}</span>`:''}<b>${esc($('profileName').value||'My service')}</b> · Verify vial, dose, route and draw volume with your partner.`;
-  if(!path){$('critContent').innerHTML='<div class="crit-empty">Select a category above to open its pathways. No scenario has been selected.</div>';restoreFocus();return;}
+  if(!path){$('critContent').replaceChildren();restoreFocus();return;}
   const arrest=path.id==='arrest'&&!S.validation.length&&critAgeEligibility(p,path.id).eligible===true
     ?cardMedications(p):undefined;
   const reminders=critTargets(p,path.id);
@@ -3017,15 +3031,32 @@ function renderCritGrid(){
   restoreFocus();
 }
 const criticalScroll={};
-window.selectCriticalGroup=id=>{const group=CRIT_GROUPS.find(x=>x.id===id);if(!group)return;critGroup=id;selectCriticalPath(group.paths.includes(criticalGroupSelection[id])?criticalGroupSelection[id]:group.paths[0]);};
+function showCriticalCategories(){
+  const previous=critGroup;
+  critGroup=null;
+  renderCritPaths();
+  $('critical').scrollTop=0;
+  $('critPaths').querySelector(`[data-group="${previous}"]`)?.focus();
+}
+window.selectCriticalGroup=id=>{
+  if(!CRIT_GROUPS.some(group=>group.id===id))return;
+  if(critPath()){showCriticalPicker(id);return;}
+  critGroup=id;
+  renderCritPaths();
+  $('critical').scrollTop=0;
+  $('critPaths').querySelector('[data-path]')?.focus({preventScroll:true});
+};
 window.selectCriticalPath=id=>{
   if(!CRIT_PATHS.some(x=>x.id===id))return;
-  criticalScroll[critScenario]=$('critical').scrollTop;critScenario=id;
+  const fromChooser=$('critical').contains(document.activeElement)&&document.activeElement.matches('[data-path]');
+  if(critScenario)criticalScroll[critScenario]=$('critical').scrollTop;
+  const selected=CRIT_GROUPS.find(x=>x.id===(critPickerMode||critGroup)&&x.paths.includes(id))
+    ||CRIT_GROUPS.find(x=>x.paths.includes(id));
+  critGroup=selected?.id||null;
+  critScenario=id;
   critPickerMode=null;
-  // Shared pathways stay in the category the user chose rather than jumping
-  // to the first category that happens to contain them.
-  const group=CRIT_GROUPS.find(x=>x.id===critGroup&&x.paths.includes(id))||CRIT_GROUPS.find(x=>x.paths.includes(id));if(group){critGroup=group.id;criticalGroupSelection[group.id]=id;}
-  $('critPaths').hidden=true;renderCritGrid();$('critical').scrollTo(0,criticalScroll[id]||0);
+  renderCritGrid();$('critical').scrollTo(0,criticalScroll[id]||0);
+  if(fromChooser)$('critChange').focus({preventScroll:true});
 };
 window.toggleRoscCheck=id=>{if(!ROSC_CHECKLIST.some(x=>x.id===id))return;roscChecklistState[id]=!roscChecklistState[id];renderCritGrid();};
 window.resetRoscChecklist=()=>{roscChecklistState={};renderCritGrid();};
@@ -3044,7 +3075,11 @@ window.openCriticalCalculations=()=>{
 };
 window.openCriticalAirwayCalculations=()=>{if(!critPath())return;switchPane('calc');selectCase(CRIT_AIRWAY.calc);};
 $('critClose').onclick=()=>switchPane('calc');
-$('critChange').onclick=()=>{if(critPickerMode)closeCriticalPicker();else showCriticalPicker('related');};
+$('critChange').onclick=()=>{
+  if(!critPath())showCriticalCategories();
+  else if(critPickerMode)closeCriticalPicker();
+  else showCriticalPicker('related');
+};
 
 // ============ SETTINGS / CONC ============
 function renderConc(){
@@ -3394,7 +3429,7 @@ function newPatient(){
   $('ageRow').classList.remove('hide');$('wtOpt').textContent='(optional)';
   for(const [id,on] of [['kgBtn',true],['lbBtn',false]]){$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on));}
   $('toolHome').classList.remove('hide');$('toolView').innerHTML='';switchPane('calc');
-  for(const state of [caseOpenState,directiveOpen,cardDetailsOpen,paneScroll,criticalScroll,criticalGroupSelection])for(const key of Object.keys(state))delete state[key];
+  for(const state of [caseOpenState,directiveOpen,cardDetailsOpen,paneScroll,criticalScroll])for(const key of Object.keys(state))delete state[key];
   caseOpenState.all={summary:true};searchOpenState={};preSearchScroll=0;
   $('dirSearch').value='';$('critPaths').hidden=false;renderDirectives('');renderEntryState();renderCaseChips();recompute();
   requestAnimationFrame(()=>{window.scrollTo(0,0);$('ageIn').focus({preventScroll:true});});
@@ -3402,7 +3437,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.20.3';
+const APP_BUILD='2026.12.20.4';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3491,7 +3526,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.20.3"></script>
-<script src="./field-home.js?v=2026.12.20.3"></script>
+<script src="./field-shell.js?v=2026.12.20.4"></script>
+<script src="./field-home.js?v=2026.12.20.4"></script>
 </body>
 </html>

@@ -385,7 +385,8 @@
       }else details.remove();
     }
     row.replaceChildren(dose);
-    if(guide.childElementCount)row.append(guide);
+    // Medical TOR is one patch decision. Keep the criteria inside its BHP border.
+    if(guide.childElementCount)(r.patchGuidance?dose:row).append(guide);
   }
   // Admit one exact directive route at a time. A changed label, unit, cap or
   // schedule must be reviewed before a preparation can be matched again.

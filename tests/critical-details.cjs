@@ -75,6 +75,18 @@ async function run(engine){
     assert.equal(await page.evaluate(()=>document.activeElement.id),'medicalTor');
     assert.ok(await tor.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.crit-sticky').getBoundingClientRect().bottom));
     assert.equal(await tor.locator('.badge.patch.bhp-patch-badge').textContent(),'BHP patch required');
+    const checkTorBorder=async root=>{
+      const panel=root.locator('.care-dose:has(.bhp-patch-badge)');
+      assert.equal(await panel.count(),1);
+      assert.deepEqual(await panel.locator('.care-guide>b,.care-guide>div>b').allTextContents(),
+        ['Conditions','Contraindications','Patch to consider TOR']);
+      assert.ok(await panel.evaluate(el=>{
+        const outer=el.getBoundingClientRect(),guide=el.querySelector('.care-guide'),inner=guide.getBoundingClientRect();
+        return getComputedStyle(el).borderTopWidth==='2px'&&inner.top>outer.top&&inner.bottom<outer.bottom&&
+          inner.left>=outer.left&&inner.right<=outer.right&&getComputedStyle(guide).borderBottomWidth==='0px';
+      }),'The BHP border surrounds all TOR content');
+    };
+    await checkTorBorder(tor);
     assert.deepEqual(await tor.locator('.rcontra li').allTextContents(),[
       'Pregnancy presumed to be ≥20 weeks gestation','Suspected hypothermia','Airway obstruction','Non-opioid drug overdose/toxicology'
     ]);
@@ -215,6 +227,7 @@ async function run(engine){
     for(const [age,weight] of [[25,90],[8,null],[8,28],[7,20],[0,4],[null,25]]){
       await page.evaluate(([age,weight])=>{S.ageVal=age;S.wtVal=weight;recompute();},[age,weight]);
       assert.equal(await home.locator('.bhp-patch-badge').count(),age>=16?1:0);
+      if(age>=16)await checkTorBorder(home);
       if(age>=7){
         assert.equal(await home.locator('.arrest-pearls').count(),1);
         assert.equal(await home.locator('.rcontra li',{hasText:'Allergy or sensitivity to EPINEPHrine'}).count(),3,'All three routes, including with an age-based weight estimate');
