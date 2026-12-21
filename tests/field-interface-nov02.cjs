@@ -13,7 +13,7 @@ const sources=s=>s.slice(s.indexOf('const SRC_LINKS='),s.indexOf('function rowHT
 assert.equal(clinical(html),clinical(baseline),'Clinical source unchanged except the two fixed, audited Emergency Childbirth summary fields');
 assert.equal(sources(html),sources(baseline),'Existing source URLs, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart data unchanged');
-const build='2026.12.19.3',assets=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
+const build='2026.12.20.1',assets=['field-ui.css','dilution.js','field-shell.js','field-home.js'];
 for(const name of assets)assert.ok(html.includes(name+'?v='+build),'Versioned asset linked: '+name);
 const files=new Map([['/index.html',html],['/',html],['/baseline.html',baseline],...assets.map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')]),...['manifest.webmanifest','icon.svg'].map(name=>['/'+name,fs.readFileSync(path.join(root,name),'utf8')])]);
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname,body=files.get(pathname);res.writeHead(body?200:404,{'Content-Type':pathname.endsWith('.css')?'text/css; charset=utf-8':pathname.endsWith('.js')?'text/javascript; charset=utf-8':pathname.endsWith('.svg')?'image/svg+xml':pathname.endsWith('.webmanifest')?'application/manifest+json':'text/html; charset=utf-8'});res.end(body||'Not found');});
@@ -199,7 +199,8 @@ async function runDirectoryChecks(page,settle,name){
           assert.ok(!covered.has(id),id+' has only one Home category');
           covered.add(id);
         }
-        if(group==='airbreath'||group==='access'){
+        assert.equal(ids.includes('acpe'),group==='rhythm','ACPE belongs only to Cardiac on Calculator Home');
+        if(group==='rhythm'||group==='access'){
           const target=group==='access'?'txa':'acpe';
           assert.ok(ids.includes(target));
           await click(`[data-home-directive="${target}"] svg`);
@@ -217,6 +218,12 @@ async function runDirectoryChecks(page,settle,name){
         await click('#homeProblemBack');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.homeGroup),group);
       }
+      await page.fill('#homeSearch','ACPE');
+      await click('#homeDirectiveList [data-home-directive="acpe"]');
+      assert.equal(await page.innerText('#homeDetailTitle'),'Acute Cardiogenic Pulmonary Edema');
+      await click('[data-home-back]');
+      assert.equal(await page.inputValue('#homeSearch'),'ACPE');
+      await page.fill('#homeSearch','');
       const directoryOnly=['oti','nti','sga','suction','cric','trauma'];
       assert.deepEqual([...covered,...directoryOnly].sort(),await page.evaluate(()=>DIR.map(d=>d.id).sort()),'Only airway procedures and trauma arrest are omitted from the Home shortcuts');
       await click('#homeOpenCritical');assert.equal(await page.evaluate(()=>activePane),'critical');assert.equal(await page.evaluate(()=>critScenario),null,'Generic Critical entry does not invent a scenario');await nav('calc');

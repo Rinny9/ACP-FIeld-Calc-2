@@ -22,8 +22,8 @@
   // Home shortcuts are a subset of the complete searchable A–Z directory.
   const homeGroups=[
     {id:'arrest',icon:'medicalArrest',label:'Medical Arrest / ROSC',ids:['arrest','rosc']},
-    {id:'rhythm',icon:'cardiac',label:'Cardiac',ids:['ischemia','brady','tachy','cshock']},
-    {id:'airbreath',label:'Respiratory',ids:['bronch','croup','acpe','cpap','tension']},
+    {id:'rhythm',icon:'cardiac',label:'Cardiac',ids:['ischemia','brady','tachy','cshock','acpe']},
+    {id:'airbreath',label:'Respiratory',ids:['bronch','croup','cpap','tension']},
     {id:'neurometab',label:'Neuro / Metabolic',ids:['seizure','hypogly','hyperk','adrenal']},
     {id:'toxicology',label:'Allergy / Toxicology',ids:['allergy','opioid']},
     {id:'painsedation',icon:'pill',label:'Pain, Nausea & Sedation',ids:['analgesia','nausea','combative','psed']},
