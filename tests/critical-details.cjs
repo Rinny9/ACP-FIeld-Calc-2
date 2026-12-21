@@ -95,6 +95,44 @@ async function run(engine){
     assert.match(await page.locator('#critContent').innerText(),/MANDATORY BHP PATCH/);
     assert.equal(await shocks.count(),0);
     assert.equal(await page.locator('#crit-electrical .row').count(),2);
+    // Reference values follow the current patient and route, with Details off.
+    const treatment=page.locator('#crit-treatment');
+    const named=name=>treatment.locator('.care-row').filter({has:page.locator('.rname',{hasText:name})});
+    for(const [age,weight] of [[4,18],[12,45],[28,80]]){
+      await choose(age,weight);
+      const pediatric=age<12;
+      assert.deepEqual(await page.locator('#defibCard .dose-reference').allTextContents(),age<8?['2 J/kg','4 J/kg']:[]);
+      assert.deepEqual(await named('Amiodarone (VF/pVT)').locator('.dose-reference').allTextContents(),
+        pediatric?['5 mg/kg · max 300 mg','5 mg/kg · max 150 mg']:[]);
+      const lido=named('Lidocaine (if not amiodarone)');
+      assert.deepEqual(await lido.locator('.rsv .dose-reference').allTextContents(),pediatric?['1 mg/kg','1 mg/kg']:['1.5 mg/kg','0.75 mg/kg']);
+      assert.deepEqual(await lido.locator('.field-ett-route .dose-reference').allTextContents(),pediatric?['2 mg/kg','2 mg/kg']:['3 mg/kg','1.5 mg/kg']);
+      assert.equal(await named('NaCl bolus').locator('.critical-formula b').innerText(),'20 mL/kg');
+    }
+    await choose(0.1,4);
+    assert.match(await named('EPINEPHrine ETT').locator('.dose-review').innerText(),/0.5 mg minimum.*p.104/);
+    assert.equal(await treatment.locator('.dose-review').count(),1);
+    await choose(0.1,5);
+    assert.equal(await treatment.locator('.dose-review').count(),0);
+    await choose(0,2,'newborn');
+    assert.equal(await treatment.locator('.dose-review').count(),0);
+    await choose(0.1,2,'adrenal');
+    assert.match(await treatment.locator('.dose-review').innerText(),/p.160/);
+    await choose(0.1,2.5,'adrenal');
+    assert.equal(await treatment.locator('.dose-review').count(),0);
+    await choose(6,20,'hypogly');
+    assert.equal(await named('Dextrose D10W').locator('.critical-formula b').innerText(),'0.2 g/kg (2 mL/kg)');
+    assert.equal(await named('Glucagon').locator('.dose-band b').innerText(),'<25 kg');
+    await choose(5,20,'pain');
+    assert.equal(await named('FentaNYL').locator('.critical-formula b').innerText(),'up to 1 mcg/kg');
+    assert.equal(await named('Morphine').locator('.critical-formula b').innerText(),'0.05–0.1 mg/kg');
+    assert.deepEqual(await named('Ketamine').locator('.rlL .dose-reference').allTextContents(),['0.25 mg/kg','1 mg/kg']);
+    await choose(28,80,'pain');
+    assert.equal(await named('Morphine').locator('.critical-formula').count(),0);
+    for(const [age,rate] of [[64,'18–64 y: 5 mg/kg'],[65,'≥65 y: 3 mg/kg']]){
+      await choose(age,80,'combative');
+      assert.equal(await named('Ketamine').locator('.critical-formula b').innerText(),rate);
+    }
     // Critical analgesia: verify the banner and individual cards independently.
     for(const [age,weight,patchCount] of [[0,4,0],[1,10,3],[6,null,3],[11,35,3],[12,40,1],[17,55,1],[18,70,0],[null,25,0]]){
       await choose(age,weight,'pain');
@@ -191,6 +229,10 @@ async function run(engine){
       }else if(age===7){
         assert.deepEqual(await manual.locator('.rsv>.num').allTextContents(),['40 J','80 J']);
       }else assert.equal(await home.locator('.home-dose-list').count(),0);
+    }
+    for(const weight of [49,50]){
+      await page.evaluate(w=>{S.ageVal=28;S.wtVal=w;recompute();FIELD_UI.openDirective('nausea')},weight);
+      assert.equal(await home.locator('.dose-review').count(),weight>=50?1:0);
     }
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),'Calculator and Critical local shock sequence, pediatric and unknown-age boundaries, Critical details, ROSC, preference, layout and large text.');

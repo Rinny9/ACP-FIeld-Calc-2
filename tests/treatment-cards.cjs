@@ -10,7 +10,7 @@ function inspect(){
   const fail=(node,msg)=>issues.push(node.closest('.care-row')?.querySelector('.rname')?.textContent+' '+msg);
   for(const row of document.querySelectorAll('.care-row')){
     if(!row.getClientRects().length)continue;
-    for(const el of row.querySelectorAll('.care-drug,.care-guide,.rmain,.rline,.rsv,.care-stats,.care-dose,.rlD,.rlM,.rml,.rdose')){
+    for(const el of row.querySelectorAll('.care-drug,.care-guide,.rmain,.rline,.rsv,.care-stats,.care-dose,.rlD,.rlM,.rml,.rdose,.dose-reference,.critical-formula,.dose-review')){
       if(!el.getClientRects().length)continue;
       if(el.scrollWidth>el.clientWidth+2)fail(el,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);
     }
@@ -33,7 +33,7 @@ async function check(engine){
     await page.fill('#dirSearch','seizure');
     await page.locator('#dirList .dcard[data-id=seizure] .dir-open-dose').click();
     const card=page.locator('#homeDirectiveDetail .care-row');
-    async function seizure(row){
+    async function seizure(row,showRefs){
       const lines=row.locator('.rline');
       assert.equal(await lines.count(),2);
       for(const [i,route,cap,dose,draw] of [[0,'IV/IO','5 mg','2 mg','0.4 mL'],[1,'IM/IN/buccal','10 mg','4 mg','0.8 mL']]){
@@ -41,11 +41,15 @@ async function check(engine){
         assert.ok(await line.isVisible());
         assert.ok((await line.locator('.rlL').innerText()).startsWith(route));
         assert.equal(await line.locator('.care-cap').innerText(),'Single max '+cap);
+        const rule=line.locator('.dose-reference');
+        assert.ok(await rule.isVisible());
+        assert.equal(await rule.innerText(),i?'0.2 mg/kg':'0.1 mg/kg');
         assert.ok((await line.locator('.rlD').innerText()).endsWith(dose));
         assert.ok((await line.locator('.rlM').innerText()).endsWith(draw));
       }
       assert.equal(await row.locator('.rlines button').count(),0);
-      for(const sel of ['.rcond','.rcontra','.rsub','.care-pearls','.care-stats','.rsrc [data-source=PCS]'])assert.ok(await row.locator(sel).first().isVisible(),sel);
+      for(const sel of ['.rcond','.rcontra','.rsub','.care-pearls','.care-stats'])assert.ok(await row.locator(sel).first().isVisible(),sel);
+      assert.equal(await row.locator('.rsrc [data-source=PCS]').first().isVisible(),showRefs);
       assert.match(await row.locator('.rsub').innerText(),/IO pre-arrest only/);
       assert.deepEqual(await row.locator('.care-stats dd').allTextContents(),['5 min','2']);
     }
@@ -55,8 +59,9 @@ async function check(engine){
     assert.equal(await card.locator('.card-details').isVisible(),false);
     assert.equal(await card.locator('.rsrc [data-source=PCS]').first().isVisible(),false);
     for(const sel of ['.rcond','.rcontra','.rsub','.care-pearls','.care-stats','.field-stock'])assert.ok(await card.locator(sel).first().isVisible(),sel);
+    await seizure(card,false);
     await details.click();
-    await seizure(card);
+    await seizure(card,true);
     assert.equal(await details.innerText(),'Hide Details');
     assert.equal(await details.getAttribute('aria-expanded'),'true');
     assert.ok(await card.locator('.care-formula').isVisible());
@@ -65,11 +70,14 @@ async function check(engine){
     assert.ok(await page.locator('#dirList .dcard[data-id=seizure] .dir-source a').count()>0);
     await page.evaluate(()=>{switchPane('critical');selectCriticalPath('seizure')});
     assert.equal(await page.locator('#crit-treatment .care-row .rsrc [data-source=PCS]').first().isVisible(),false);
+    await seizure(page.locator('#crit-treatment .care-row'),false);
     await page.locator('#critDetails').click();
-    await seizure(page.locator('#crit-treatment .care-row'));
+    await seizure(page.locator('#crit-treatment .care-row'),true);
     await page.evaluate(()=>FIELD_UI.openDirective('bronch'));
     const dex=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Dexamethasone'});
     assert.equal(await dex.locator('.care-route').innerText(),'PO/IM/IV');
+    assert.equal(await dex.locator('.critical-formula b').innerText(),'0.5 mg/kg');
+    assert.equal(await dex.locator('.critical-formula').count(),1);
     await page.evaluate(()=>FIELD_UI.openDirective('opioid'));
     const nal=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Naloxone — opioid toxicity'});
     assert.deepEqual(await nal.locator('.rlL').allTextContents(),['IV/IO','IM','IN','SC'],'Fixed and titrated doses stay separate');
@@ -92,6 +100,7 @@ async function check(engine){
         const line=lines.nth(i);
         assert.ok((await line.locator('.rlL').innerText()).startsWith(drug+' IV/IO/CVAD/IN'));
         assert.equal(await line.locator('.route-stock').innerText(),strength);
+        assert.deepEqual(await line.locator('.dose-reference').allTextContents(),i?['up to 0.1 mg/kg']:[]);
         assert.ok((await line.locator('.rlD').innerText()).endsWith(dose));
         assert.ok((await line.locator('.rlM').innerText()).endsWith(draw));
         assert.equal(await line.locator('.route-schedule').textContent(),schedule);

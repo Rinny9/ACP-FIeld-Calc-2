@@ -97,7 +97,8 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>document.activeElement.id),'drugStart');
     assert.ok(await visible('#drugStart #critProfile'));
     assert.ok(!await visible('#defibStart .crit-extra'));
-    assert.ok(!await visible('#firstArrestDrug .critical-formula'));
+    assert.ok(await visible('#firstArrestDrug .critical-formula'));
+    assert.equal(await page.innerText('#firstArrestDrug .critical-formula b'),'0.01 mg/kg');
     await tap('#critDetails');
     assert.ok(await visible('#defibStart .crit-extra'));
     assert.ok(await visible('#firstArrestDrug .critical-formula'));

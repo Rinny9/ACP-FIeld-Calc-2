@@ -1689,12 +1689,13 @@ function rowHTML(r){
     if(/^(?:q\s?\d|(?:max|cum(?:ulative)?)\b|×\s?\d)/i.test(part)&&!/patch|BHP/i.test(part))schedule.push(part);
     else if(part)notes.push(part);
   }
-  // Only a redundant weight-based formula can move into details. Keep
-  // fallback dosing, maxima, intervals and conditional instructions visible.
+  // Move only complete dosing rules next to a calculated result. Keep
+  // conditions, alternatives, administration and rounding notes intact.
   const formulas=[];
-  if(r.treatment&&r.ml){
+  if(r.treatment&&r.dose&&!r.needW&&!r.d2&&/^PCS /.test(r.src||'')){
+    const rule=/^(?:(?:≥65|18–64) y: )?(?:up to )?[\d.]+(?:–[\d.]+)? (?:mg|mcg|g|mL)\/kg(?: \([\d.]+ mL\/kg\))?$/;
     for(let i=notes.length-1;i>=0;i--){
-      if(/^(?:up to )?[\d.]+(?:–[\d.]+)? (?:mg|mcg|mL)\/kg(?: \([\d.]+ mL\/kg\))?$/.test(notes[i]))formulas.unshift(...notes.splice(i,1));
+      if(rule.test(notes[i]))formulas.unshift(...notes.splice(i,1));
     }
   }
   const repeat=[r.rep,...schedule].filter(Boolean).join(' · '),concentration=r.concentrationDetails??concentrationDetails(r);
@@ -1707,7 +1708,7 @@ function rowHTML(r){
     ${repeat?`<div class="rrep" aria-label="Repeat interval and maximum">${esc(repeat)}</div>`:''}
     ${r.when?criteriaHTML(r.when,'✓ Conditions','rcond'):''}
     ${r.contra?criteriaHTML(r.contra,'✗ Contraindications','rcontra'):''}
-    ${formulas.length?`<div class="critical-formula crit-extra"><b>Dose calculation</b><br>${esc(formulas.join(' · '))}</div>`:''}
+    ${formulas.length?`<div class="critical-formula">PCS dose <b>${esc(formulas.join(' · '))}</b></div>`:''}
     ${notes.length||r.analgesiaSequence?`<div class="rsub"><b>Administration / cautions</b><br>${(r.treatment?criticalNotesHTML:referenceHTML)(notes.join(' · '))}${r.analgesiaSequence?`<p class="pain-sequence">${painSequenceHTML()}</p>`:''}</div>`:''}
     ${r.src||concentration?`<details class="card-details" data-detail-key="${esc(detailKey)}"${cardDetailsOpen[detailKey]?' open':''}><summary>${concentration?'Concentration & reference':'Reference details'}</summary>${concentration?`<div><b>Concentration / formulation used</b><br>${esc(concentration)}</div>`:''}${r.src?srcLink(r.src):''}</details>`:''}
   </div>`;

@@ -207,10 +207,69 @@
     }
     if(other.length)repeat.textContent=other.join(' · ');else repeat.remove();
   }
+  // Presentation only. Use each route's existing formula, including its
+  // qualifier. Never derive a dose rule by dividing a rounded result by weight.
+  function routeDoseReference(label,line,r){
+    const match=line.l.match(/^(.+?) \(([\d.]+ (?:mg|mcg)\/kg)\)$/);
+    if(match&&line.m){
+      label.firstChild.textContent=match[1];
+      label.insertAdjacentHTML('beforeend',`<span class="dose-reference">${esc(match[2])}</span>`);
+    }else if(r.directiveId==='psed'&&line.stock==='midazolam'){
+      // PCS p.240. The fentanyl line is a fixed range.
+      label.insertAdjacentHTML('beforeend','<span class="dose-reference">up to 0.1 mg/kg</span>');
+    }
+  }
+  // Some pairs only carry the calculated results. Supply the missing PCS
+  // labels separately from the quantities and keep ETT distinct from vascular.
+  function sequenceReferences(row,r){
+    if(!r.d2||!S.pt?.weightKg||!/^PCS /.test(r.src||''))return;
+    const age=S.pt.ageYears;
+    let pair,ett;
+    if(r.directiveId==='arrest'&&age!=null&&S.pt.ageDays>=1){
+      if(r.name==='Defibrillation — manual'&&age<8)pair=['2 J/kg','4 J/kg']; // p.102
+      if(r.name==='Amiodarone (VF/pVT)'&&age<12){
+        pair=['5 mg/kg · max 300 mg','5 mg/kg · max 150 mg']; // p.105
+      }
+      if(r.name==='Lidocaine (if not amiodarone)'){
+        pair=age<12?['1 mg/kg','1 mg/kg']:['1.5 mg/kg','0.75 mg/kg'];
+        ett=age<12?['2 mg/kg','2 mg/kg']:['3 mg/kg','1.5 mg/kg'];
+      }
+    }else if(r.directiveId==='tachy'&&r.name==='Lidocaine — wide regular VT (patch first)'){
+      pair=['1.5 mg/kg','0.75 mg/kg']; // p.135
+    }
+    if(pair)row.querySelectorAll('.rsv>small').forEach((el,i)=>{
+      el.insertAdjacentHTML('afterend',`<span class="dose-reference">${esc(pair[i])}</span>`);
+    });
+    if(ett)row.querySelectorAll('.field-ett-route dt').forEach((el,i)=>{
+      el.insertAdjacentHTML('beforeend',`<span class="dose-reference">${esc(ett[i])}</span>`);
+    });
+  }
+  // No multiplier applies to these patient-specific dose bands.
+  function doseBand(r,p){
+    if(!r.dose||r.needW||!p)return '';
+    if(r.name==='Glucagon IM (if no IV dextrose)'&&p.weightKg!=null)return p.weightKg<25?'<25 kg':'≥25 kg';
+    if(r.name==='Acetaminophen PO'&&p.ageYears>=12)return p.ageYears<18?'12–17 years':'≥18 years';
+    if(r.name==='Maintenance'&&p.ageYears!=null)return p.ageYears<12?'<12 years':'≥12 years';
+    if(r.directiveId==='arrest'&&p.ageYears>=12&&/^(EPINEPHrine (IV|ETT)|Amiodarone )/.test(r.name))return '≥12 years';
+    return '';
+  }
+  // Flag differences with the printed 5.4 tables only on the affected cards.
+  // These notices neither replace the calculated quantity nor prescribe a dose.
+  function doseReview(r,p){
+    if(!p||p.weightKg==null||r.needW||!r.dose)return '';
+    if(r.directiveId==='arrest'&&r.name.startsWith('EPINEPHrine ETT ')&&p.ageDays>=1&&p.ageYears<12&&p.weightKg<5)
+      return 'The ETT calculation does not enforce the 0.5 mg minimum listed on PCS p.104.';
+    if(r.name==='Hydrocortisone — adrenal crisis'&&p.weightKg<2.5)
+      return 'The calculator applies a 10 mg minimum. PCS p.160 specifies rounding to the nearest 10 mg and gives no minimum.';
+    if(r.name==='DimenhyDRINATE'&&p.weightKg>=50)
+      return 'PCS p.171 lists 25 or 50 mg for ≥50 kg. Verify the selection against the directive.';
+    return '';
+  }
   function careLayout(row,r){
     row.classList.add('care-row');
     if(r.jumpId)row.id=r.jumpId;
     scheduleLayout(row,r);
+    sequenceReferences(row,r);
     // Longer ranges, formulations and precision warnings get full-width lines.
     const compact=(dose,draw)=>/^\d{1,3}(?:\.\d{1,2})? (?:g|mcg|mg)(?: IV| IM| PO)?$/.test(dose)&&/^\d{1,3}(?:\.\d{1,2})? mL$/.test(draw);
     const main=row.querySelector('.rmain');
@@ -224,13 +283,7 @@
     if(compact(grouped?grouped[1]:r.dose,r.ml))main?.classList.add('care-pair');
     for(const [i,line] of row.querySelectorAll('.rline').entries()){
       const v=r.lines[i];
-      // A calculated route still needs its name and maximum in compact mode.
-      const rule=r.critical&&v.m&&v.l.match(/^(.+?)( \([\d.]+ (?:mg|mcg)\/kg\))$/);
-      if(rule){
-        const label=line.querySelector('.rlL');
-        label.firstChild.textContent=rule[1];
-        label.firstChild.after(Object.assign(document.createElement('span'),{className:'crit-extra',textContent:rule[2]}));
-      }
+      routeDoseReference(line.querySelector('.rlL'),v,r);
       if(v.stock){
         // Keep each vial strength and schedule with its own medication.
         const vial=CONC[v.stock],badge=document.createElement('span');
@@ -275,6 +328,12 @@
       dose.append(badge);
     }
     dose.append(header);
+    const formula=row.querySelector('.critical-formula');
+    if(formula)dose.append(formula);
+    const band=doseBand(r,S.pt);
+    if(band)dose.insertAdjacentHTML('beforeend',`<div class="dose-band">PCS band <b>${esc(band)}</b></div>`);
+    const review=doseReview(r,S.pt);
+    if(review)dose.insertAdjacentHTML('beforeend',`<div class="crit-alert red dose-review" role="alert"><strong>Verify before use.</strong> ${esc(review)}</div>`);
     for(const child of [...row.children]){
       if(child.matches('.rcond,.rcontra,.rsub'))guide.append(child);
       else if(!child.matches('.card-details'))dose.append(child);
@@ -458,6 +517,11 @@
     const arrestVascular=r.treatment&&r.directiveId==='arrest'&&(lidocaineAlternative||r.name==='Amiodarone (VF/pVT)');
     const displayCard=arrestVascular&&lidocaineAlternative&&card.dose
       ?{...card,dose:card.dose.replace(/ mg IV$/,' mg')}:card;
+    // The per-dose labels below replace only the equivalent paired shorthand.
+    if(arrestVascular&&displayCard.d2&&displayCard.sub==='5 mg/kg (max 300/150)')displayCard.sub='';
+    if(r.treatment&&r.directiveId==='tachy'&&r.name==='Lidocaine — wide regular VT (patch first)'&&r.d2){
+      displayCard.sub=displayCard.sub?.replace(/^1\.5 → 0\.75 mg\/kg · /,'');
+    }
     const template=document.createElement('template');template.innerHTML=baseRow(displayCard).replace('✓ Conditions','Conditions').replace('✗ Contraindications','Contraindications');
     const hasVolume=!!r.ml||(r.lines||[]).some(l=>/mL\b/.test(l.m||''));
     const stockText=hasVolume&&!/^PDC/.test(r.src||'')?[lidocaineAlternative?'Lidocaine':r.name,...(r.lines||[]).map(l=>l.l)].join(' ').toLowerCase():'';
