@@ -34,12 +34,60 @@ async function run(engine){
       assert.equal(await shocks.locator('.care-stats dd').innerText(),'2 min');
       assert.match(await page.evaluate(()=>drugCalcs(S.pt).arrest[0].dose),/RBHP/,'General PCS calculation remains independent of device settings');
     }
+    // Medical arrest has one overview before the first shock and one TOR destination.
+    const overview=page.locator('#critContent .arrest-overview');
+    const tor=page.locator('#medicalTor'),jump=page.locator('#defibStart [data-jump="medicalTor"]');
+    for(const [age,weight] of [[null,80],[0,3],[28,2]]){
+      await choose(age,weight);
+      assert.equal(await overview.count(),0);
+      assert.equal(await tor.count(),0);
+      assert.equal(await jump.count(),0);
+    }
+    for(const [age,weight] of [[4,18],[15,55],[16,56],[17,60],[18,75],[28,80]]){
+      await choose(age,weight);
+      assert.equal(await overview.count(),1);
+      assert.equal(await page.locator('#critContent .care-pearls').count(),0);
+      assert.ok(await overview.evaluate(el=>!!(el.compareDocumentPosition(document.getElementById('defibCard'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+      assert.deepEqual(await overview.locator('small').allTextContents(),['Rhythm','Epi','Amio','Vent rate']);
+      assert.deepEqual(await overview.locator('.crit-target b').allTextContents(),['q2 min','q4 min','q4 min',age>=18?'10/min':'20/min']);
+      assert.equal(await overview.locator('.crit-target').nth(2).locator('span').innerText(),'max 2 doses');
+      assert.match(await overview.locator('p').innerText(),/VF\/pVT if not using lidocaine/);
+      assert.equal(await overview.locator('dt').filter({hasText:'Refractory VF/pVT'}).count(),age>=18?1:0);
+      assert.equal(await tor.count(),age>=16?1:0);
+      assert.equal(await jump.count(),age>=16?1:0);
+      const epi=page.locator('#crit-treatment .care-row').filter({has:page.locator('.rname',{hasText:/^EPINEPHrine/})});
+      assert.equal(await epi.count(),2);
+      for(const card of await epi.all()){
+        assert.ok(await card.locator('.rcontra').isVisible());
+        assert.equal(await card.locator('.rcontra li').innerText(),'Allergy or sensitivity to EPINEPHrine');
+        assert.equal(await card.locator('[data-source="PCS"][data-page="102"]').count(),1);
+      }
+    }
+    const summary=overview.locator('summary');
+    assert.ok(await summary.isVisible());
+    assert.equal(await overview.locator('dl').isVisible(),false);
+    await summary.tap();
+    assert.ok(await overview.locator('dl').isVisible());
+    assert.deepEqual(await overview.locator('dt').allTextContents(),['CPR','Refractory VF/pVT','Early transport','Vascular access']);
+    assert.match(await overview.locator('dl').innerText(),/3 DSED\/VCD \+ 3 epi if still VF\/pVT/);
+    await summary.tap();
+    await jump.tap();
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'medicalTor');
+    assert.ok(await tor.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('.crit-sticky').getBoundingClientRect().bottom));
+    assert.equal(await tor.locator('.badge.patch.bhp-patch-badge').textContent(),'BHP patch required');
+    assert.deepEqual(await tor.locator('.rcontra li').allTextContents(),[
+      'Pregnancy presumed to be ≥20 weeks gestation','Suspected hypothermia','Airway obstruction','Non-opioid drug overdose/toxicology'
+    ]);
+    assert.equal(await tor.locator('.rcond li').count(),4);
+    assert.match(await tor.locator('.rsub').innerText(),/BHP may decline TOR/);
+    await page.tap('#criticalJumps [data-jump="defibStart"]');
     const detailLink=shocks.locator('[data-source="PCS"][data-page="102"]');
     assert.equal(await detailLink.isVisible(),false);
     await toggle.tap();
     assert.equal(await toggle.innerText(),'Hide Details');
     assert.equal(await detailLink.isVisible(),true);
     await choose(28,80,'seizure');
+    assert.equal(await page.locator('#medicalTor,.arrest-overview').count(),0);
     assert.equal(await toggle.getAttribute('aria-expanded'),'true');
     assert.equal(await page.locator('#crit-treatment .care-guide .source-page').first().isVisible(),true);
     await toggle.tap();
@@ -101,9 +149,13 @@ async function run(engine){
         const issues=await page.evaluate(([large,day])=>{
           applyLargeText(large,false);applyDaylight(day);
           const root=document.getElementById('critical'),button=document.getElementById('critDetails');
-          const cells=[...root.querySelectorAll('.local .rlD,.local .rlL')];
+          const cells=[...root.querySelectorAll('.local .rlD,.local .rlL,.arrest-overview .crit-target,.arrest-pearls summary,#medicalTor .care-guide')];
           const problems=cells.filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>'overflow '+el.innerText);
           if(root.scrollWidth>root.clientWidth+1)problems.push('screen overflow');
+          const grid=root.querySelector('.arrest-overview .crit-targets');
+          const columns=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+          if(columns!==(innerWidth<360||large&&innerWidth<=460?2:4))problems.push('reminder columns '+columns);
+          if(root.querySelector('.arrest-pearls summary').getBoundingClientRect().height<44)problems.push('small pearl toggle');
           if(button.getBoundingClientRect().height<44)problems.push('small button');
           for(const el of root.querySelectorAll('#critDisplay,#critClose,#criticalTitle')){
             const a=button.getBoundingClientRect(),b=el.getBoundingClientRect();
@@ -124,6 +176,11 @@ async function run(engine){
     const home=page.locator('#homeDirectiveDetail'),manual=home.locator('.home-dose-list .row').first();
     for(const [age,weight] of [[25,90],[8,null],[8,28],[7,20],[0,4],[null,25]]){
       await page.evaluate(([age,weight])=>{S.ageVal=age;S.wtVal=weight;recompute();},[age,weight]);
+      assert.equal(await home.locator('.bhp-patch-badge').count(),age>=16?1:0);
+      if(age>=7){
+        assert.equal(await home.locator('.arrest-pearls').count(),1);
+        assert.equal(await home.locator('.rcontra li',{hasText:'Allergy or sensitivity to EPINEPHrine'}).count(),3,'All three routes, including with an age-based weight estimate');
+      }
       assert.equal(await home.locator('#defibCard').count(),0,'Only Critical has the Defib jump target');
       assert.equal(await home.locator('.local').count(),age>=8?1:0);
       if(age>=8){

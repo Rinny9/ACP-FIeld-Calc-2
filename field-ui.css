@@ -535,7 +535,7 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .pain-estimate>span{display:block;font-size:.93em;margin:3px 0}
 .pain-estimate p,.pain-patch p{color:var(--text)}
 :is(#critical,#homeDirectiveDetail) .pain-patch{padding:0;border:2px solid var(--purple)}
-.pain-patch h3,.care-dose .pain-patch-badge{
+.pain-patch h3,.care-dose .bhp-patch-badge{
   background:var(--purple);color:var(--bg);
 }
 .pain-patch h3{padding:10px 13px;border-radius:9px 9px 0 0;font-size:1.35em;letter-spacing:-.35px}
@@ -543,8 +543,8 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .pain-patch strong{color:var(--purple);font-weight:800}
 #critical .pain-criteria{background:none;border:0;padding:0;color:var(--mut)}
 .pain-criteria b,.pain-sequence strong{color:var(--text)}
-#crit-treatment .care-row:has(.pain-patch-badge) .care-dose{border:2px solid var(--purple)}
-#crit-treatment .pain-patch-badge{
+.field-interface .care-row:has(.bhp-patch-badge) .care-dose{border:2px solid var(--purple)}
+.field-interface .care-dose .bhp-patch-badge{
   display:block;width:fit-content;max-width:100%;margin-bottom:10px;padding:5px 9px;
   font-size:var(--care-label);letter-spacing:.4px;line-height:1.3;white-space:normal;
 }
@@ -608,7 +608,7 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
   color:var(--preview);background:var(--preview-fill)
 }
 #criticalJumps button:active,#critPt:has(#airwayPreview) button:active{background:var(--blue-dim)}
-#critical.crit-compact #critSubpaths,#critical.crit-compact .crit-overview>details,
+#critical.crit-compact #critSubpaths,#critical.crit-compact .crit-overview>details:not(.arrest-pearls),
 #critical.crit-compact .crit-overview:not(:has(.crit-targets)),
 #critical.crit-compact #crit-references,#critical.crit-compact .refonly,
 #critical.crit-compact #critContent .source-page,#critical .crit-sticky:has(.crit-picker:not([hidden])) #criticalJumps{display:none}
@@ -764,3 +764,43 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
 }
 #airwayPreview .num{text-wrap:balance}
 #airwayPreview .preview-size{display:inline-block;white-space:nowrap}
+
+/* Medical arrest first look. Leave the shock sequence within easy reach. */
+.field-interface .crit-overview.arrest-overview{margin:8px 0;padding:0}
+.arrest-overview .crit-targets{margin:0;padding:9px 4px 7px;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.field-interface .arrest-overview .crit-target{padding:0 3px}
+.field-interface .arrest-overview small{font-size:calc(12px * var(--clinical-scale));letter-spacing:0;line-height:1.4}
+.arrest-overview abbr{text-decoration:none}
+.arrest-overview .crit-target>span{display:block;font-size:calc(12px * var(--clinical-scale));line-height:1.4;font-weight:650;color:var(--mut)}
+#critical #defibCard.local .rname{row-gap:0}
+#critical #defibCard.local .rname>span:first-child{display:contents}
+#critical #defibCard.local .care-purpose{order:1;flex:1 1 100%}
+#critical #defibCard.local .badge{margin-left:auto}
+.field-interface .arrest-overview .crit-target b{font-size:calc(16px * var(--clinical-scale));line-height:1.2;margin-top:3px}
+.arrest-overview p{padding:0 12px 9px;margin:0;font-size:calc(13px * var(--clinical-scale));line-height:1.45;color:var(--mut)}
+.arrest-overview p strong{color:var(--text)}
+.arrest-overview .arrest-pearls{border-top:1px solid var(--border)}
+.home-dose-list>.arrest-pearls{background:var(--card);border:1px solid var(--border);border-radius:12px}
+.field-interface .arrest-pearls>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-height:44px;padding:8px 14px;cursor:pointer;list-style:none;
+  font-size:calc(15px * var(--clinical-scale));font-weight:750;color:var(--teal)
+}
+.arrest-pearls>summary::-webkit-details-marker{display:none}
+.arrest-pearls>summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.arrest-pearls[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.arrest-pearls dl{margin:0;padding:0 14px 4px;font-size:calc(14px * var(--clinical-scale));line-height:1.5}
+.arrest-pearls dl>div{border-top:1px solid var(--border);padding:9px 0}
+.arrest-pearls dt{font-weight:750;color:var(--text)}
+.arrest-pearls dd{margin:2px 0 0;color:var(--mut)}
+#critical button.arrest-patch{display:flex;align-items:center;gap:8px;width:100%;text-align:left;cursor:pointer}
+.arrest-patch svg{width:20px;height:20px;flex:none;color:var(--amber)}
+#medicalTor{margin:12px 0}
+@media(max-width:359px){
+  .arrest-overview .crit-targets{grid-template-columns:1fr 1fr;row-gap:10px}
+  .arrest-overview .crit-target:nth-child(even){border:0}
+}
+@media(max-width:460px){
+  .large-text .arrest-overview .crit-targets{grid-template-columns:1fr 1fr;row-gap:10px}
+  .large-text .arrest-overview .crit-target:nth-child(even){border:0}
+}

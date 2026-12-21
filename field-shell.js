@@ -267,10 +267,11 @@
       }else stock.textContent=detail;
       header.append(stock);
     }
-    if(r.analgesiaSequence&&r.tone==='patch'){
+    if((r.analgesiaSequence||r.patchGuidance)&&r.tone==='patch'){
       const badge=name.querySelector('.badge.patch');
       badge.textContent='BHP patch required';
-      badge.classList.add('pain-patch-badge');
+      badge.classList.add('bhp-patch-badge');
+      if(r.analgesiaSequence)badge.classList.add('pain-patch-badge');
       dose.append(badge);
     }
     dose.append(header);
@@ -284,6 +285,10 @@
       if(notes&&r.sub==='IN split between nares'){
         notes.innerHTML='<b>Administration</b>'+r.administration.split(' · ').map(text=>`<div>${esc(text)}</div>`).join('');
       }else if(notes)notes.insertAdjacentHTML('beforeend',`<div>${esc(r.administration)}</div>`);
+    }
+    if(r.patchGuidance&&r.sub){
+      const notes=guide.querySelector('.rsub');
+      if(notes)notes.outerHTML=criteriaHTML(r.sub,esc(r.patchGuidance),'rsub');
     }
     if(r.pearls)guide.insertAdjacentHTML('beforeend',r.pearls);
     for(const entry of guide.children){
@@ -554,9 +559,9 @@
     if(!shortcuts.hidden){
       const start=document.createElement('div');
       start.id='defibStart';
-      if(S.pt.ageYears>=16){
+      if($('medicalTor')){
         const patch=DIR.find(d=>d.id==='arrest').patch;
-        start.innerHTML=`<div class="crit-alert arrest-patch"><strong>Patch point</strong> ${esc(patch)}</div>`;
+        start.innerHTML=`<button type="button" class="crit-alert arrest-patch" data-jump="medicalTor" aria-controls="medicalTor"><span>${esc(patch).replace('MANDATORY:', '<strong>MANDATORY:</strong>')}</span>${svg('<path d="m9 6 6 6-6 6"/>')}</button>`;
       }
       const estimate=root.querySelector('.estimated-check');
       if(estimate)start.append(estimate);
@@ -571,7 +576,7 @@
       if(firstDose)firstDose.insertBefore(profile,firstDose.querySelector('.card-details'));
     }
     // Keep actionable targets and the ROSC checklist available without opening details.
-    if(overview&&treatment&&path.id!=='rosc')treatment.after(overview);
+    if(overview&&treatment&&!['rosc','arrest'].includes(path.id))treatment.after(overview);
     sync();
   };
   function sync(){
