@@ -14,7 +14,7 @@ const engine=source=>{const context=vm.createContext({module:{exports:{}}});vm.r
 assert.equal(clinical(html),clinical(baseline),'Clinical constants/doses/formulas/gates and directive text match outside the reviewed PCS and Childbirth fields');
 assert.equal(html.slice(html.indexOf('const SRC_LINKS='),html.indexOf('function rowHTML(')),baseline.slice(baseline.indexOf('const SRC_LINKS='),baseline.indexOf('function rowHTML(')),'All source links, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart values remain exact');
-assert.match(html,/const APP_BUILD='2026\.12\.21\.1'/);
+assert.match(html,/const APP_BUILD='2026\.12\.21\.2'/);
 const current=engine(html),previous=engine(baseline);
 for(const ageYears of [0,1/365.25,2,8,12,18,28,65,null])for(const weightKg of [4,18,33.3,40,80,125,null]){
   const input={ageYears,weightKg,suppressWeightEstimate:weightKg==null},pt=current.buildPatient(input);
@@ -77,6 +77,8 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
     assert.equal(await chart.count(),1,description);
     assert.equal(await page.locator(region+' .field-infusion-step').count(),0);
     assert.match(await chart.innerText(),/60 gtt\/mL microdrip only/);
+    assert.deepEqual(await chart.locator('thead th').allTextContents(),['Dosemcg/kg/min','ControllermL/hr','Manualgtt/sec']);
+    assert.doesNotMatch(await chart.textContent(),/Gravity|pump/i);
     const data=await chart.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[Number(r.dataset.dose),Number(r.cells[1].textContent),Number(r.cells[2].firstChild.textContent)]));
     assert.deepEqual(data,[2,5,10,15,20].map(d=>{
       const flow=previous.dopamineRate(weight,d);

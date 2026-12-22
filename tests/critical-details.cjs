@@ -43,7 +43,7 @@ async function run(engine){
       assert.equal(await tor.count(),0);
       assert.equal(await jump.count(),0);
     }
-    for(const [age,weight] of [[1/365.25,4],[29/365.25,4],[4,18],[15,55],[16,56],[17,60],[18,75],[28,80]]){
+    for(const [age,weight] of [[1/365.25,4],[29/365.25,4],[1,10],[4,18],[7.99,30],[8,24.9],[8,25],[9,23],[13,42],[15,55],[16,56],[17,60],[18,75],[28,80]]){
       await choose(age,weight);
       assert.equal(await overview.count(),1);
       assert.equal(await page.locator('#critContent .care-pearls').count(),0);
@@ -55,13 +55,28 @@ async function run(engine){
       assert.equal(await overview.locator('dt').filter({hasText:'Refractory VF/pVT'}).count(),age>=18?1:0);
       const pearls=await overview.locator('.arrest-pearls').textContent();
       if(age<18){
-        assert.match(pearls,/Without an advanced airway/);
-        assert.match(pearls,/2\+ rescuers before puberty 15:2/);
-        assert.match(pearls,/1 rescuer or signs of puberty 30:2/);
-        assert.match(pearls,/continuous compressions/);
+        const section=overview.locator('.bls-guide');
+        assert.doesNotMatch(pearls,/Pregnancy|3:1|2-minute cycles/);
+        assert.match(pearls,/CPR without an advanced airway/);
+        assert.deepEqual(await section.locator('.bls-ratios strong').allTextContents(),['30:2','15:2','100–120/min']);
+        assert.match(pearls,age<1?/Infant BLS/:/From puberty, use adult BLS/);
+        assert.match(pearls,age<1?/≈ 4 cm/:/≈ 5 cm/);
+        if(age<1)assert.doesNotMatch(pearls,/one or two hands|≈ 5 cm/);
+        assert.match(pearls,/asynchronous breaths.*20\/min/);
+        assert.match(pearls,/HR <60\/min/);
+        assert.match(pearls,/poor perfusion persists despite effective ventilation with oxygen/);
+        assert.match(pearls,/20–30 breaths\/min/);
+        assert.match(pearls,/one breath every 2–3 seconds/);
         assert.match(pearls,/Reversible cause/);
-        assert.doesNotMatch(pearls,/Pregnancy|3:1/);
+        assert.match(pearls,/Vascular access/);
+        assert.match(pearls,/under 8 years OR under 25 kg/);
+        assert.equal(await section.locator('.bls-pads strong').textContent(),
+          age<8||weight<25?'Pediatric pads':'Check device labelling');
+        assert.equal(pearls.includes('2 J/kg → 4 J/kg'),age<8,'Energy depends on age alone');
+        assert.equal(pearls.includes('RBHP or manufacturer energy settings'),age>=8);
       }else{
+        assert.equal(await overview.locator('.bls-guide,.bls-sources').count(),0);
+        assert.match(pearls,/2-minute cycles/);
         assert.match(pearls,/Pregnancy ≥20 weeks/);
         assert.doesNotMatch(pearls,/15:2/);
       }
@@ -75,7 +90,40 @@ async function run(engine){
         assert.equal(await card.locator('[data-source="PCS"][data-page="102"]').count(),1);
       }
     }
-    const summary=overview.locator('summary');
+    await choose(4,null);
+    const summary=overview.locator('.arrest-pearls>summary');
+    await summary.tap();
+    const sources=overview.locator('.bls-sources');
+    assert.ok(await sources.isVisible());
+    assert.equal(await sources.locator('a:visible').count(),0);
+    await sources.locator('summary').tap();
+    assert.equal(await sources.locator('a:visible').count(),6);
+    assert.match(await sources.locator('a').first().getAttribute('href'),/#page=111$/);
+    assert.match(await sources.locator('a').nth(1).getAttribute('href'),/#page=46$/);
+    assert.equal(await sources.locator('a[target="_blank"][rel~="noopener"]').count(),6);
+    for(const [age,weight,label] of [[4,null,'Pediatric pads'],[8,null,'Verify weight and label'],[13,null,'Verify weight and label']]){
+      await choose(age,weight);
+      assert.equal(await overview.locator('.bls-pads strong').textContent(),label);
+    }
+    for(const width of [320,390,430,844]){
+      await page.setViewportSize({width,height:width===844?390:844});
+      for(const large of [false,true])for(const day of [false,true]){
+        const problems=await page.evaluate(([large,day])=>{
+          applyLargeText(large,false);applyDaylight(day);
+          const root=document.querySelector('#critContent .arrest-pearls');
+          root.open=true;root.querySelector('.bls-sources').open=true;
+          return [...root.querySelectorAll('dd,dt,strong,span,summary,a')].filter(el=>
+            el.scrollWidth>el.clientWidth+1||el.matches('a,summary')&&el.getBoundingClientRect().height<44
+          ).map(el=>el.textContent);
+        },[large,day]);
+        assert.deepEqual(problems,[],JSON.stringify({width,large,day}));
+      }
+    }
+    await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>{applyLargeText(false,false);applyDaylight(false);});
+    if(await overview.locator('dl').isVisible())await summary.tap();
+    await page.waitForFunction(()=>cardDetailsOpen['priorities-arrest']===false);
+    await choose(28,80);
     assert.ok(await summary.isVisible());
     assert.equal(await overview.locator('dl').isVisible(),false);
     await summary.tap();
@@ -255,6 +303,7 @@ async function run(engine){
       if(age>=16)await checkTorBorder(home);
       if(age>=7){
         assert.equal(await home.locator('.arrest-pearls').count(),1);
+        assert.equal(await home.locator('.bls-guide,.bls-sources').count(),0,'New notes are Critical only');
         assert.equal(await home.locator('.rcontra li',{hasText:'Allergy or sensitivity to EPINEPHrine'}).count(),3,'All three routes, including with an age-based weight estimate');
       }
       assert.equal(await home.locator('#defibCard').count(),0,'Only Critical has the Defib jump target');

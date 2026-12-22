@@ -842,3 +842,48 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
 }
 .dopamine-chart summary{cursor:pointer;min-height:44px;padding:12px 0 6px;font-weight:700}
 .dopamine-chart details div{padding:5px 0;border-top:1px solid var(--border)}
+
+/* Pediatric medical arrest · Clinical pearls */
+.arrest-pearls .bls-guide{container-type:inline-size}
+.bls-guide .bls-intro dt,.bls-guide .bls-pair{
+  display:flex;align-items:baseline;justify-content:space-between;gap:2px 10px;flex-wrap:wrap
+}
+.bls-guide .bls-intro dt{
+  border:1px solid var(--border2);border-radius:9px;background:var(--preview-fill);
+  padding:9px 11px;color:var(--preview)
+}
+.bls-guide .bls-intro dt span:first-child{font-size:calc(17px * var(--clinical-scale))}
+.bls-guide .bls-intro dd{color:var(--amber);margin-top:9px}
+.bls-guide dt,.bls-guide .bls-pair strong{font-size:calc(16px * var(--clinical-scale))}
+.bls-guide .bls-pair{font-size:inherit;color:var(--mut);font-weight:500}
+.bls-guide dd.bls-pair{margin-top:10px}
+.bls-guide .bls-pair strong,.bls-pads dd b{color:var(--text)}
+.bls-guide .bls-ratios dd{
+  display:grid;grid-template-columns:1fr 1fr 1.45fr;align-items:center;
+  padding:10px 0;margin-top:8px;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;text-align:center;font-size:min(calc(13px * var(--clinical-scale)),4.4cqi)
+}
+.bls-ratios span+span{border-left:1px solid var(--border)}
+.bls-ratios strong{
+  display:block;color:var(--teal);font-variant-numeric:tabular-nums;
+  font-size:min(calc(18px * var(--clinical-scale)),5.9cqi);white-space:nowrap
+}
+@container (max-width:290px){
+  .bls-guide .bls-ratios dd{grid-template-columns:1fr 1fr;font-size:calc(13px * var(--clinical-scale))}
+  .bls-ratios strong{font-size:calc(17px * var(--clinical-scale))}
+  .bls-ratios span:last-child{grid-column:1/-1;border:0;border-top:1px solid var(--border);padding-top:6px;margin-top:6px}
+}
+.arrest-pearls .bls-sources{
+  margin:0 14px;border-top:1px solid var(--border);font-size:calc(14px * var(--clinical-scale));
+  line-height:1.5;color:var(--mut)
+}
+.bls-sources summary,.bls-sources a{
+  display:flex;align-items:center;min-height:46px;padding:8px 0;color:var(--preview);
+  font-weight:700;cursor:pointer
+}
+.bls-sources summary{justify-content:space-between;gap:10px;list-style:none}
+.bls-sources summary::-webkit-details-marker{display:none}
+.bls-sources summary::after{content:'+';font-size:20px}
+.bls-sources[open] summary::after{content:'−'}
+.bls-sources div{margin:4px 0 10px}
+.bls-sources a{text-decoration:underline;text-underline-offset:3px}

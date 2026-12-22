@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.21.1">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.21.2">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.21.1</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.21.2</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -578,7 +578,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.21.1</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.21.2</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -595,7 +595,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Smart Dilution Assistant</b> · Look below the stock volume on a medication card in Calculator or Critical. The app flags calculated stock volumes below 0.10 mL and suggests considering dilution from 0.10 to below 0.20 mL. It checks the low end of a range and shows calculated values for flagged draws. For pediatric IV ketamine in Analgesia, open Diluted dose. Confirm the weight-based IV dose and exact diluted label with your partner and the BHP for this patient. If either differs, skip this calculation. These prompts do not authorize dilution. Verify the preparation method, measuring precision and required BHP patch.</p>
       <p class="p"><b>Other calculated draws</b> · The app uses the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Medical Cardiac Arrest in Calculator and Critical uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.21.1 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.21.2 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -626,7 +626,7 @@ body.critical-open .update-notice{display:none}
 </nav>
 <aside id="updateNotice" class="update-notice" hidden aria-label="App update available"><div role="status" aria-live="polite"><strong>Update ready</strong><span id="updateNoticeText"></span></div><div class="update-notice-actions"><button id="applyUpdate" type="button">Reload app</button><button id="dismissUpdate" type="button">Later</button></div></aside>
 
-<script src="./dilution.js?v=2026.12.21.1"></script>
+<script src="./dilution.js?v=2026.12.21.2"></script>
 <script>
 // ============================================================
 // ALS PCS 5.4 CLINICAL CALCULATION ENGINE
@@ -1732,30 +1732,99 @@ function calculatorRowHTML(r){
 const arrestAllergy=drug=>'Allergy or sensitivity to '+drug;
 const arrestDrugsWithAllergy=['EPINEPHrine','amiodarone','lidocaine'];
 const arrestTorContra='Pregnancy presumed to be ≥20 weeks gestation · Suspected hypothermia · Airway obstruction · Non-opioid drug overdose/toxicology';
-function arrestPearlsHTML(rows,patient){
+// BLS changes at puberty. Manual shock energy follows the separate PCS p.102
+// age bands, even for a prepubertal child aged 8 or older.
+function pediatricArrestBLS(patient){
+  const infant=patient.ageYears<1;
+  const weightBasedShock=patient.ageYears<8;
+  // The service pad reminder uses either criterion. Never infer a pad size
+  // from an estimated weight alone or change the energy selection here.
+  const knownWeight=patient.weightSrc==='entered' && patient.weightKg!=null;
+  const pediatricPads=patient.ageYears<8 || (knownWeight && patient.weightKg<25);
+  const padLabel=pediatricPads?'Pediatric pads':knownWeight?'Check device labelling':'Verify weight and label';
+  return `<div class="bls-intro">
+      <dt><span>${infant?'Infant':'Child'} BLS</span><span>${infant?'24 h to under 1 year':'1 year to puberty'}</span></dt>
+      <dd>${infant?'Under 24 h, use Newborn Resuscitation (PCS p.113).':'Use child BLS before puberty. From puberty, use adult BLS (30:2 without an advanced airway).'} Manual defibrillation energy changes at age 8.</dd>
+    </div>
+    <div class="bls-ratios">
+      <dt>CPR without an advanced airway</dt>
+      <dd>
+        <span>1 rescuer<strong>30:2</strong></span>
+        <span>2 rescuers<strong>15:2</strong></span>
+        <span>Compressions<strong>100–120/min</strong></span>
+      </dd>
+    </div>
+    <div>
+      <dt class="bls-pair">Depth <strong>At least ⅓ · ≈ ${infant?'4':'5'} cm</strong></dt>
+      <dd>${infant?'Compress the sternum':'Use one or two hands on the sternum'} to reach at least one-third of the front-to-back chest depth. Allow full recoil.</dd>
+    </div>
+    <div>
+      <dt class="bls-pair">Advanced airway <strong>Continuous CPR</strong></dt>
+      <dd>Continue compressions and give asynchronous breaths. Ontario’s Companion specifies 20/min (every 3 s) for infants and children.</dd>
+    </div>
+    <div>
+      <dt class="bls-pair">Pulse present <strong>HR &lt;60/min</strong></dt>
+      <dd>If poor perfusion persists despite effective ventilation with oxygen, start CPR. Check for altered responsiveness, hypotension or other signs of shock.</dd>
+    </div>
+    <div class="bls-shock">
+      <dt>Medical arrest · manual defibrillation</dt>
+      <dd class="bls-pair">VF or pulseless VT only <strong>${weightBasedShock?'2 J/kg → 4 J/kg':'Age ≥8 years'}</strong></dd>
+      <dd>${weightBasedShock?'Use 2 J/kg initially and 4 J/kg for subsequent indicated shocks.':'Follow RBHP or manufacturer energy settings.'} Reassess rhythm every 2 minutes. Shock only if indicated.</dd>
+    </div>
+    <div class="bls-pads">
+      <dt class="bls-pair">Pad selection <strong>${padLabel}</strong></dt>
+      <dd>Pediatric pads for <b>under 8 years OR under 25 kg (≈55 lb)</b>. Check device labelling for pad size and placement. Keep pads separated.</dd>
+    </div>
+    <div>
+      <dt>Rescue breathing · pulse present</dt>
+      <dd class="bls-pair">Pediatric BLS <strong>20–30 breaths/min</strong></dd>
+      <dd>For inadequate breathing with a pulse, give one breath every 2–3 seconds. Reassess pulse and breathing.</dd>
+    </div>`;
+}
+
+function pediatricArrestSources(){
+  const links=[
+    ['ALS PCS 5.4 · Medical arrest, pp. 99–107',srcHref('PCS',99)],
+    ['Ontario Companion · August 2026, Medical Cardiac Arrest, pp. 46–48',srcHref('CD',46)],
+    ['2025 AHA/AAP · Pediatric BLS','https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/pediatric-basic-life-support'],
+    ['2025 AHA/AAP · Pediatric ALS','https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/pediatric-advanced-life-support'],
+    ['Heart & Stroke Canada · CPR resources','https://cpr.heartandstroke.ca/'],
+    ['Sunnybrook · Hospital website','https://sunnybrook.ca/']
+  ];
+  return `<details class="bls-sources" data-detail-key="pediatric-arrest-sources"${cardDetailsOpen['pediatric-arrest-sources']?' open':''}>
+    <summary>Sunnybrook &amp; other sources</summary>
+    <div>Follow current Sunnybrook instructions and device labels. External links require internet access.</div>
+    <div>Sunnybrook 2025 · ACP Medical arrest, pp. 17–21<br>Heart &amp; Stroke Canada · 2025 infant CPR update</div>
+    ${links.map(([title,href])=>`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>`).join('')}
+  </details>`;
+}
+function arrestPearlsHTML(rows,patient,critical=false){
   // The PCS newborn boundary is age-based. The BLS ratio changes at puberty,
   // which cannot be inferred from the age entered in the patient panel.
   const pediatric=patient?.isPeds && patient.ageDays>=1;
+  const showBLS=critical && pediatric;
   const refractory=rows.find(r=>r.name.startsWith('DSED / VCD'));
   const priorities=CRIT_PATHS.find(path=>path.id==='arrest').priorities;
   return `<details class="arrest-pearls" data-detail-key="priorities-arrest"${cardDetailsOpen['priorities-arrest']?' open':''}>
     <summary>Clinical pearls</summary>
-    <dl>
-      <div><dt>CPR</dt><dd>${esc(priorities[0])} Treat reversible causes.</dd></div>
+    <dl${showBLS?' class="bls-guide"':''}>
+      ${showBLS?pediatricArrestBLS(patient):`<div><dt>CPR</dt><dd>${esc(priorities[0])} Treat reversible causes.</dd></div>`}
       ${refractory?`<div><dt>Refractory VF/pVT</dt><dd>${esc(refractory.dose)} for VF/pVT of presumed cardiac origin, consider DSED or VCD. ${esc(refractory.sub)}.</dd></div>`:''}
-      ${pediatric?`<div class="cpr-ratios">
+      ${pediatric&&!critical?`<div class="cpr-ratios">
         <dt>CPR · compressions to breaths</dt>
         <dd>Without an advanced airway</dd>
         <dd>2+ rescuers before puberty <strong>15:2</strong></dd>
         <dd>1 rescuer or signs of puberty <strong>30:2</strong></dd>
         <dd>With an advanced airway, give continuous compressions and asynchronous breaths.</dd>
         <dd class="crit-extra">BLS ratios · Under 24 h, see Newborn Resuscitation (PCS p.113).</dd>
-      </div><div>
+      </div>`:''}
+      ${pediatric?`<div>
         <dt>Reversible cause</dt>
         <dd>If a known cause cannot be addressed on scene, consider very early transport after ≥1 rhythm analysis and defibrillation if indicated, once egress is planned.</dd>
       </div>`:'<div><dt>Early transport</dt><dd>Pregnancy ≥20 weeks (manual left uterine displacement) or a reversible cause that cannot be addressed on scene. Minimum 1 rhythm analysis.</dd></div>'}
       <div><dt>Vascular access</dt><dd>${esc(priorities[1])}</dd></div>
     </dl>
+    ${showBLS?pediatricArrestSources():''}
   </details>`;
 }
 function arrestOverviewHTML(rows,targets,patient){
@@ -1771,7 +1840,7 @@ function arrestOverviewHTML(rows,targets,patient){
         <b class="num">${esc(primary)}</b>${note?`<span>${esc(note)}${full==='Amiodarone'?' doses':''}</span>`:''}</div>`;
     }).join('')}</div>
     ${amio?'<p><strong>Amiodarone</strong> · VF/pVT if not using lidocaine</p>':''}
-    ${arrestPearlsHTML(rows,patient)}
+    ${arrestPearlsHTML(rows,patient,true)}
   </div>`;
 }
 // Show a directive's shared guidance once. A filtered result is not proof
@@ -2458,9 +2527,9 @@ function dopamineChartHTML(patient){
   const estimated=patient.weightSrc!=='entered';
   return `<section class="dopamine-chart" aria-label="Dopamine infusion rates">
     <div class="drip-context"><strong>${fmt(w)} kg${estimated?' · Estimated':''}</strong> · 800 mcg/mL</div>
-    <div>Gravity · <b>60 gtt/mL microdrip only</b>. Verify set and local protocol.</div>
-    <table aria-label="Dopamine controller and gravity rates">
-      <thead><tr><th scope="col">Dose<span>mcg/kg/min</span></th><th scope="col">Controller<span>mL/hr</span></th><th scope="col">Gravity<span>gtt/sec</span></th></tr></thead>
+    <div>Manual drip · <b>60 gtt/mL microdrip only</b>. Verify set and local protocol.</div>
+    <table aria-label="Dopamine rate controller and manual drip rates">
+      <thead><tr><th scope="col">Dose<span>mcg/kg/min</span></th><th scope="col">Controller<span>mL/hr</span></th><th scope="col">Manual<span>gtt/sec</span></th></tr></thead>
       <tbody>${rates.map(({dose,rate,drops})=>`<tr data-dose="${dose}">
         <th scope="row">${dose}${dose===2?'<span>Ref only</span>':dose===5?'<span>Start</span>':''}</th>
         <td>${rate}</td>
@@ -2468,7 +2537,7 @@ function dopamineChartHTML(patient){
       </tr>`).join('')}</tbody>
     </table>
     <div><b>2 mcg/kg/min</b> is for reference only (PCS p.120). Drops/sec are approximate.</div>
-    ${rates.some(r=>!r.drops)?`<div class="warnbanner">Below 1 gtt/min — verify pump or local method. Gravity timing withheld for these rates.${w===5?' At 5 kg, PCS p.120 rounds the 2 mcg/kg/min reference to 1 mL/hr. The calculator retains 0.75 mL/hr.':''}</div>`:''}
+    ${rates.some(r=>!r.drops)?`<div class="warnbanner">Below 1 gtt/min — verify the local delivery method. Manual timing withheld for these rates.${w===5?' At 5 kg, PCS p.120 rounds the 2 mcg/kg/min reference to 1 mL/hr. The calculator retains 0.75 mL/hr.':''}</div>`:''}
     ${rates.some(r=>r.drops?.gps>2)?'<div>Above 2 gtt/sec is hard to count. Verify by chamber volume.</div>':''}
     <details><summary>Drop timing & calculation</summary>
       <div>mL/hr = kg × mcg/kg/min × 60 ÷ 800. With 60 gtt/mL, mL/hr equals gtt/min. Divide by 60 for gtt/sec.</div>
@@ -3487,7 +3556,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.21.1';
+const APP_BUILD='2026.12.21.2';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3576,7 +3645,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.21.1"></script>
-<script src="./field-home.js?v=2026.12.21.1"></script>
+<script src="./field-shell.js?v=2026.12.21.2"></script>
+<script src="./field-home.js?v=2026.12.21.2"></script>
 </body>
 </html>
