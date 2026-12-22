@@ -43,7 +43,7 @@ async function run(engine){
       assert.equal(await tor.count(),0);
       assert.equal(await jump.count(),0);
     }
-    for(const [age,weight] of [[4,18],[15,55],[16,56],[17,60],[18,75],[28,80]]){
+    for(const [age,weight] of [[1/365.25,4],[29/365.25,4],[4,18],[15,55],[16,56],[17,60],[18,75],[28,80]]){
       await choose(age,weight);
       assert.equal(await overview.count(),1);
       assert.equal(await page.locator('#critContent .care-pearls').count(),0);
@@ -53,6 +53,18 @@ async function run(engine){
       assert.equal(await overview.locator('.crit-target').nth(2).locator('span').innerText(),'max 2 doses');
       assert.match(await overview.locator('p').innerText(),/VF\/pVT if not using lidocaine/);
       assert.equal(await overview.locator('dt').filter({hasText:'Refractory VF/pVT'}).count(),age>=18?1:0);
+      const pearls=await overview.locator('.arrest-pearls').textContent();
+      if(age<18){
+        assert.match(pearls,/Without an advanced airway/);
+        assert.match(pearls,/2\+ rescuers before puberty 15:2/);
+        assert.match(pearls,/1 rescuer or signs of puberty 30:2/);
+        assert.match(pearls,/continuous compressions/);
+        assert.match(pearls,/Reversible cause/);
+        assert.doesNotMatch(pearls,/Pregnancy|3:1/);
+      }else{
+        assert.match(pearls,/Pregnancy ≥20 weeks/);
+        assert.doesNotMatch(pearls,/15:2/);
+      }
       assert.equal(await tor.count(),age>=16?1:0);
       assert.equal(await jump.count(),age>=16?1:0);
       const epi=page.locator('#crit-treatment .care-row').filter({has:page.locator('.rname',{hasText:/^EPINEPHrine/})});

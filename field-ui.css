@@ -811,3 +811,34 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
   .large-text .arrest-overview .crit-targets{grid-template-columns:1fr 1fr;row-gap:10px}
   .large-text .arrest-overview .crit-target:nth-child(even){border:0}
 }
+
+.arrest-pearls .cpr-ratios dd:has(strong){
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;color:var(--text)
+}
+.cpr-ratios strong{font-size:calc(18px * var(--clinical-scale));color:var(--teal);white-space:nowrap}
+.dopamine-chart{
+  margin-top:12px;color:var(--mut);font-size:calc(14px * var(--clinical-scale));line-height:1.45;
+  font-variant-numeric:tabular-nums;container-type:inline-size
+}
+.dopamine-chart b,.dopamine-chart strong,.drip-context{color:var(--text)}
+.dopamine-chart table{
+  width:100%;table-layout:fixed;border-spacing:0;margin:10px 0;background:var(--bg);
+  border:1px solid var(--border);border-radius:12px;overflow:hidden
+}
+.dopamine-chart th,.dopamine-chart td{
+  text-align:center;vertical-align:middle;padding:7px 2px;font-weight:750;line-height:1.28;
+  color:var(--text);font-size:min(calc(20px * var(--clinical-scale)),8cqi)
+}
+.dopamine-chart thead th{font-size:min(calc(14px * var(--clinical-scale)),5.3cqi);background:var(--raise)}
+.dopamine-chart th+th,.dopamine-chart td{border-left:1px solid var(--border)}
+.dopamine-chart tbody :is(th,td){border-top:1px solid var(--border)}
+.dopamine-chart tbody th,.dopamine-chart summary{color:var(--teal)}
+.dopamine-chart tr[data-dose="2"]{background:var(--amber-dim)}
+.dopamine-chart tr[data-dose="2"] th,.dopamine-chart tr[data-dose="2"] th span{color:var(--amber)}
+.dopamine-chart tr[data-dose="5"] th span{color:var(--teal)}
+.dopamine-chart table span{
+  display:block;margin-top:2px;color:var(--mut);font-size:min(calc(12px * var(--clinical-scale)),5.1cqi);
+  font-weight:600;white-space:nowrap
+}
+.dopamine-chart summary{cursor:pointer;min-height:44px;padding:12px 0 6px;font-weight:700}
+.dopamine-chart details div{padding:5px 0;border-top:1px solid var(--border)}

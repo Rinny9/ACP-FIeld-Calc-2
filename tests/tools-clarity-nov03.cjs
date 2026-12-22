@@ -14,7 +14,7 @@ const engine=source=>{const context=vm.createContext({module:{exports:{}}});vm.r
 assert.equal(clinical(html),clinical(baseline),'Clinical constants/doses/formulas/gates and directive text match outside the reviewed PCS and Childbirth fields');
 assert.equal(html.slice(html.indexOf('const SRC_LINKS='),html.indexOf('function rowHTML(')),baseline.slice(baseline.indexOf('const SRC_LINKS='),baseline.indexOf('function rowHTML(')),'All source links, page mappings and reference helpers unchanged');
 assert.equal(html.match(/const PEDS54\s*=([^\n]+)/)[1],baseline.match(/const PEDS54\s*=([^\n]+)/)[1],'Published pediatric chart values remain exact');
-assert.match(html,/const APP_BUILD='2026\.12\.20\.5'/);
+assert.match(html,/const APP_BUILD='2026\.12\.21\.1'/);
 const current=engine(html),previous=engine(baseline);
 for(const ageYears of [0,1/365.25,2,8,12,18,28,65,null])for(const weightKg of [4,18,33.3,40,80,125,null]){
   const input={ageYears,weightKg,suppressWeightEstimate:weightKg==null},pt=current.buildPatient(input);
@@ -72,6 +72,29 @@ function inspectClinicalCards(selector){
   return [...new Set(issues)];
 }
 async function assertInfusionPresentation(page,region,daylight,weight,description){
+  if(region==='#crit-treatment'||region==='#toolView'){
+    const chart=page.locator(region+' .dopamine-chart');
+    assert.equal(await chart.count(),1,description);
+    assert.equal(await page.locator(region+' .field-infusion-step').count(),0);
+    assert.match(await chart.innerText(),/60 gtt\/mL microdrip only/);
+    const data=await chart.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[Number(r.dataset.dose),Number(r.cells[1].textContent),Number(r.cells[2].firstChild.textContent)]));
+    assert.deepEqual(data,[2,5,10,15,20].map(d=>{
+      const flow=previous.dopamineRate(weight,d);
+      return [d,flow,Math.round(flow*100/60)/100];
+    }),description);
+    assert.match(await chart.locator('tr[data-dose="2"]').innerText(),/Ref only/);
+    assert.match(await chart.locator('tr[data-dose="5"]').innerText(),/Start/);
+    assert.ok(await chart.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('td,th')].every(c=>c.scrollWidth<=c.clientWidth+1)),description+' chart fits');
+    for(const item of await page.evaluate(contrastInspection,region+' .dopamine-chart :is(td,th,span)'))
+      assert.ok(item.ratio>=4.49,description+' contrast '+JSON.stringify(item));
+    if(region==='#crit-treatment'){
+      const card=page.locator(region+' .care-row:has(.dopamine-chart)');
+      assert.match(await card.locator('.rdose').innerText(),/Start 5 mcg\/kg\/min/);
+      assert.match(await card.innerText(),/max 20/);
+      assert.ok(await card.locator('.rcontra').isVisible());
+    }
+    return;
+  }
   const rows=page.locator(region+' .field-infusion-step');
   assert.deepEqual(await rows.evaluateAll(elements=>elements.map(element=>element.dataset.infusionRate)),['5','10','15','20'],description+': four existing infusion rates');
   const lineData=await rows.evaluateAll(elements=>elements.map(element=>({l:element.querySelector('.rlL').textContent.trim(),d:element.querySelector('.rlD').textContent.trim(),m:element.querySelector('.rlM').textContent.trim()})));
@@ -128,14 +151,15 @@ async function assertInfusionPresentation(page,region,daylight,weight,descriptio
         for(const id of ['gcs','dopa']){
           await open(id);await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await settle();const issues=await page.evaluate(inspectTools);if(issues.length)geometry.push({size,daylight,large,id,issues});
           const text=await page.evaluate(contrastInspection,'#toolView .backbtn,#toolView .kv .k,#toolView .kv .v');for(const item of text)if(item.ratio<4.5-.01)contrasts.push({size,daylight,large,id,...item});
+          if(id==='dopa')await assertInfusionPresentation(page,'#toolView',daylight,80,'Tools '+JSON.stringify(size));
           if(shots&&size.width===320&&large&&!daylight&&id==='dopa')await page.screenshot({path:path.join(shots,`${name}-dopamine-320-large-night.png`)});
           if(shots&&size.width===390&&!large&&daylight&&id==='dopa')await page.screenshot({path:path.join(shots,`${name}-dopamine-390-normal-day.png`)});
         }
+        await page.evaluate(()=>{switchPane('critical');selectCriticalPath('rosc');});await settle();
+        await assertInfusionPresentation(page,'#crit-treatment',daylight,80,'Critical ROSC');
         for(const id of ['brady','cshock'])for(const view of ['home','calculator','critical']){
           await page.evaluate(({id,view})=>{if(view==='home')FIELD_UI.openDirective(id);else if(view==='critical'){switchPane('critical');selectCriticalPath(id);}else{FIELD_UI.showAllCalculations();selectCase(id==='brady'?'brady':'crit-cshock');}},{id,view});await settle();
-          const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment',rows=page.locator(region+' .field-infusion-step');assert.deepEqual(await rows.evaluateAll(elements=>elements.map(element=>element.dataset.infusionRate)),['5','10','15','20'],view+' '+id+': four distinct labeled infusion rates');
-          const lineData=await rows.evaluateAll(elements=>elements.map(element=>({l:element.querySelector('.rlL').textContent.trim(),d:element.querySelector('.rlD').textContent.trim(),m:element.querySelector('.rlM').textContent.trim()})));assert.deepEqual(lineData,await page.evaluate(()=>dopamineLines(80)),view+' '+id+': all numeric rates/drop timing unchanged');
-          assert.equal(await rows.evaluateAll(elements=>new Set(elements.map(element=>getComputedStyle(element).borderLeftColor)).size),4,'Color strips distinguish all four existing dose labels');
+          const region=view==='home'?'#homeDirectiveDetail':view==='calculator'?'#results':'#crit-treatment';
           await assertInfusionPresentation(page,region,daylight,80,view+' '+id);
           const issues=await page.evaluate(inspectClinicalCards,region);if(issues.length)geometry.push({size,daylight,large,id,view,issues});
           const colors=await page.evaluate(contrastInspection,region+' .field-infusion-step,'+region+' .field-infusion-step .rlL,'+region+' .field-infusion-step .rlD,'+region+' .field-infusion-step .rlM');for(const item of colors)if(item.ratio<(item.strip?3:4.5)-.01)contrasts.push({size,daylight,large,id,view,...item});
