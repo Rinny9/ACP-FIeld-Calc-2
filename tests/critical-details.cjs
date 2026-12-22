@@ -121,17 +121,30 @@ async function run(engine){
       assert.deepEqual(await lido.locator('.field-ett-route .dose-reference').allTextContents(),pediatric?['2 mg/kg','2 mg/kg']:['3 mg/kg','1.5 mg/kg']);
       assert.equal(await named('NaCl bolus').locator('.critical-formula b').innerText(),'20 mL/kg');
     }
-    await choose(0.1,4);
-    assert.match(await named('EPINEPHrine ETT').locator('.dose-review').innerText(),/0.5 mg minimum.*p.104/);
-    assert.equal(await treatment.locator('.dose-review').count(),1);
-    await choose(0.1,5);
-    assert.equal(await treatment.locator('.dose-review').count(),0);
-    await choose(0,2,'newborn');
-    assert.equal(await treatment.locator('.dose-review').count(),0);
+    // PCS 5.4 p.104. The same bounded dose must drive both dose and draw.
+    for(const [age,weight,amount] of [[1/365.25,4,'0.5'],[0.1,4.9,'0.5'],[0.1,5,'0.5'],[0.1,6,'0.6'],[4,20,'2'],[11,40,'2']]){
+      await choose(age,weight);
+      const ett=named('EPINEPHrine ETT');
+      assert.equal(await ett.locator('.rdose').innerText(),amount+' mg');
+      assert.ok((await ett.locator('.rml').innerText()).includes(amount+' mL of 1:1,000'));
+      assert.equal((await ett.innerText()).includes('Minimum applied'),weight<5);
+      assert.match(await ett.innerText(),/min 0\.5 mg/);
+      assert.equal(await ett.locator('.dose-review').count(),0);
+      if(weight===4)assert.equal(await named('EPINEPHrine IV/IO').locator('.rdose').innerText(),'0.05 mg');
+    }
+    await choose(12,40);
+    assert.equal(await named('EPINEPHrine ETT').locator('.rdose').innerText(),'2 mg');
+    assert.equal(await named('EPINEPHrine ETT').locator('.rml').count(),0);
+    await choose(0,4,'newborn');
+    assert.equal(await named('EPINEPHrine ETT').locator('.rdose').innerText(),'0.3 mg');
+    assert.match(await named('EPINEPHrine ETT').locator('.rml').innerText(),/3 mL of 1:10,000/);
     await choose(0.1,2,'adrenal');
-    assert.match(await treatment.locator('.dose-review').innerText(),/p.160/);
-    await choose(0.1,2.5,'adrenal');
     assert.equal(await treatment.locator('.dose-review').count(),0);
+    assert.equal(await named('Hydrocortisone').locator('.rdose').innerText(),'10 mg');
+    assert.doesNotMatch(await treatment.innerText(),/Calculator minimum/);
+    assert.match(await treatment.locator('.card-details').textContent(),/Calculator minimum applied/);
+    await choose(0.1,2.5,'adrenal');
+    assert.doesNotMatch(await treatment.textContent(),/Calculator minimum applied/);
     await choose(6,20,'hypogly');
     assert.equal(await named('Dextrose D10W').locator('.critical-formula b').innerText(),'0.2 g/kg (2 mL/kg)');
     assert.equal(await named('Glucagon').locator('.dose-band b').innerText(),'<25 kg');
@@ -243,10 +256,36 @@ async function run(engine){
         assert.deepEqual(await manual.locator('.rsv>.num').allTextContents(),['40 J','80 J']);
       }else assert.equal(await home.locator('.home-dose-list').count(),0);
     }
-    for(const weight of [49,50]){
+    await page.evaluate(()=>{S.ageVal=0.1;S.wtVal=4;recompute();FIELD_UI.openDirective('arrest')});
+    const ettHome=home.locator('.care-row').filter({hasText:'EPINEPHrine ETT'});
+    assert.equal(await ettHome.locator('.rdose').innerText(),'0.5 mg');
+    assert.match(await ettHome.locator('.rml').innerText(),/0\.5 mL of 1:1,000/);
+    for(const weight of [24.9,25,49.9,50,80,null]){
       await page.evaluate(w=>{S.ageVal=28;S.wtVal=w;recompute();FIELD_UI.openDirective('nausea')},weight);
-      assert.equal(await home.locator('.dose-review').count(),weight>=50?1:0);
+      const dim=home.locator('.care-row').filter({hasText:'DimenhyDRINATE'});
+      assert.equal(await home.locator('.dose-review').count(),0);
+      if(weight==null)assert.match(await dim.innerText(),/25 mg or 50 mg IV\/IM/);
+      else if(weight<25)assert.equal(await dim.count(),0);
+      else{
+        assert.equal(await dim.locator('.rdose').innerText(),weight<50?'25 mg':'25 mg or 50 mg');
+        assert.equal(await dim.locator('.care-route').innerText(),'IV/IM');
+      }
     }
+    const refs=await page.evaluate(()=>{
+      const block=id=>{
+        const root=document.createElement('div');
+        root.innerHTML=directiveSectionsHTML(DIR.find(d=>d.id===id));
+        return root.querySelector('.dir-treatment-list').textContent;
+      };
+      const chart=id=>{
+        const b=PEDS54.find(b=>b.id===id);
+        return pedRow(b.meds.find(m=>m.d==='EPINEPHrine'&&m.r==='ETT'),b);
+      };
+      return [block('arrest'),block('nausea'),chart('b3_5'),chart('b2_5')];
+    });
+    assert.match(refs[0],/min 0\.5 mg, max 2 mg/);
+    assert.match(refs[1],/25 mg or 50 mg/);
+    for(const html of refs.slice(2))assert.match(html,/ett-chart-note.*0\.5 mg/);
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),'Calculator and Critical local shock sequence, pediatric and unknown-age boundaries, Critical details, ROSC, preference, layout and large text.');
   }finally{await browser.close();}

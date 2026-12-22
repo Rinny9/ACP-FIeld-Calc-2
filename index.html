@@ -487,7 +487,7 @@ body.large-text .crit-air-grid{grid-template-columns:1fr}
 .update-notice strong{display:block;color:var(--text)}.update-notice-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.update-notice button{min-height:44px;padding:8px 12px;border:1px solid var(--border2);border-radius:9px;font-size:14px;color:var(--blue);background:var(--blue-dim);font-weight:800}
 body.critical-open .update-notice{display:none}
 </style>
-<link rel="stylesheet" href="./field-ui.css?v=2026.12.20.4">
+<link rel="stylesheet" href="./field-ui.css?v=2026.12.20.5">
 </head>
 <body>
 
@@ -495,7 +495,7 @@ body.critical-open .update-notice{display:none}
   <div class="logo"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s-7.5-4.6-9.7-9.2C.8 8.6 2.6 5 6.2 5c2.2 0 3.6 1.2 4.4 2.4h2.8c.8-1.2 2.2-2.4 4.4-2.4 3.6 0 5.4 3.6 3.9 6.8C19.5 16.4 12 21 12 21z" fill="#fff" opacity=".95"/><path d="M4 12h4l1.5-3 2.5 6 2-4 1 1h5" stroke="#3D63D8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div>
     <h1>ACP Field Calc</h1>
-    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.20.4</div>
+    <div class="subtitle">Ontario ALS PCS v5.4 · in force Jun 2, 2025 · build 2026.12.20.5</div>
   </div>
   <div class="hdr-right">
     <button id="offlineStatus" class="statusbtn" type="button" aria-live="polite">Checking<br>offline pack</button>
@@ -578,7 +578,7 @@ body.critical-open .update-notice{display:none}
       <div class="settingsrow"><div class="sl">Profile name<small>Stored only on this device</small></div><input id="profileName" class="num" type="text" value="My service" maxlength="40"></div>
       <div class="settingsrow"><div class="sl">Display mode<small>Use daylight mode for bright scenes</small></div><button id="dayBtn" type="button">Daylight</button></div>
       <div class="settingsrow"><div class="sl">Large text<small>Larger doses, clinical labels and cautions</small></div><button id="largeTextBtn" type="button" aria-pressed="false">Large text off</button></div>
-      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.20.4</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
+      <div class="settingsrow"><div class="sl">App version<small id="activeBuild">Active build 2026.12.20.5</small><small id="updateStatus">Checking offline pack…</small></div><button id="checkUpdate" type="button">Check update</button></div>
       <div class="settingsrow"><div class="sl">Reset stock concentrations<small>Restores the bundled defaults</small></div><button id="resetConc" type="button">Reset</button></div>
       <div class="h3" style="margin-top:0">Provenance legend</div>
       <div class="legend">
@@ -595,7 +595,7 @@ body.critical-open .update-notice{display:none}
       <p class="p"><b>Smart Dilution Assistant</b> · Look below the stock volume on a medication card in Calculator or Critical. The app flags calculated stock volumes below 0.10 mL and suggests considering dilution from 0.10 to below 0.20 mL. It checks the low end of a range and shows calculated values for flagged draws. For pediatric IV ketamine in Analgesia, open Diluted dose. Confirm the weight-based IV dose and exact diluted label with your partner and the BHP for this patient. If either differs, skip this calculation. These prompts do not authorize dilution. Verify the preparation method, measuring precision and required BHP patch.</p>
       <p class="p"><b>Other calculated draws</b> · The app uses the nearest 0.05 mL without increasing a calculated single-dose volume or leaving its original dose range. Changed values show ≈, the calculated volume and a dose-verification reminder. Draws below 0.05 mL, or rounding outside those bounds, keep the calculated value and a precision-verification message. This display aid does not establish that rounding is appropriate for a particular drug or patient. Dose formulas, mg/mcg amounts, infusion rates and published reference tables are not rounded by this display rule.</p>
       <p class="p">Covers the ACP core directive set (ALS PCS §2) plus ACP auxiliary CPAP, TXA, NTI, cricothyrotomy, adult IO and procedural sedation (§4). Medical Cardiac Arrest in Calculator and Critical uses a local ZOLL X Series Advanced manual defibrillation sequence for ages 8 and up. ALS PCS p.102 defers energy selection to the RBHP or manufacturer. Verify the local protocol and device settings. Voice input is omitted because on-device speech recognition is not reliably available offline.</p>
-      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.20.4 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
+      <div class="footer">Sources: MOH ALS PCS v5.4 (2025-04-23; in force 2025-06-02) · OBHG Companion Document v5.4 (August 2026, v26.08.27) · Pediatric Dosing Charts v5.4 (Sunnybrook, rppeo.ca, printed p.56–69)<br>Build 2026.12.20.5 · Reference pages audited; older clinical summaries needing review are flagged · install the offline pack before field use</div>
     </div>
   </section>
 </main>
@@ -626,7 +626,7 @@ body.critical-open .update-notice{display:none}
 </nav>
 <aside id="updateNotice" class="update-notice" hidden aria-label="App update available"><div role="status" aria-live="polite"><strong>Update ready</strong><span id="updateNoticeText"></span></div><div class="update-notice-actions"><button id="applyUpdate" type="button">Reload app</button><button id="dismissUpdate" type="button">Later</button></div></aside>
 
-<script src="./dilution.js?v=2026.12.20.4"></script>
+<script src="./dilution.js?v=2026.12.20.5"></script>
 <script>
 // ============================================================
 // ALS PCS 5.4 CLINICAL CALCULATION ENGINE
@@ -950,8 +950,8 @@ function calculateDrugRows(p, drawMl, drawMlRange) {
           const mg = stepRound(raw, 0.05);
           const exact = Math.abs(mg - raw) > 0.0001 ? ` (calc ${fmt(round(raw,3))})` : '';
           out.arrest.push({ name: 'EPINEPHrine IV/IO/CVAD', when: 'Medical arrest · age ≥24 h', dose: `${fmt(mg)} mg${exact}`, ml: drawMl(mg / 0.1, {suffix: ` of 1:10,000`}), rep: 'q4 min', sub: `0.01 mg/kg · min 0.05 mg${capped ? ' · capped at adult 1 mg' : ''} · PCS permits rounding to nearest 0.05 mg`, src: 'PCS p.104', tone: 'pcs' });
-          const ettMg = Math.min(0.1 * w, 2);
-          out.arrest.push({ name: 'EPINEPHrine ETT (if IV/IO ≥5 min delayed)', dose: `${fmt(round(ettMg,2))} mg`, ml: drawMl(ettMg / 1, {suffix: ` of 1:1,000`}), rep: 'q4 min', sub: '0.1 mg/kg (0.1 mL/kg) · max 2 mg', src: 'PCS p.104', tone: 'pcs' });
+          const ettMg = Math.max(0.5, Math.min(0.1 * w, 2));
+          out.arrest.push({ name: 'EPINEPHrine ETT (if IV/IO ≥5 min delayed)', dose: `${fmt(round(ettMg,2))} mg`, ml: drawMl(ettMg / 1, {suffix: ` of 1:1,000`}), rep: 'q4 min', sub: '0.1 mg/kg (0.1 mL/kg) · min 0.5 mg · max 2 mg', src: 'PCS p.104', tone: 'pcs' });
         } else {
           out.arrest.push({ name: 'EPINEPHrine IV/IO/CVAD', when: 'Medical arrest · age ≥24 h', dose: '0.01 mg/kg (0.1 mL/kg of 1:10,000)', rep: 'q4 min', sub: 'min 0.05 mg', src: 'PCS p.104', tone: 'pcs' });
         }
@@ -1178,10 +1178,10 @@ function calculateDrugRows(p, drawMl, drawMlRange) {
   // Nausea
   if (hasW && w >= 25) {
     out.metab.push({ name: 'Ondansetron', dose: '4 mg PO', ml: '1 tablet', when: '≥25 kg · unaltered', contra: 'Allergy · known prolonged QT · apomorphine use', sub: '×1 · EXT: service stocks 4 mg PO tablets only — the directive permits PO/IV/IM where the formulation is carried', src: 'PCS p.171', tone: 'pcs' });
-    out.metab.push({ name: 'DimenhyDRINATE', dose: w >= 50 ? '25–50 mg IV/IM' : '25 mg IV/IM', when: `${w >= 50 ? '≥50 kg' : '25–49 kg'} · unaltered`, contra: 'Antihistamine allergy · antihistamine/anticholinergic/TCA overdose · co-administration of diphenhydrAMINE', sub: `${w >= 50 ? 'q30 min · max 2 · cum 50 mg' : '×1'} · dilute 1:9 for IV (50 mg/mL) · reduced 25 mg if ≥65 y`, src: 'PCS p.171', tone: 'pcs' });
+    out.metab.push({ name: 'DimenhyDRINATE', dose: w >= 50 ? '25 mg or 50 mg IV/IM' : '25 mg IV/IM', when: `${w >= 50 ? '≥50 kg' : '25–<50 kg'} · unaltered`, contra: 'Antihistamine allergy · antihistamine/anticholinergic/TCA overdose · co-administration of diphenhydrAMINE', sub: `${w >= 50 ? 'q30 min · max 2 · cum 50 mg' : '×1'} · dilute 1:9 for IV (50 mg/mL) · reduced 25 mg if ≥65 y`, src: 'PCS p.171', tone: 'pcs' });
   } else if (!hasW) {
     out.metab.push({ name: 'Ondansetron', needW: true, when: '≥25 kg · unaltered', contra: 'Allergy · known prolonged QT · apomorphine use', sub: '4 mg PO ×1 · eligibility is weight-banded (≥25 kg)', src: 'PCS p.171', tone: 'pcs' });
-    out.metab.push({ name: 'DimenhyDRINATE', needW: true, when: '25–49 kg: 25 mg · ≥50 kg: 25–50 mg IV/IM · unaltered', contra: 'Antihistamine allergy · antihistamine/anticholinergic/TCA overdose · co-administration of diphenhydrAMINE', sub: 'Eligibility and dose are weight-banded · dilute 1:9 for IV (50 mg/mL) · reduced 25 mg if ≥65 y', src: 'PCS p.171', tone: 'pcs' });
+    out.metab.push({ name: 'DimenhyDRINATE', needW: true, when: '25–<50 kg: 25 mg · ≥50 kg: 25 mg or 50 mg IV/IM · unaltered', contra: 'Antihistamine allergy · antihistamine/anticholinergic/TCA overdose · co-administration of diphenhydrAMINE', sub: 'Eligibility and dose are weight-banded · dilute 1:9 for IV (50 mg/mL) · reduced 25 mg if ≥65 y', src: 'PCS p.171', tone: 'pcs' });
   }
 
   // ===== ANALGESIA =====
@@ -1337,7 +1337,7 @@ const DIR = [
  ind:'Non-traumatic cardiac arrest.',
  cond:['Defib/epi/antiarrhythmic/fluid: ≥24 h · altered','DSED/VCD: ≥18 y · VF/pVT of presumed cardiac origin · 3 consecutive standard shocks','Fluid: PEA or suspected hypovolemia','Medical TOR: ≥16 y · not EMS-witnessed · no ROSC after 20 min · no shocks delivered'],
  contra:['CPR: obviously dead / DNR standard','Fluid: overload','TOR: pregnancy ≥20 wk · hypothermia · airway obstruction · non-opioid OD/tox'],
- tx:['Defib <8 y: 2 J/kg → 4 J/kg q2 min · ≥8 y: per RBHP/manufacturer','Epi <12 y: 0.01 mg/kg 1:10,000 (0.1 mL/kg, min 0.05 mg) · ≥12 y: 1 mg · q4 min · ETT: 0.1 mg/kg max 2 mg (<12 y) / 2 mg (≥12 y)','Amiodarone <12 y: 5 mg/kg (max 300) → 5 mg/kg (max 150) · ≥12 y: 300 → 150 · q4 min · max 2','Lidocaine <12 y: 1 mg/kg (ETT 2) ×2 · ≥12 y: 1.5 → 0.75 mg/kg (ETT 3/1.5) · q4 min · max 2','Fluid 20 mL/kg · reassess q100/250 mL · max 2,000','Anaphylactic arrest: single IM epi 0.01 mg/kg (max 0.5) 1:1,000'],
+ tx:['Defib <8 y: 2 J/kg → 4 J/kg q2 min · ≥8 y: per RBHP/manufacturer','Epi <12 y: 0.01 mg/kg 1:10,000 (0.1 mL/kg, min 0.05 mg) · ≥12 y: 1 mg · q4 min · ETT: 0.1 mg/kg, min 0.5 mg, max 2 mg (<12 y) / 2 mg (≥12 y)','Amiodarone <12 y: 5 mg/kg (max 300) → 5 mg/kg (max 150) · ≥12 y: 300 → 150 · q4 min · max 2','Lidocaine <12 y: 1 mg/kg (ETT 2) ×2 · ≥12 y: 1.5 → 0.75 mg/kg (ETT 3/1.5) · q4 min · max 2','Fluid 20 mL/kg · reassess q100/250 mL · max 2,000','Anaphylactic arrest: single IM epi 0.01 mg/kg (max 0.5) 1:1,000'],
  patch:'MANDATORY: patch for Medical TOR (if applicable). Patch early if extenuating/futile. Patch fails or no ROSC ≥20 min → transport.',
  cc:'Refractory VF/pVT = persists after 3 consecutive shocks → DSED (or VCD) then transport after 3 DSED/VCD + 3 epi. Early transport: pregnancy ≥20 wk (manual left uterine displacement) or unaddressable reversible cause — min 1 analysis. IV/IO preferred; ETT only if ≥5 min delay. Adult joule table intentionally blank (p.107).'},
 
@@ -1474,7 +1474,7 @@ const DIR = [
  ind:'Nausea OR vomiting.',
  cond:['Both: ≥25 kg · unaltered'],
  contra:['Ondansetron: allergy · known long-QT · apomorphine','DimenhyDRINATE: antihistamine allergy · antihistamine/anticholinergic/TCA overdose · co-admin diphenhydrAMINE'],
- tx:['Ondansetron 4 mg PO ×1','DimenhyDRINATE 25–<50 kg: 25 mg ×1 · ≥50 kg: 25–50 mg q30 · max 2 · cum 50 mg'],
+ tx:['Ondansetron 4 mg PO ×1','DimenhyDRINATE 25–<50 kg: 25 mg ×1 · ≥50 kg: 25 mg or 50 mg q30 · max 2 · cum 50 mg'],
  cc:'Dilute 1:9 with NS/D5W for IV (50 mg/mL); IM undiluted. ≥65 y: consider reduced 25 mg. No relief 30 min → alternative agent. Selection guide CD p.52.'},
 
 {id:'ob',n:'Emergency Childbirth',tag:'core',pg:'p.174–178',
@@ -2204,7 +2204,7 @@ const DIRECTIVE_TREATMENT_LAYOUT={
     ['Age group','<12 y: 0.01 mg/kg 1:10,000 (0.1 mL/kg, min 0.05 mg)'],
     ['Age group',' · ≥12 y: 1 mg'],
     ['Repeat / limit',' · q4 min'],
-    ['Dose / route',' · ETT: 0.1 mg/kg max 2 mg (<12 y) / 2 mg (≥12 y)']
+    ['Dose / route',' · ETT: 0.1 mg/kg, min 0.5 mg, max 2 mg (<12 y) / 2 mg (≥12 y)']
   ]},
   'arrest|2':{title:'Amiodarone ',route:ARREST_VASCULAR_ROUTE,parts:[
     ['Age group','<12 y: 5 mg/kg (max 300) → 5 mg/kg (max 150)'],
@@ -2314,7 +2314,7 @@ const DIRECTIVE_TREATMENT_LAYOUT={
   ]},
   'nausea|1':{title:'DimenhyDRINATE ',parts:[
     ['Weight group','25–<50 kg: 25 mg ×1'],
-    ['Weight group',' · ≥50 kg: 25–50 mg q30 · max 2 · cum 50 mg']
+    ['Weight group',' · ≥50 kg: 25 mg or 50 mg q30 · max 2 · cum 50 mg']
   ]},
   'nti|1':{title:'Lidocaine ',parts:[
     ['Dose / route','10 mg/spray'],
@@ -3189,8 +3189,11 @@ function pedRow(m,b){
   const role=m.role?` <span style="color:var(--dim);font-weight:700">· ${esc(m.role)}</span>`:'';
   const na=(vol==='N/A'||vol==='');
   const chartDose=(m.t&&m.t!=='N/A')?esc(m.t):'N/A';
+  // Keep the printed PDC transcription separate from the medical arrest rule.
+  const lowEtt=m.d==='EPINEPHrine'&&m.r==='ETT'&&['b2_5','b3_5'].includes(b.id);
   return `<div class="row pdc${m.fl&&m.fl.sev==='err'?' warn':''}">
     <div class="rname"><span class="med-name">${esc(m.d)}</span> <span class="med-route">${esc(m.r)}</span>${role} ${pedBadges(m)}</div>
+    ${lowEtt?'<div class="warnbanner red ett-chart-note"><b>Check age and concentration.</b> This chart dose is below the medical arrest ETT minimum of 0.5 mg for ≥24 hours to &lt;12 years (PCS p.104). For &lt;24 hours, see newborn resuscitation (PCS p.114).</div>':''}
     <div class="ped-dose-label">Chart dose<span class="rdose num">${chartDose}${m.mx?' <span class="badge warn">Maximum *</span>':''}</span></div>
     <div class="ped-dose-label">Draw volume (chart)<span class="rml num">${na?'N/A':esc(vol)}</span></div>
     <div class="rsub">${esc(base)}${m.mx?' · *maximum':''}${na?' — not charted for this weight':' basis'} · PDC reference at ${b.calcW} kg</div>
@@ -3437,7 +3440,7 @@ function newPatient(){
 $('newPtTop').onclick=newPatient;
 $('settingsTop').onclick=()=>switchPane('info');
 
-const APP_BUILD='2026.12.20.4';
+const APP_BUILD='2026.12.20.5';
 let offlinePackReady=false,offlineRegistration=null,availableUpdateWorker=null,availableUpdateBuild=null,updateDismissed=false,updateApplying=false;
 function updateVersionStatus(message){
   $('activeBuild').textContent=`Active build ${APP_BUILD}`;
@@ -3526,7 +3529,7 @@ $('calcDisplay').innerHTML=displayControlHTML('calc');$('critDisplay').innerHTML
 document.addEventListener('click',e=>document.querySelectorAll('.display-menu[open]').forEach(el=>{if(!el.contains(e.target))el.open=false;}));
 loadFieldProfile();renderDirectives('');renderToolHome();renderConc();renderEntryState();renderCaseChips();recompute();initOffline();
 </script>
-<script src="./field-shell.js?v=2026.12.20.4"></script>
-<script src="./field-home.js?v=2026.12.20.4"></script>
+<script src="./field-shell.js?v=2026.12.20.5"></script>
+<script src="./field-home.js?v=2026.12.20.5"></script>
 </body>
 </html>

@@ -655,7 +655,6 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .field-interface .care-row .dose-reference{color:var(--text);font-size:var(--care-label);font-weight:650;line-height:1.4;letter-spacing:0;overflow-wrap:anywhere}
 .field-interface .care-dose .rlL .dose-reference{order:1;flex-basis:100%}
 .field-interface .care-dose .rsv .dose-reference,.field-ett-route dt .dose-reference{display:block}
-.field-interface .care-dose .dose-review{margin-top:9px}
 #critical .care-dose .crit-profile{margin:10px 0 0;padding-top:9px;border-top:1px solid var(--border)}
 #critical .crit-alert.pain-patch{padding:0}
 #critical .crit-alert.pain-criteria{padding:0}

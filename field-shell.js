@@ -253,18 +253,6 @@
     if(r.directiveId==='arrest'&&p.ageYears>=12&&/^(EPINEPHrine (IV|ETT)|Amiodarone )/.test(r.name))return '≥12 years';
     return '';
   }
-  // Flag differences with the printed 5.4 tables only on the affected cards.
-  // These notices neither replace the calculated quantity nor prescribe a dose.
-  function doseReview(r,p){
-    if(!p||p.weightKg==null||r.needW||!r.dose)return '';
-    if(r.directiveId==='arrest'&&r.name.startsWith('EPINEPHrine ETT ')&&p.ageDays>=1&&p.ageYears<12&&p.weightKg<5)
-      return 'The ETT calculation does not enforce the 0.5 mg minimum listed on PCS p.104.';
-    if(r.name==='Hydrocortisone — adrenal crisis'&&p.weightKg<2.5)
-      return 'The calculator applies a 10 mg minimum. PCS p.160 specifies rounding to the nearest 10 mg and gives no minimum.';
-    if(r.name==='DimenhyDRINATE'&&p.weightKg>=50)
-      return 'PCS p.171 lists 25 or 50 mg for ≥50 kg. Verify the selection against the directive.';
-    return '';
-  }
   function careLayout(row,r){
     row.classList.add('care-row');
     if(r.jumpId)row.id=r.jumpId;
@@ -329,11 +317,13 @@
     }
     dose.append(header);
     const formula=row.querySelector('.critical-formula');
-    if(formula)dose.append(formula);
+    if(formula){
+      dose.append(formula);
+      if(r.directiveId==='arrest'&&r.name.startsWith('EPINEPHrine ETT ')&&S.pt?.weightKg!=null&&S.pt.weightKg<5)
+        formula.append(' · Minimum applied');
+    }
     const band=doseBand(r,S.pt);
     if(band)dose.insertAdjacentHTML('beforeend',`<div class="dose-band">PCS band <b>${esc(band)}</b></div>`);
-    const review=doseReview(r,S.pt);
-    if(review)dose.insertAdjacentHTML('beforeend',`<div class="crit-alert red dose-review" role="alert"><strong>Verify before use.</strong> ${esc(review)}</div>`);
     for(const child of [...row.children]){
       if(child.matches('.rcond,.rcontra,.rsub'))guide.append(child);
       else if(!child.matches('.card-details'))dose.append(child);
@@ -361,6 +351,9 @@
       if(key==='rsub'&&!entry.classList.contains('field-ett-route'))entry.querySelector('br')?.remove();
     }
     if(details){
+      // Keep the calculator-specific floor distinct from the printed PCS rule.
+      if(r.name==='Hydrocortisone — adrenal crisis'&&r.dose&&S.pt?.weightKg!=null&&S.pt.weightKg<2.5)
+        details.querySelector('summary').insertAdjacentHTML('afterend','<div>Calculator minimum applied · 10 mg. PCS p.160 specifies rounding to the nearest 10 mg and lists no minimum.</div>');
       // Show the actual rule and stock used, never recompute from a rounded display value.
       const rules=(r.lines||[]).filter(line=>/mg\/kg\)$/.test(line.l)&&drawLabel(line.m));
       if(rules.length&&stock&&S.pt?.weightKg!=null){

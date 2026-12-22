@@ -8,7 +8,8 @@ function compareCalculations(){
   const engine=html=>vm.runInNewContext(
     html.slice(html.indexOf('const CONC ='),html.indexOf('// ============ APP STATE'))+
     '\n;({buildPatient,drugCalcs,airway,DIR,CONC})',{module:{exports:{}}});
-  const before=engine(execFileSync('git',['show',baseline+':index.html'],{cwd:root,encoding:'utf8'}));
+const {withPcsDoseChanges}=require('./pcs-dose-fixture.cjs');
+  const before=engine(withPcsDoseChanges(execFileSync('git',['show',baseline+':index.html'],{cwd:root,encoding:'utf8'})));
   const after=engine(fs.readFileSync(path.join(root,'index.html'),'utf8'));
   const results=(model,ageYears,weightKg)=>{
     const patient=model.buildPatient({ageYears,weightKg});
@@ -17,7 +18,7 @@ function compareCalculations(){
   assert.equal(JSON.stringify([after.DIR,after.CONC]),JSON.stringify([before.DIR,before.CONC]));
   const patients=[[.5,7],[2,14],[2,14.5],[4,18],[4,20],[4,null],[8,40],[12,42],[17,70],[18,70],[29,90],[65,85],[null,22]];
   for(const args of patients)assert.equal(results(after,...args),results(before,...args),args.join('/'));
-  console.log('PASS directive and stock data, patient, medication and airway outputs for '+patients.length+' cases vs 2026.12.18.2');
+  console.log('PASS directive and stock data, patient, medication and airway outputs for '+patients.length+' cases vs 2026.12.18.2 with reviewed PCS corrections');
 }
 async function run(){
   compareCalculations();

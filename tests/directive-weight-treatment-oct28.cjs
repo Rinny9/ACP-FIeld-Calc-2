@@ -113,7 +113,7 @@ function inspectWeightLayout(){
         expectField('combative',1,'18–<65 y:',['5 mg/kg','max 500 mg']);expectField('combative',1,'≥65 y:',['3 mg/kg','max 300 mg']);
         expectField('arrest',0,'<8 y:',['2 J/kg','4 J/kg']);expectField('arrest',0,'≥8 y:',['RBHP/manufacturer']);
         expectField('arrest',1,'<12 y:',['0.01 mg/kg','0.1 mL/kg','min 0.05 mg']);expectField('arrest',1,'≥12 y:',['1 mg']);
-        expectField('arrest',1,'ETT:',['0.1 mg/kg max 2 mg (<12 y)','2 mg (≥12 y)']);
+        expectField('arrest',1,'ETT:',['0.1 mg/kg, min 0.5 mg, max 2 mg (<12 y)','2 mg (≥12 y)']);
         expectField('arrest',2,'<12 y:',['5 mg/kg (max 300)','5 mg/kg (max 150)']);expectField('arrest',2,'≥12 y:',['300 → 150']);
         expectField('arrest',3,'<12 y:',['1 mg/kg (ETT 2)']);expectField('arrest',3,'≥12 y:',['1.5 → 0.75 mg/kg','ETT 3/1.5']);
         expectField('tachy',2,'150 mg IV',['over 10 min','max 2']);expectField('tachy',2,'OR lidocaine',['1.5 → 0.75 mg/kg','max single 150','max 3']);
