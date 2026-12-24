@@ -52,19 +52,9 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.equal(await page.locator(region+' .ketamine-review').count(),0);
         assert.equal(await iv.locator('.route-restriction').count(),0);
         const panel=iv.locator('.diluted-dose');
-        const guide=iv.locator('.iv-slow-push');
-        assert.equal(await guide.count(),simulated?0:1);
-        if(!simulated){
-          assert.equal(await guide.locator('p').first().isVisible(),false);
-          await guide.locator('summary').click();
-          assert.match(await guide.innerText(),/IV slow push · No mini-bag/);
-          assert.match(await guide.innerText(),/Mandatory BHP patch and dose verification/);
-          assert.match(await guide.innerText(),/only the authorized ketamine dose.*appropriately sized syringe.*saline/);
-          assert.match(await guide.innerText(),/Concentration varies.*Do not use the fixed-label calculator/);
-          assert.match(await guide.innerText(),/p\. 1, steps 5–6/);
-          assert.doesNotMatch(await guide.textContent(),/mg|mL|adult|transfer/i);
-          assert.equal(await guide.locator('input,output').count(),0);
-        }
+        assert.equal(await card.locator('.iv-slow-push').count(),0,region);
+        assert.doesNotMatch(await card.textContent(),/IV slow push|No mini-bag/i);
+        assert.equal(await iv.locator('.dilution-alert + .diluted-dose').count(),1,region);
         assert.equal(await panel.count(),1,region);
         assert.equal(await iv.locator('.draw-label').innerText(),'Stock volume · 50 mg/mL');
         assert.doesNotMatch(await iv.textContent(),/Consider dilution|Dilution required/i);
@@ -72,7 +62,6 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         await panel.locator('summary').click();
         assert.equal(await panel.locator('button,input:not([type=checkbox])').count(),0);
         assert.equal(await panel.locator('summary').innerText(),'Diluted dose · 5 mg/mL only');
-        assert.equal(await guide.locator('p').first().isVisible(),false);
         const instruction=panel.locator('.iv-prep');
         assert.ok(await instruction.isVisible());
         assert.ok(await instruction.evaluate(el=>el.getBoundingClientRect().bottom<el.parentElement.querySelector('label').getBoundingClientRect().top));
@@ -93,14 +82,6 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         await confirm.check();
         assert.ok(await panel.locator('output').evaluate(out=>out.getBoundingClientRect().bottom<=document.getElementById('fieldNav').getBoundingClientRect().top),region);
         assert.match(await panel.locator('output').innerText(),/3\.5 mg · 0\.7 mL/);
-        if(!simulated){
-          await guide.locator('summary').click();
-          await page.waitForFunction(el=>!el.open&&!el.querySelector('output').textContent,await panel.elementHandle());
-          assert.equal(await confirm.isChecked(),false);
-          await panel.locator('summary').click();
-          assert.equal(await panel.locator('output').textContent(),'');
-          await confirm.check();
-        }
         await confirm.uncheck();
         assert.equal(await panel.locator('output').textContent(),'');
         if(!simulated){
@@ -127,6 +108,10 @@ assert.ok(testScript.includes('SIMULATION ONLY'));
         assert.ok((await out.innerText()).includes('Diluted IV volume · 5 mg/mL'));
         assert.equal(await out.locator('b').innerText(),dose+' mg · '+volume+' mL');
       }
+      await patient(6,22);
+      assert.match(await iv.innerText(),/0\.11 mL/);
+      assert.equal(await iv.locator('.dilution-alert + .diluted-dose').count(),1);
+      assert.equal(await out.textContent(),'');
       await patient(4,18);
       await reveal();
       assert.match(await out.innerText(),/4\.5 mg · 0\.9 mL/);

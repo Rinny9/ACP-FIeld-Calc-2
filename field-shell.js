@@ -434,22 +434,12 @@
       </label>
     </details>`;
   }
-  // Portal instructions 5–6 describe a single patient dose, with no fixed
-  // final strength. They cannot supply a recipe to the label calculator.
-  const ketamineSlowPush=`<details class="iv-slow-push">
-    <summary>IV slow push · No mini-bag</summary>
-    <p><b>Mandatory BHP patch and dose verification.</b> If you cannot measure the stock dose accurately, stop and check with the BHP.</p>
-    <p class="iv-prep">Draw only the authorized ketamine dose into an appropriately sized syringe, then fill the remaining space with saline.</p>
-    <p><b>Concentration varies.</b> Do not use the fixed-label calculator for this syringe.</p>
-    <p class="iv-source">Ketamine Administration for Pain · p. 1, steps 5–6</p>
-  </details>`;
   function dilutedDoseHTML(ctx,result){
     const label=SmartDilution.ketamineLabel(ctx);
     if(!label||(result.level==='required'&&!result.plan)||
        (result.plan&&(result.plan.final!==label.final||result.plan.total!==label.total||
          result.plan.preparedMl!==label.finalMl)))return '';
-    const showGuide=!result.plan&&['small','consider'].includes(result.level);
-    return `${showGuide?ketamineSlowPush:''}<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
+    return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
       <summary>Diluted dose · ${label.final} mg/mL only</summary>
       ${preparationLine(ctx.medication,result)}
       <div class="diluted-label">
@@ -487,19 +477,7 @@
     if(overlap>0)(panel.closest('#critical')||window).scrollBy(0,Math.ceil(overlap));
   });
   document.addEventListener('toggle',event=>{
-    const panel=event.target;
-    if(!panel.open){
-      if(panel.matches?.('.diluted-dose,.iv-drug-check'))resetDilution(panel);
-      return;
-    }
-    if(!panel.matches?.('.iv-slow-push,.diluted-dose'))return;
-    const group=panel.closest('.dilution');
-    const other=group?.querySelector(panel.matches('.iv-slow-push')?'.diluted-dose':'.iv-slow-push');
-    if(other?.open){
-      other.open=false;
-      if(other.matches('.diluted-dose'))resetDilution(other);
-      for(const box of group.querySelectorAll('.dilution-rights input:checked'))box.checked=false;
-    }
+    if(event.target.matches?.('.diluted-dose,.iv-drug-check')&&!event.target.open)resetDilution(event.target);
   },true);
   window.addEventListener('pagehide',()=>{
     document.querySelectorAll('.diluted-dose,.iv-drug-check').forEach(resetDilution);
@@ -555,7 +533,7 @@
       const html=`<div class="dilution">
         <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${title}</strong>${stockWarning||concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${conversion}${ivCheck}${result.plan?'':`<p class="dilution-info">${conversion?'The slow-push guidance does not establish a fixed concentration.':'No local preparation method is verified in this app.'} Confirm the method with your base hospital.</p>`}${rights}</div>`;
+        ${conversion}${ivCheck}${result.plan?'':`<p class="dilution-info">No local preparation method is verified in this app. Confirm the method with your base hospital.</p>`}${rights}</div>`;
       prompts.push({slot,index,stock,html});
     }
     return {r,prompts};

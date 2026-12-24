@@ -12,9 +12,7 @@ IV and IN analgesia cards are checked independently. Intranasal ketamine is excl
 
 ## Pediatric IV preparation checks
 
-For small pediatric IV ketamine analgesia draws, **IV slow push** summarizes [Ketamine Administration for Pain](https://paramedicportalontario.ca/pluginfile.php/108118/mod_resource/content/2/Ketamine%20Administration%20For%20Pain.pdf), page 1, steps 5–6, for use when a mini-bag is unavailable. This method requires an accurately measurable patient dose. The final strength varies. The adult alternative in step 7 contains a concentration discrepancy and is excluded. The guide has no calculator or fixed amounts. Opening it closes the label calculator and clears its verification and result.
-
-The separate **Diluted dose** panel prompts a local method check before confirmation. A fixed-concentration mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
+For small stock draws, the expanded ketamine panel prompts a local method check before confirmation. A one-line mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
 
 Pediatric fentaNYL analgesia has a combined IV/IN card with an “up to” dose. When the calculated stock draw for that limit is below the small-volume thresholds, the IV dilution check asks for the actual dose and diluted label. It cannot authorize a method, supply a recipe or reveal a diluted administration volume. It clears when closed or recalculated. Lower ordered doses can yield smaller volumes than the displayed limit. Always check the ordered dose separately.
 
