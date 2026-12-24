@@ -43,7 +43,7 @@ async function run(engine){
       assert.equal(await tor.count(),0);
       assert.equal(await jump.count(),0);
     }
-    for(const [age,weight] of [[1/365.25,4],[29/365.25,4],[1,10],[4,18],[7.99,30],[8,24.9],[8,25],[9,23],[13,42],[15,55],[16,56],[17,60],[18,75],[28,80]]){
+    for(const [age,weight] of [[1/365.25,4],[29/365.25,4],[1,10],[4,18],[5,20],[7.99,30],[8,24.9],[8,25],[9,23],[13,42],[15,55],[16,56],[17,60],[18,75],[28,80]]){
       await choose(age,weight);
       assert.equal(await overview.count(),1);
       assert.equal(await page.locator('#critContent .care-pearls').count(),0);
@@ -72,8 +72,10 @@ async function run(engine){
         assert.match(pearls,/under 8 years OR under 25 kg/);
         assert.equal(await section.locator('.bls-pads strong').textContent(),
           age<8||weight<25?'Pediatric pads':'Check device labelling');
-        assert.equal(pearls.includes('2 J/kg → 4 J/kg'),age<8,'Energy depends on age alone');
-        assert.equal(pearls.includes('RBHP or manufacturer energy settings'),age>=8);
+        assert.doesNotMatch(pearls,/Medical arrest · manual defibrillation|2 J\/kg|4 J\/kg|RBHP or manufacturer energy settings/i);
+        assert.equal(await section.locator('.bls-shock').count(),0);
+        assert.equal(await overview.locator('.bls-pads + div dt').textContent(),'Rescue breathing · pulse present');
+        assert.equal(await page.locator('#crit-treatment #defibCard').count(),1,'Keep the full defibrillation card');
       }else{
         assert.equal(await overview.locator('.bls-guide,.bls-sources').count(),0);
         assert.match(pearls,/2-minute cycles/);
