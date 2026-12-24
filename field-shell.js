@@ -400,12 +400,48 @@
       perKg:Number(rule[1]),maximum:Number(limit[1]),dose:Number(dose[1]),repeat:limit[2],
       patch:'Mandatory BHP patch and dosage verification before ketamine.'};
   }
+  // Only a matched, verified method may supply mixing instructions.
+  // A final label or a checked box alone is never a preparation method.
+  function preparationLine(medication,result){
+    if(!['small','consider'].includes(result.level))return '';
+    const {plan,spec}=result;
+    const name=medication==='fentanyl'?'fentaNYL':medication;
+    if(!plan||!spec)return `<p class="iv-prep"><b>IV only</b> · Check the ${name} stock strength, diluent and final volume against your approved local method.</p>`;
+    if(spec.status!==SmartDilution.approval.verified||spec.medication!==medication||
+       spec.route!=='IV'||spec.directive!=='analgesia')return '';
+    const strength=plan.unit+'/mL';
+    return `<div class="iv-prep">
+      <b>IV only</b> · ${plan.stockMl} mL ${name} (${plan.stock} ${strength}) + ${plan.diluentMl} mL ${esc(spec.diluent)} → <b>${plan.preparedMl} mL at ${plan.final} ${strength}</b>.
+      <div>Label the syringe. It contains ${plan.total} ${plan.unit}. Do not administer the entire preparation syringe.</div>
+      ${spec.warnings.map(w=>`<div>${esc(w)}</div>`).join('')}
+      <div>${esc(spec.source)} · ${esc(spec.section)}</div>
+    </div>`;
+  }
+  // The combined IV/IN row gives an upper limit, never an ordered dose.
+  // Its IV checklist must not reuse the ketamine conversion or show a volume.
+  function fentanylCheckHTML(row,draw,result){
+    const age=S.pt?.ageYears;
+    if(row.directiveId!=='analgesia'||row.name!=='FentaNYL IV/IN (1–17 y)'||
+       draw.slot!=='main'||draw.low!==draw.high||!['small','consider'].includes(result.level)||
+       !(age>=1&&age<18)||!row.when||!row.contra||!/^up to [\d.]+ mcg$/.test(row.dose)||
+       CONC.fentanyl.unit!=='mcg/mL'||row.tone!==(age<12?'patch':'pcs'))return '';
+    return `<details class="iv-drug-check">
+      <summary>IV dilution check</summary>
+      ${preparationLine('fentanyl',result)}
+      <p>Does not apply to IN. “Up to” is a limit. Confirm the actual dose in mcg.</p>
+      <label><input type="checkbox" autocomplete="off">
+        <span>I verified the IV dose and final mcg/mL label with my partner${row.tone==='patch'?' and the BHP':''}.</span>
+      </label>
+    </details>`;
+  }
   function dilutedDoseHTML(ctx,result){
     const label=SmartDilution.ketamineLabel(ctx);
     if(!label||(result.level==='required'&&!result.plan)||
-       (result.plan&&result.plan.final!==label.final))return '';
+       (result.plan&&(result.plan.final!==label.final||result.plan.total!==label.total||
+         result.plan.preparedMl!==label.finalMl)))return '';
     return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
       <summary>Diluted dose</summary>
+      ${preparationLine(ctx.medication,result)}
       <div class="diluted-label">
         <strong>Use only if the diluted label matches</strong>
         <div><b>${label.final} mg/mL</b> · ${label.total} mg in ${label.finalMl} mL total</div>
@@ -418,7 +454,8 @@
     </details>`;
   }
   function resetDilution(panel){
-    panel.querySelector('.confirm-dilution').checked=false;
+    panel.querySelector('input[type=checkbox]').checked=false;
+    if(panel.matches('.iv-drug-check'))return;
     panel.querySelector('output').replaceChildren();
   }
   document.addEventListener('change',event=>{
@@ -440,10 +477,10 @@
     if(overlap>0)(panel.closest('#critical')||window).scrollBy(0,Math.ceil(overlap));
   });
   document.addEventListener('toggle',event=>{
-    if(event.target.matches?.('.diluted-dose')&&!event.target.open)resetDilution(event.target);
+    if(event.target.matches?.('.diluted-dose,.iv-drug-check')&&!event.target.open)resetDilution(event.target);
   },true);
   window.addEventListener('pagehide',()=>{
-    document.querySelectorAll('.diluted-dose').forEach(resetDilution);
+    document.querySelectorAll('.diluted-dose,.iv-drug-check').forEach(resetDilution);
   });
   // State lives only on this rendered card. A recomputation always discards
   // checks and any previous confirmation, including hidden views.
@@ -486,7 +523,8 @@
         continue;
       }
       const small=result.level==='small'||result.level==='required';
-      const stockWarning=ctx?.route==='IV'&&ctx.medication==='ketamine'&&['small','consider'].includes(result.level);
+      const ivCheck=fentanylCheckHTML(r,draw,result);
+      const stockWarning=!!ivCheck||ctx?.route==='IV'&&ctx.medication==='ketamine'&&['small','consider'].includes(result.level);
       const heading=result.level==='small'?'Small volume':result.level==='consider'?'Consider dilution':'Dilution required';
       const reason=result.plan?'':result.level==='required'?'Verify the approved preparation method and syringe capacity.':'Small administration volume — verify preparation method.';
       const mismatch=ctx&&Math.abs(ctx.stock*low-ctx.dose)>1e-10;
@@ -495,7 +533,7 @@
       const html=`<div class="dilution">
         <div class="dilution-alert ${small?'urgent':''}"><span class="dilution-title">Smart Dilution Assistant</span><strong>${svg('<path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v1"/>')}${title}</strong>${stockWarning||concise?'':reason}
         ${mismatch?'Displayed dose is rounded. Verify the exact dose and volume.':''}</div>
-        ${conversion}${result.plan?'':`<p class="dilution-info">No local preparation method is verified in this app. Confirm the method with your base hospital.</p>`}${rights}</div>`;
+        ${conversion}${ivCheck}${result.plan?'':`<p class="dilution-info">No local preparation method is verified in this app. Confirm the method with your base hospital.</p>`}${rights}</div>`;
       prompts.push({slot,index,stock,html});
     }
     return {r,prompts};
