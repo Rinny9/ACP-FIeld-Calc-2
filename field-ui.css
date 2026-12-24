@@ -696,7 +696,7 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .dilution-rights input{margin:0;width:22px;height:22px;accent-color:var(--teal)}
 .dilution .iv-prep{margin:8px 0 12px;line-height:1.5;color:var(--text)}
 .iv-prep>div{margin-top:5px;color:var(--mut)}
-.diluted-label{border-left:3px solid var(--amber);padding-left:10px}
+.diluted-label{border-left:3px solid var(--amber);padding-left:10px;margin-bottom:10px}
 .diluted-label strong{display:block;color:var(--amber);font-size:var(--care-copy)}
 .diluted-label b{font-size:calc(var(--care-copy) + 3px)}
 :is(.diluted-dose,.iv-drug-check) label{

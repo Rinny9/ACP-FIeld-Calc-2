@@ -441,12 +441,11 @@
          result.plan.preparedMl!==label.finalMl)))return '';
     return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
       <summary>Diluted dose · ${label.final} mg/mL only</summary>
-      ${preparationLine(ctx.medication,result)}
+      ${result.plan && result.spec ? preparationLine(ctx.medication,result) : ''}
       <div class="diluted-label">
         <strong>Use only if the diluted label matches</strong>
         <div><b>${label.final} mg/mL</b> · ${label.total} mg in ${label.finalMl} mL total</div>
       </div>
-      <p>Mandatory BHP patch. If the authorized dose or label differs, do not use this calculation.</p>
       <label><input type="checkbox" class="confirm-dilution" autocomplete="off">
         <span>I verified the weight-based IV dose and the ${label.final} mg/mL label with my partner and the BHP.</span>
       </label>

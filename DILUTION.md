@@ -12,7 +12,7 @@ IV and IN analgesia cards are checked independently. Intranasal ketamine is excl
 
 ## Pediatric IV preparation checks
 
-For small stock draws, the expanded ketamine panel prompts a local method check before confirmation. A one-line mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
+The expanded ketamine panel places the diluted label directly above the partner and BHP confirmation. A one-line mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
 
 Pediatric fentaNYL analgesia has a combined IV/IN card with an “up to” dose. When the calculated stock draw for that limit is below the small-volume thresholds, the IV dilution check asks for the actual dose and diluted label. It cannot authorize a method, supply a recipe or reveal a diluted administration volume. It clears when closed or recalculated. Lower ordered doses can yield smaller volumes than the displayed limit. Always check the ordered dose separately.
 
