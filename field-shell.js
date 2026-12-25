@@ -11,6 +11,23 @@
   const globalDisplay=document.createElement('div');globalDisplay.id='globalDisplay';globalDisplay.innerHTML=displayControlHTML('global');header.querySelector('.hdr-right').prepend(globalDisplay);
   $('settingsTop').innerHTML=icons.settings;$('settingsTop').setAttribute('aria-label','Settings, service stock and app information');
   const offlineRow=document.createElement('div');offlineRow.className='settingsrow';offlineRow.innerHTML='<div class="sl">Offline pack<small>Source PDFs need internet or downloaded copies</small></div>';offlineRow.append($('offlineStatus'));$('pane-info').querySelector('.inputcard').prepend(offlineRow);
+  // Reflect the existing service-worker status in the header; never infer readiness
+  // from connectivity alone. The original settings control still has its details.
+  const offlineStatus=$('offlineStatus'),offlineBadge=document.createElement('span');
+  offlineBadge.id='fieldOfflineBadge';offlineBadge.setAttribute('role','status');offlineBadge.setAttribute('aria-live','polite');
+  offlineBadge.title='Offline status applies to the in-app pack only; linked PDFs need internet or separately saved copies.';
+  header.querySelector('.subtitle').append(offlineBadge);
+  function syncOfflineBadge(){
+    const raw=offlineStatus.textContent.toLowerCase();
+    const ready=offlinePackReady&&offlineStatus.classList.contains('ready');
+    const unavailable=/failed|upload to github/.test(raw);
+    const state=ready?'ready':unavailable?'unavailable':raw.includes('checking')?'checking':'pending';
+    const label={ready:'Offline ready',unavailable:'Offline unavailable',checking:'Checking offline',pending:'Offline not ready'}[state];
+    if(offlineBadge.dataset.state!==state){offlineBadge.dataset.state=state;offlineBadge.textContent=label;}
+  }
+  new MutationObserver(syncOfflineBadge).observe(offlineStatus,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+  syncOfflineBadge();
+
 
   // Keep one live set of the original inputs. Moving these nodes preserves
   // their input handlers, focus and validation without duplicate patient state.
@@ -708,10 +725,16 @@
   for(const [paneId,tabId]of [['pane-dir','referenceTabs'],['pane-peds','pedsReferenceTabs']]){
     const tabs=document.createElement('div');tabs.className='field-reference-header';tabs.innerHTML=`<div class="field-page-kicker">REFERENCE LIBRARY</div><h1>Find the source.</h1><div id="${tabId}" class="field-reference-tabs" role="group" aria-label="Reference collection"><button type="button" data-reference-pane="dir">Directives</button><button type="button" data-reference-pane="peds">Pediatric charts</button></div>`;$(paneId).prepend(tabs);tabs.querySelectorAll('[data-reference-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.referencePane));
   }
-  const toolsTitle=document.createElement('div');toolsTitle.className='field-page-intro';toolsTitle.innerHTML='<div class="field-page-kicker">PRACTICAL FIELD TOOLS</div><h1>Tools, not clutter.</h1><p>Assessment, infusion and equipment references.</p>';$('pane-tools').prepend(toolsTitle);
   const pedsToolsNav=document.createElement('div');pedsToolsNav.id='pedsToolsNav';pedsToolsNav.className='field-tool-nav';pedsToolsNav.hidden=true;pedsToolsNav.innerHTML='<button type="button" id="pedsToolsBack" class="backbtn"><span aria-hidden="true">‹</span> Back to Tools</button>';$('pane-peds').prepend(pedsToolsNav);
   let toolHomeScroll=0;
-  const baseToolHome=renderToolHome;renderToolHome=function(...args){baseToolHome(...args);const shortcut=document.createElement('button');shortcut.type='button';shortcut.id='pediatricChartsTool';shortcut.className='tool';shortcut.innerHTML='<div class="ti" aria-hidden="true">📖</div><div class="tn">Pediatric charts</div><div class="td">Weight bands · PDC v5.4 reference</div>';shortcut.onclick=()=>{toolHomeScroll=window.scrollY;pedsToolsNav.hidden=false;switchPane('peds');requestAnimationFrame(()=>{if(activePane!=='peds'||pedsToolsNav.hidden)return;window.scrollTo(0,0);if(!$('pane-peds').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('pedsToolsBack').focus({preventScroll:true});});};$('toolHome').querySelector('.toolgrid').prepend(shortcut);};
+  const baseToolHome=renderToolHome;renderToolHome=function(...args){baseToolHome(...args);const shortcut=document.createElement('button');shortcut.type='button';shortcut.id='pediatricChartsTool';shortcut.className='tool';shortcut.innerHTML='<div class="ti" aria-hidden="true">📖</div><div class="tn">Pediatric charts</div><div class="td">Weight bands · PDC v5.4 reference</div>';shortcut.onclick=()=>{toolHomeScroll=window.scrollY;pedsToolsNav.hidden=false;switchPane('peds');requestAnimationFrame(()=>{if(activePane!=='peds'||pedsToolsNav.hidden)return;window.scrollTo(0,0);if(!$('pane-peds').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('pedsToolsBack').focus({preventScroll:true});});};const grid=$('toolHome').querySelector('.toolgrid');
+    const title=document.createElement('h1');title.className='field-tools-title';title.textContent='Tools';$('toolHome').prepend(title);
+    const drip=grid.querySelector('[data-tool-id="drip"]'),dopa=grid.querySelector('[data-tool-id="dopa"]');
+    drip.querySelector('.td').textContent='gtt/sec · gtt/min · mL/hr';
+    dopa.querySelector('.td').textContent='800 mcg/mL · mL/hr & gtt/sec';
+    drip.classList.add('field-infusion-tool');dopa.classList.add('field-infusion-tool');
+    grid.prepend(drip,dopa,shortcut);
+  };
   $('pedsToolsBack').onclick=()=>{pedsToolsNav.hidden=true;switchPane('tools');requestAnimationFrame(()=>{if(activePane!=='tools')return;window.scrollTo(0,toolHomeScroll);$('pediatricChartsTool')?.focus({preventScroll:true});});};
   const baseOpenTool=openTool;openTool=function(id,fromChip){if(!S.tool&&activePane==='tools')toolHomeScroll=window.scrollY;baseOpenTool(id,fromChip);requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool!==id)return;const bar=$('toolView').querySelector('.field-tool-nav');if(bar){const offset=header.getBoundingClientRect().height+$('ptbar').getBoundingClientRect().height;window.scrollTo({top:Math.max(0,bar.getBoundingClientRect().top+window.scrollY-offset),behavior:'instant'});if(!$('toolView').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('allToolsBack')?.focus({preventScroll:true});}});};
   const baseCloseTool=closeTool;closeTool=function(){const id=S.tool;baseCloseTool();requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool)return;window.scrollTo(0,toolHomeScroll);($('toolHome').querySelector(`[data-tool-id="${id}"]`)||$('pediatricChartsTool'))?.focus({preventScroll:true});});};
