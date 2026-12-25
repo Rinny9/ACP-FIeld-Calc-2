@@ -572,22 +572,22 @@
     const alternatePerMin=alternateMinutes?volume*factor/alternateMinutes:null;
     const alternatePerSec=alternatePerMin==null?null:alternatePerMin/60;
     const alternateText=alternatePerSec==null?'':(Number.isInteger(alternatePerSec)?'':'≈ ')+alternatePerSec.toFixed(2).replace(/\.?0+$/,'');
-    // Only a sourced variable administration window gets an alternative;
-    // a dose interval or a minimum duration is not a timing range.
-    const alternate=alternateMinutes?`<div class="timed-bag-alternate" aria-label="Alternate infusion timing">
-      <div class="timed-bag-alt-heading">Alternate timing · same bag / tubing</div>
-      <div class="timed-bag-alt-values"><b>${alternateMinutes} min</b><strong class="num">${alternateText} <span class="timed-bag-unit">gtt/sec</span></strong></div>
-      <p>${Number(alternatePerMin.toFixed(2))} gtt/min · only if locally authorized${alternatePerSec>2?' · hard to count':''}. Verify delivery method.</p>
-    </div>`:'';
+    // Display the already-sourced alternative first, never infer an
+    // alternative from a dosing interval or a minimum duration.
+    const rateOption=(time,value)=>`<div class="timed-bag-rate-option" aria-label="${time} min: ${value} gtt/sec"><span>${time} min</span><strong class="num">${value}</strong></div>`;
+    const timings=alternateMinutes?rateOption(alternateMinutes,alternateText)+rateOption(minutes,rateText):rateOption(minutes,rateText);
+    const details=alternateMinutes?`${alternateMinutes} min: ${Number(alternatePerMin.toFixed(2))} gtt/min · ${minutes} min: ${Number(perMin.toFixed(2))} gtt/min`:`${minutes} min: ${Number(perMin.toFixed(2))} gtt/min`;
     return `<section class="timed-bag" aria-label="Timed IV bag drip-rate reference">
       <div class="timed-bag-values">
-        <div class="timed-bag-rate"><span class="timed-bag-label">${alternateMinutes?`Manual drip · ${minutes} min`:'Manual drip rate'}</span><strong class="num">${rateText} <span class="timed-bag-unit">gtt/sec</span></strong></div>
+        <div class="timed-bag-rate">
+          <span class="timed-bag-label">Manual IV drip · gtt/sec</span>
+          <div class="timed-bag-rate-options${alternateMinutes?' dual':''}">${timings}</div>
+        </div>
       </div>
-      <div class="timed-bag-assumption"><b>IV bag · ${minutes} min · 10 gtt/mL</b><span>${assumption}</span></div>
-      <p class="timed-bag-safety">${esc(shortSafety)}${perSec>2?' · hard to count':''} · verify actual volume / tubing.</p>
+      <div class="timed-bag-assumption"><b>IV bag · 10 gtt/mL</b><span>${assumption}</span></div>
+      <p class="timed-bag-safety">${esc(shortSafety)}${alternateMinutes?' · 2-min timing only if locally authorized':''}${perSec>2?' · '+(alternateMinutes?'both rates hard to count':'hard to count'):''} · verify actual volume / tubing${alternateMinutes?' and delivery method':''}.</p>
       <div class="timed-bag-details">
-        ${alternate}
-        <p><b>${Number(perMin.toFixed(2))} gtt/min</b> · calculated from volume × drop factor ÷ minutes.</p>
+        <p><b>${details}</b> · calculated from volume × drop factor ÷ minutes.</p>
         <p>${esc(extra)}</p>
         <p>Approximate arithmetic only. Confirm actual final volume (including added drug and bag overfill), tubing and elapsed time; use Tools → IV Drip Rate if volume or time differs. ${srcLink(reference)}</p>
       </div>
