@@ -903,28 +903,28 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
   border-radius:10px;background:var(--card);color:var(--text);font-size:var(--care-label);line-height:1.4;
 }
 .timed-bag-values{display:grid;gap:8px;align-items:start;border-top:1px solid var(--border);padding-top:9px;min-width:0}
-.timed-bag-values.has-draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.timed-bag-values.has-draw{grid-template-columns:minmax(0,1fr)}
 .field-interface .care-dose .timed-bag-values :is(.rml,.rlM){
   margin:0;padding:0;border:0;min-width:0;overflow-wrap:anywhere;
 }
 .timed-bag-rate{min-width:0;color:var(--teal);overflow-wrap:anywhere}
-.timed-bag-values.has-draw .timed-bag-rate{border-left:1px solid var(--border);padding-left:9px}
+.timed-bag-values.has-draw .timed-bag-rate{border-top:1px solid var(--border);padding-top:9px}
 .timed-bag-label{display:block;font-weight:650;color:var(--teal);margin-bottom:4px}
-.timed-bag-rate>strong{display:block;font-size:calc(var(--care-value) - 3px);line-height:1.2;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.timed-bag-unit{font-size:.82em;white-space:nowrap}
+.timed-bag-rate-options{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.timed-bag-rate-options.dual{grid-template-columns:repeat(2,minmax(0,1fr))}
+.timed-bag-rate-option{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;min-width:0}
+.timed-bag-rate-option+ .timed-bag-rate-option{border-left:1px solid var(--border);padding-left:9px}
+.timed-bag-rate-option>span{font-size:var(--care-label);font-weight:650;color:var(--mut);white-space:nowrap}
+.timed-bag-rate-option>strong{font-size:calc(var(--care-value) - 3px);line-height:1.2;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .timed-bag-assumption{display:flex;flex-wrap:wrap;gap:3px 12px;margin:9px 0 0;color:var(--mut)}
 .timed-bag-assumption b{color:var(--text)}
 .timed-bag-safety,.timed-bag-details p{color:var(--mut);margin:5px 0 0;overflow-wrap:anywhere}
 .timed-bag-details{border-top:1px solid var(--border);margin-top:9px;padding-top:4px}
 body:not(.reference-view) #pane-calc .timed-bag-details,
 #critical.crit-compact .timed-bag-details{display:none}
-@container (max-width:240px){
-  .timed-bag-values.has-draw{grid-template-columns:1fr}
-  .timed-bag-values.has-draw .timed-bag-rate{border-left:0;padding-left:0}
-}
+/* Draw volume is full width; the time-labelled rate row follows it. */
 .field-interface .care-dose .timed-bag-values.has-draw :is(.rml,.rlM){grid-column:1;grid-row:1}
-.timed-bag-values.has-draw .timed-bag-rate{grid-column:2;grid-row:1}
-@container (max-width:240px){.timed-bag-values.has-draw .timed-bag-rate{grid-column:1;grid-row:2}}
+.timed-bag-values.has-draw .timed-bag-rate{grid-column:1;grid-row:2}
 
 /* TXA route alternatives use the existing route cards and a shared maximum. */
 .field-interface .txa-route-choice{
@@ -940,16 +940,3 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
   color:var(--teal);font-size:calc(var(--care-value) - 3px);line-height:1.2;
   font-weight:800;letter-spacing:-.5px
 }
-
-/* Optional, source-supported second timing stays inside Show Details. */
-.timed-bag-alternate{
-  margin:6px 0 9px;padding:9px 11px;border:1px solid var(--border);
-  border-radius:10px;background:var(--card);min-width:0
-}
-.timed-bag-alt-heading{color:var(--teal);font-size:var(--care-label);font-weight:700}
-.timed-bag-alt-values{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
-  gap:8px;align-items:baseline;margin-top:5px;font-size:calc(var(--care-label) + 4px)
-}
-.timed-bag-alt-values strong{color:var(--teal);font-size:calc(var(--care-value) - 4px);line-height:1.25;overflow-wrap:anywhere}
-.timed-bag-alternate p{color:var(--amber);font-size:var(--care-label);line-height:1.4;margin:4px 0 0}
