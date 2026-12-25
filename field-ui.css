@@ -892,3 +892,17 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
 
 /* Critical care is an immediate Calculator entry, including in search results. */
 .home-directory #homeOpenCritical{margin:10px 0 14px}.home-directory #homeOpenCritical.compact-critical-action{min-height:44px;padding:8px 12px}.home-directory #homeOpenCritical.compact-critical-action small{display:none}
+
+/* Timed IV bag math appears in the same dose card in both Calculator views. */
+.field-interface .timed-bag,.field-interface .timed-bag-note{
+  margin:9px 0 8px;padding:9px 10px;border:1px solid var(--border);
+  border-radius:10px;background:var(--card2,var(--card));color:var(--text);
+  font-size:var(--care-label);line-height:1.4;min-width:0;
+}
+.timed-bag-heading{font-weight:800;color:var(--text);margin-bottom:4px}
+.timed-bag-rate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 8px;align-items:center;padding:5px 0;border-top:1px solid var(--border)}
+.timed-bag-rate>span:first-child{grid-row:span 2;color:var(--text)}
+.timed-bag-rate>strong{font-size:calc(var(--care-label) + 4px);line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
+.timed-bag-rate>span:last-child,.timed-bag p{color:var(--mut)}
+.timed-bag p{margin:5px 0 0;overflow-wrap:anywhere}
+@media(max-width:350px){.timed-bag-rate{grid-template-columns:1fr}.timed-bag-rate>span:first-child{grid-row:auto}}
