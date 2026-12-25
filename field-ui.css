@@ -925,3 +925,18 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
 .field-interface .care-dose .timed-bag-values.has-draw :is(.rml,.rlM){grid-column:1;grid-row:1}
 .timed-bag-values.has-draw .timed-bag-rate{grid-column:2;grid-row:1}
 @container (max-width:240px){.timed-bag-values.has-draw .timed-bag-rate{grid-column:1;grid-row:2}}
+
+/* TXA route alternatives use the existing route cards and a shared maximum. */
+.field-interface .txa-route-choice{
+  margin:11px 0 -5px;color:var(--mut);font-size:var(--care-label);font-weight:650
+}
+.field-interface .txa-route-choice b{color:var(--text)}
+.field-interface .txa-im-note{
+  grid-column:1/-1;margin:6px 0 0;color:var(--mut);font-size:var(--care-label);
+  font-weight:550;line-height:1.4
+}
+/* Route draw cells and non-route draw cells share the same prominent values. */
+.field-interface .care-dose .timed-bag-values.has-draw :is(.rml,.rlM){
+  color:var(--teal);font-size:calc(var(--care-value) - 3px);line-height:1.2;
+  font-weight:800;letter-spacing:-.5px
+}

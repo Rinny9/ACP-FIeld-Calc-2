@@ -586,7 +586,19 @@
   rowHTML=function(r){
     const lidocaineAlternative=r.name==='Lidocaine (if not amiodarone)';
     const lidocaineStock=`lidocaine: ${fmt(CONC.lidocaine.v)} mg/mL`;
-    const displayRow=lidocaineAlternative?{...r,ml:r.ml?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),ml2:r.ml2?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),concentrationDetails:r.ml?lidocaineStock:''}:r;
+    // PCS p.236 lists IV and IM as alternative routes for the same TXA
+    // dose; CD p.72 prefers IV if initiation does not delay transport.
+    // Duplicate only the existing calculated dose/draw in display rows.
+    const txaRoutes=r.treatment&&r.directiveId==='txa'&&r.name==='TXA — traumatic hemorrhage (auxiliary)'&&r.dose==='1,000 mg (1 g)'&&!!r.ml;
+    const calciumDraw=r.treatment&&r.directiveId==='hyperk'&&r.name==='Calcium gluconate 10% — hyperkalemia'&&r.dose==='1 g (10 mL) over 2–3 min';
+    let displayRow=lidocaineAlternative?{...r,ml:r.ml?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),ml2:r.ml2?.replace(' of 2%',` @ ${fmt(CONC.lidocaine.v)} mg/mL`),concentrationDetails:r.ml?lidocaineStock:''}:r;
+    if(txaRoutes)displayRow={...r,dose:null,ml:null,concentrationDetails:concentrationDetails(r),lines:[
+      {l:'IV · preferred if no transport delay',d:r.dose,m:r.ml},
+      {l:'IM · alternative',d:r.dose,m:r.ml}
+    ]};
+    // Extract the already-present PCS volume into the same visual draw slot
+    // as amiodarone/TXA; the clinical engine and timing remain intact.
+    if(calciumDraw)displayRow={...r,dose:'1 g over 2–3 min',ml:drawMl(10)};
     const {r:card,prompts}=r.treatment?dilutionDisplay(displayRow):{r:displayRow,prompts:[]};
     // Both vascular doses share the route in the heading. Strip the redundant
     // first-dose suffix only from the display copy, after dilution checks.
@@ -626,11 +638,19 @@
       const element=template.content.querySelector('.row');
       if(arrestVascular)element.querySelector('.rname').firstChild.textContent=r.name+' '+ARREST_VASCULAR_ROUTE+' ';
       careLayout(element,displayCard);
+      if(txaRoutes){
+        const routeGroup=element.querySelector('.rlines');
+        routeGroup.insertAdjacentHTML('beforebegin','<div class="txa-route-choice">Choose IV <b>or</b> IM · one dose total</div>');
+        const im=routeGroup.querySelectorAll('.rline')[1];
+        const label=im.querySelector('.draw-label');
+        if(label)label.textContent='Total IM draw';
+        im.insertAdjacentHTML('beforeend','<p class="txa-im-note">Confirm local injection-site volume limits.</p>');
+      }
       const timedBag=timedBagRateHTML(r);
       if(timedBag){
         // Pair the unchanged stock-draw node with the rate in the dose block.
         // Keep eligibility, patch, dilution checks and the volume/time assumption visible.
-        const anchor=r.directiveId==='analgesia'?element.querySelector('.rline'):element.querySelector('.rmain');
+        const anchor=(r.directiveId==='analgesia'||txaRoutes)?element.querySelector('.rline'):element.querySelector('.rmain');
         if(anchor){
           if(timedBag.includes('class="timed-bag"')){
             anchor.classList.remove('care-pair');
