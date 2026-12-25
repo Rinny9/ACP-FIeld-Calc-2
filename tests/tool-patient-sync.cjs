@@ -30,17 +30,17 @@ const server=http.createServer((req,res)=>{
         const rows=await chart.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[
           Number(row.dataset.dose),Number(row.cells[1].textContent),Number(row.cells[2].firstChild.textContent)
         ]));
-        assert.deepEqual(rows,[2,5,10,15,20].map((d,i)=>[d,flows[i],Math.round(flows[i]*100/60)/100]));
+        assert.deepEqual(rows,[5,10,15,20].map((d,i)=>[d,flows[i],Math.round(flows[i]*100/60)/100]));assert.equal(await chart.locator('tr[data-dose="2"]').count(),0);assert.doesNotMatch(await chart.textContent(),/Ref only|2 mcg\/kg\/min/);assert.match(await chart.innerText(),/60 gtt\/mL microdrip only/);
       };
       await page.locator('#ageIn').fill('28');await page.locator('#wtIn').fill('80');
       await tools();await open('dopa');
-      await assertDopamineRates(80,[12,30,60,90,120]);
+      await assertDopamineRates(80,[30,60,90,120]);
       await edit('#wtIn','40');
       assert.equal(await page.locator('#toolView').innerText(),'');
       assert.match(await page.locator('#toolPatientNotice').innerText(),/Patient updated.*DOPamine Drip/);
       assert.equal(await page.evaluate(()=>S.tool),null);
       await open('dopa');
-      await assertDopamineRates(40,[6,15,30,45,60]);
+      await assertDopamineRates(40,[15,30,45,60]);
       assert.equal(await page.locator('#toolPatientNotice').count(),0);
       await edit('#ageIn','10');
       assert.match(await page.locator('#toolPatientNotice').innerText(),/DOPamine Drip/);
@@ -78,17 +78,24 @@ const server=http.createServer((req,res)=>{
       assert.match(await page.locator('#toolView').innerText(),/Enter a weight on the Calculator tab/);
       assert.equal(await page.locator('#toolView .dopamine-chart').count(),0,'Missing weight must not display calculated DOPamine rows');
       assert.doesNotMatch(await page.locator('#toolView').innerText(),/\b2 mcg\/kg\/min|\d+ mL\/hr/);
-      await page.evaluate(()=>{S.ageVal=1;S.wtVal=5;recompute();openTool('dopa');});
+      await page.evaluate(()=>{S.ageVal=1;S.wtVal=2;recompute();openTool('dopa');});
       const low=page.locator('#toolView .dopamine-chart');
       assert.match(await low.innerText(),/Below 1 gtt/);
-      assert.equal(await low.locator('tr[data-dose="2"] td').first().innerText(),'0.75');
-      assert.equal(await low.locator('tr[data-dose="2"] td').last().innerText(),'—');
+      assert.equal(await low.locator('tr[data-dose="5"] td').first().innerText(),'0.75');
+      assert.equal(await low.locator('tr[data-dose="5"] td').last().innerText(),'—');
       for(const [id,age,weight,show] of [['rosc',7,20,false],['rosc',8,24,true],['brady',17,55,false],['cshock',17,55,false],['cshock',18,60,true],['brady',20,null,false],['rosc',20,10,false]]){
         await page.evaluate(([id,age,weight])=>{S.ageVal=age;S.wtVal=weight;recompute();switchPane('critical');selectCriticalPath(id);},[id,age,weight]);
         assert.equal(await page.locator('#crit-treatment .dopamine-chart').count(),Number(show),id+' '+age+' '+weight);
       }
+      // Screenshot scenario: the shared Critical and Tools chart must present
+      // only four existing calculation rows with the same values at 98 kg.
+      await page.evaluate(()=>{S.ageVal=28;S.wtVal=98;recompute();switchPane('critical');selectCriticalPath('cshock');});
+      const criticalChart=page.locator('#crit-treatment .dopamine-chart');
+      assert.deepEqual(await criticalChart.locator('tbody tr').evaluateAll(rows=>rows.map(r=>[Number(r.dataset.dose),Number(r.cells[1].textContent),Number(r.cells[2].firstChild.textContent)])),[[5,37,.62],[10,74,1.23],[15,110,1.83],[20,147,2.45]]);
+      assert.match(await criticalChart.innerText(),/98 kg/);assert.match(await criticalChart.innerText(),/60 gtt\/mL microdrip only/);
+      assert.doesNotMatch(await criticalChart.textContent(),/Ref only|2 mcg\/kg\/min/);assert.equal(await criticalChart.locator('tr[data-dose="2"]').count(),0);
       assert.deepEqual(errors,[]);
-      console.log(`PASS ${engine}: DOPamine 2/5/10/15/20 controller and gravity rates and weight gate, patient-dependent Tools invalidation, current-weight recalculation, retained independent inputs, TBSA mode and low-rate drip guard.`);
+      console.log(`PASS ${engine}: DOPamine 5/10/15/20 controller and gravity rates and weight gate, patient-dependent Tools invalidation, current-weight recalculation, retained independent inputs, TBSA mode and low-rate drip guard.`);
     }finally{await browser.close();}
   }
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());

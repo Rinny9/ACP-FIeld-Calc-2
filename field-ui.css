@@ -835,8 +835,6 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
 .dopamine-chart th+th,.dopamine-chart td{border-left:1px solid var(--border)}
 .dopamine-chart tbody :is(th,td){border-top:1px solid var(--border)}
 .dopamine-chart tbody th,.dopamine-chart summary{color:var(--teal)}
-.dopamine-chart tr[data-dose="2"]{background:var(--amber-dim)}
-.dopamine-chart tr[data-dose="2"] th,.dopamine-chart tr[data-dose="2"] th span{color:var(--amber)}
 .dopamine-chart tr[data-dose="5"] th span{color:var(--teal)}
 .dopamine-chart table span{
   display:block;margin-top:2px;color:var(--mut);font-size:min(calc(12px * var(--clinical-scale)),5.1cqi);
