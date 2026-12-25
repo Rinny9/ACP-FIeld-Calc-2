@@ -48,6 +48,7 @@
   };
   const problemIcon=id=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${problemIcons[id]||problemIcons.arrest}</svg>`;
   let container, browse, detail, search, directoryList, count;
+  let criticalReturn=null;
 
   function shellSync(){ if(typeof ui.sync==='function')ui.sync(); }
   function rememberScroll(){
@@ -73,9 +74,9 @@
       </details>
       <div class="home-heading"><div><div class="field-page-kicker" id="homeBrowseKicker">FIELD WORKSPACE</div><h1 id="homeBrowseTitle" tabindex="-1">What do you need?</h1><p id="homeBrowseDescription">Search or browse by category.</p></div></div>
       <div class="home-search"><label for="homeSearch">Find a medical directive or medication</label><input id="homeSearch" type="search" inputmode="search" autocomplete="off" placeholder="Find a medical directive or medication" style="font-size:16px"><button class="home-action" type="button" id="homeClearSearch" hidden>Clear search</button></div>
+        <button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Open Critical care<small>Condition-specific treatment and airway references</small></span>${problemIcon('arrest')}</button>
       <div id="homeSearchResults" class="home-search-results" hidden><div class="home-directory-toolbar"><button type="button" class="home-back" id="homeProblemBack" data-home-start hidden>‹ All categories</button><p id="homeDirectoryCount" role="status" aria-live="polite"></p><button class="home-action" type="button" id="homeDirectoryCalculations" data-home-all>All calculations</button></div><div id="homeDirectiveList"></div></div>
       <div id="homeProblemStart" class="home-problem-start">
-        <button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Open Critical care<small>Condition-specific treatment and airway references</small></span>${problemIcon('arrest')}</button>
         <div class="home-problem-heading"><h2>Medical directives</h2><button type="button" class="home-back" data-home-browse>Browse all ${directives.length} A–Z</button></div>
         <div class="home-problem-grid" id="homeProblemGrid">${homeGroups.map(group=>`
           <button type="button" class="home-problem-tile" data-home-group="${group.id}">
@@ -98,12 +99,13 @@
     container.querySelector('#homeClearSearch').addEventListener('click',()=>{state.query='';search.value='';renderDirectory();search.focus({preventScroll:true});});
     container.addEventListener('click',event=>{
       const button=event.target.closest('button');if(!button||!container.contains(button))return;
-      if(button.dataset.homeDirective)openDirective(button.dataset.homeDirective,button.dataset.medications?.split('|'));
+      if(button.dataset.homeDirective)openCondition(button.dataset.homeDirective,button.dataset.medications?.split('|')||[]);
       else if(button.id==='homeDetails')applyViewMode(S.viewMode==='field'?'reference':'field');
       else if(button.hasAttribute('data-home-back'))returnFromDetail();
       else if(button.hasAttribute('data-home-start'))goHome();
       else if(button.hasAttribute('data-home-browse'))browseDirectives();
       else if(button.hasAttribute('data-home-critical'))openCriticalCare();
+      else if(button.hasAttribute('data-home-care-path'))openCondition(state.selectedId,[],true);
       else if(button.dataset.homeGroup)showBrowse('directory',homeGroups.find(g=>g.id===button.dataset.homeGroup));
       else if(button.hasAttribute('data-home-all'))showAllCalculations();
       else if(button.hasAttribute('data-home-edit'))editPatient();
@@ -194,6 +196,7 @@
     container.querySelector('#homeBrowseDescription').textContent=directory?'Core directives first, then auxiliary. Each section is A–Z.':'Search or browse by category.';
     container.querySelector('#homeBrowseKicker').textContent=directory?'DIRECTIVE DIRECTORY':'FIELD WORKSPACE';
     container.querySelector('#homeProblemStart').hidden=showResults;
+    container.querySelector('#homeOpenCritical').classList.toggle('compact-critical-action',showResults);
     container.querySelector('#homeSearchResults').hidden=!showResults;
     container.querySelector('#homeProblemBack').hidden=!directory;
     container.querySelector('#homeDirectoryCalculations').hidden=!directory;
@@ -293,6 +296,7 @@
         <button type="button" id="homeDetails" class="calc-details-toggle" aria-controls="homeDetailBody" aria-expanded="${show}">${show?'Hide Details':'Show Details'}</button>
       </div>
       <h1 id="homeDetailTitle" tabindex="-1">${esc(d.n)}</h1>
+      ${criticalIds[d.id]?'<button type="button" class="home-action" data-home-care-path>Open care pathway</button>':''}
     </div>`;
     let html=`<p class="directive-meta">${d.tag==='core'?'ACP core':'Auxiliary'} · ${esc(d.pg)}</p><p class="care-indication">${esc(d.ind)}</p>${action}`;
     const rows=homeTreatmentRows(d,data.rows);
@@ -375,6 +379,30 @@
     alignBelowPatient(fits?heading:detail.querySelector('.home-calculations > p'));
     card.focus({preventScroll:true});
   }
+  function openCondition(id,medications=[],fromDetail=false){
+    if(!medications.length&&criticalIds[id]&&CRIT_PATHS.some(p=>p.id===criticalIds[id])){
+      rememberScroll();
+      criticalReturn={mode:state.mode,group:state.group,id,fromDetail};
+      switchPane('critical');
+      selectCriticalPath(criticalIds[id]);
+      setCriticalDetails(false);
+      $('critical').scrollTop=0;
+      $('critChange').focus({preventScroll:true});
+      return true;
+    }
+    return openDirective(id,medications);
+  }
+  function returnFromCritical(){
+    const back=criticalReturn;criticalReturn=null;
+    if(!back){goHome();return;}
+    // Restore the exact directory/search or dose-card location, including patient state.
+    if(back.fromDetail){
+      openDirective(back.id,state.medications);return;
+    }
+    state.selectedId=back.id;
+    showBrowse(back.mode,back.group);
+    requestAnimationFrame(()=>{if(back.id)container.querySelector('[data-home-directive="'+back.id+'"]')?.focus({preventScroll:true});else container.querySelector('#homeOpenCritical')?.focus({preventScroll:true});});
+  }
   function openDirective(id,medications=[]){
     if(!DIR.some(d=>d.id===id))return false;
     rememberScroll();if(state.mode==='start'||state.mode==='directory')state.returnMode=state.mode;
@@ -408,12 +436,12 @@
       if(!document.activeElement?.closest('#fieldPatientControls'))target.focus({preventScroll:true});
     });
   }
-  function goHome(){showBrowse('start');}
+  function goHome(){criticalReturn=null;showBrowse('start');}
   function browseDirectives(){showBrowse('directory');}
   function returnFromDetail(){showBrowse(state.returnMode,state.group);}
   function openCriticalCare(groupId){
     if(groupId&&!CRIT_GROUPS.some(group=>group.id===groupId))return;
-    rememberScroll();switchPane('critical');
+    rememberScroll();criticalReturn={mode:state.mode,group:state.group,id:null,fromDetail:false};switchPane('critical');
     // Only an explicit category click chooses a group. Patient entry and the
     // generic Critical CTA never infer a condition from age or weight.
     if(groupId)selectCriticalGroup(groupId);
@@ -456,6 +484,7 @@
     const before=S.pt,result=base.newPatient.apply(this,args);
     // Accepted resets rebuild S.pt; cancelling leaves the encounter untouched.
     if(S.pt!==before&&S.ageVal==null&&S.wtVal==null&&S.tool==null){
+      criticalReturn=null;
       Object.assign(state,{medications:[],mode:'start',group:null,query:'',selectedId:null,startScroll:0,directoryScroll:0,detailScroll:{},returnMode:'start'});
       // Inactive views can still hold the last rendered patient cards.
       detail?.replaceChildren();
@@ -469,7 +498,7 @@
   // Keep the shell's accepted-reset navigation/focus cleanup. Its handler calls the
   // wrapped global function; only a directly bound legacy handler needs repair.
   if(resetButton.onclick===base.newPatient)resetButton.onclick=window.newPatient;
-  Object.assign(ui,{problemIcon,goHome,browseDirectives,openDirective,showAllCalculations,openCriticalCare});
+  Object.assign(ui,{problemIcon,goHome,browseDirectives,openDirective,showAllCalculations,openCriticalCare,returnFromCritical});
   Object.defineProperty(ui,'directoryState',{configurable:true,get:()=>({mode:state.mode,query:state.query,selectedId:state.selectedId,startScroll:state.startScroll,directoryScroll:state.directoryScroll,returnMode:state.returnMode})});
   // Exposed for read-only regression checks; values still come from the shared
   // engine, never from an alternate formula or hand-copied dose table.
