@@ -940,3 +940,16 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
   color:var(--teal);font-size:calc(var(--care-value) - 3px);line-height:1.2;
   font-weight:800;letter-spacing:-.5px
 }
+
+/* Optional, source-supported second timing stays inside Show Details. */
+.timed-bag-alternate{
+  margin:6px 0 9px;padding:9px 11px;border:1px solid var(--border);
+  border-radius:10px;background:var(--card);min-width:0
+}
+.timed-bag-alt-heading{color:var(--teal);font-size:var(--care-label);font-weight:700}
+.timed-bag-alt-values{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);
+  gap:8px;align-items:baseline;margin-top:5px;font-size:calc(var(--care-label) + 4px)
+}
+.timed-bag-alt-values strong{color:var(--teal);font-size:calc(var(--care-value) - 4px);line-height:1.25;overflow-wrap:anywhere}
+.timed-bag-alternate p{color:var(--amber);font-size:var(--care-label);line-height:1.4;margin:4px 0 0}

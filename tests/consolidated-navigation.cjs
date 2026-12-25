@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('
 const root=path.resolve(__dirname,'..');
 const original=execFileSync('git',['show','b460e3545680cecc5d08b5aa9425e71e8e0335ee:index.html'],{cwd:root,encoding:'utf8'});
 const current=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const norm=s=>s.replaceAll('2026.12.25.4','2026.12.24.5').replace("if(window.FIELD_UI?.returnFromCritical)FIELD_UI.returnFromCritical();else ",'');
+const norm=s=>s.replaceAll('2026.12.25.5','2026.12.24.5').replace("if(window.FIELD_UI?.returnFromCritical)FIELD_UI.returnFromCritical();else ",'');
 assert.equal(norm(current),original,'Only build IDs and Escape navigation change in index, clinical engine unchanged');
 assert.equal(fs.readFileSync(path.join(root,'dilution.js'),'utf8'),execFileSync('git',['show','HEAD:dilution.js'],{cwd:root,encoding:'utf8'}));
 const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
