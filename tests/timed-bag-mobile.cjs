@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://local
  const check=async(sel,rate)=>{
   const card=p.locator(sel+' .timed-bag');assert.ok(await card.isVisible());assert.ok((await card.textContent()).includes(rate));
   const overflow=await card.evaluate(el=>[el,...el.querySelectorAll('*')].some(n=>n.clientWidth>0&&n.scrollWidth>n.clientWidth+2));assert.equal(overflow,false,'No clipped or horizontal scrolling text');
-  assert.ok(await card.evaluate(el=>!el.closest('details')));
+  assert.ok(await card.evaluate(el=>!el.closest('details')));assert.ok(await card.locator('.timed-bag-values.has-draw :is(.rml,.rlM)').isVisible(),'Every timed rate is paired with draw volume');if(size.width===390){const pair=await card.locator('.timed-bag-values').evaluate(el=>{const a=el.querySelector('.rml,.rlM').getBoundingClientRect(),b=el.querySelector('.timed-bag-rate').getBoundingClientRect();return {dx:b.left-a.left,dy:b.top-a.top};});assert.ok(pair.dx>0&&Math.abs(pair.dy)<5,'Draw and drip-rate are aligned left to right');}
   assert.equal(await card.locator('.timed-bag-details').isVisible(),false);
   assert.ok(await card.locator('.timed-bag-assumption').isVisible());assert.ok(await card.locator('.timed-bag-safety').isVisible());
   const toggle=sel==='#crit-treatment'?'#critDetails':'#homeDetails';
@@ -22,8 +22,8 @@ const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://local
  await p.goto(url);if(size.width===320)await p.evaluate(()=>applyLargeText(true));
  await p.fill('#ageIn','35');await p.fill('#wtIn','80');await click('#patientDone');
  await lookup('txa','txa');await check('#homeDirectiveDetail','2 gtt/sec');
- const txa=p.locator('#homeDirectiveDetail .timed-bag');assert.ok(await txa.locator('.timed-bag-values .rml').isVisible());assert.ok(!(await txa.textContent()).includes('1.67 gtt/sec'));
- const pos=await txa.locator('.timed-bag-values').evaluate(el=>{let a=el.querySelector('.rml').getBoundingClientRect(),b=el.querySelector('.timed-bag-rate').getBoundingClientRect();return {a:a.top,b:b.top,ax:a.left,bx:b.left};});if(size.width===390){assert.ok(Math.abs(pos.a-pos.b)<5);assert.ok(pos.bx>pos.ax);}
+ const txa=p.locator('#homeDirectiveDetail .timed-bag');const txaRows=p.locator('#homeDirectiveDetail .care-row .rline');assert.equal(await txaRows.count(),2);assert.ok((await txaRows.nth(0).locator('.rlL').textContent()).includes('IV'));assert.ok((await txaRows.nth(1).locator('.rlL').textContent()).includes('IM'));assert.equal(await txaRows.nth(1).locator('.timed-bag').count(),0);assert.ok((await txaRows.nth(1).locator('.rlM').textContent()).includes('10 mL'));assert.ok(await txa.locator('.timed-bag-values .rlM').isVisible());assert.ok(!(await txa.textContent()).includes('1.67 gtt/sec'));
+ const pos=await txa.locator('.timed-bag-values').evaluate(el=>{let a=el.querySelector('.rlM').getBoundingClientRect(),b=el.querySelector('.timed-bag-rate').getBoundingClientRect();return {a:a.top,b:b.top,ax:a.left,bx:b.left};});if(size.width===390){assert.ok(Math.abs(pos.a-pos.b)<5);assert.ok(pos.bx>pos.ax);}
  await lookup('amiodarone','tachy');await check('#homeDirectiveDetail','0.88 gtt/sec');await click('[data-home-care-path]');await check('#crit-treatment','0.88 gtt/sec');
  await lookup('calcium gluconate','hyperk');await check('#homeDirectiveDetail','3.33 gtt/sec');await click('[data-home-care-path]');await check('#crit-treatment','3.33 gtt/sec');
  await lookup('ketamine','analgesia');await check('#homeDirectiveDetail','2.78 gtt/sec');
