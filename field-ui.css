@@ -938,3 +938,21 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
   color:var(--teal);font-size:calc(var(--care-value) - 3px);line-height:1.2;
   font-weight:800;letter-spacing:-.5px
 }
+
+/* Compact launch surfaces: no changes to clinical cards or their values. */
+.field-interface .field-header .subtitle{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px}
+#fieldOfflineBadge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;line-height:1.4;white-space:nowrap;color:var(--mut)}
+#fieldOfflineBadge::before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+#fieldOfflineBadge[data-state="ready"]{color:var(--teal)}
+#fieldOfflineBadge[data-state="pending"],#fieldOfflineBadge[data-state="unavailable"]{color:var(--amber)}
+#homeDirectoryBrowse>.home-search{margin-top:0;margin-bottom:9px}
+#homeDirectoryBrowse>.home-critical-action{padding:9px 14px;min-height:58px;margin-bottom:10px}
+#homePatientSummary{margin:0 0 10px}
+#homePatientSummary .patient-summary-heading{min-height:44px;padding:6px var(--summary-pad)}
+#homePatientSummary .patient-vitals{padding-top:0;padding-bottom:8px}
+#homePatientSummary .patient-vitals>span{font-size:calc(12px * var(--clinical-scale));line-height:1.25}
+#homePatientSummary .patient-vitals b{font-size:calc(clamp(18px,5vw,21px) * var(--clinical-scale));line-height:1.25}
+.field-tools-title{font-size:calc(21px * var(--clinical-scale));font-weight:800;line-height:1.25;margin:0 0 12px}
+.field-interface #toolHome .tool{min-height:96px;padding:12px}
+.field-interface #toolHome .field-infusion-tool{border-color:var(--teal);background:var(--blue-dim)}
+.field-interface #toolHome .field-infusion-tool .tn{color:var(--teal)}
