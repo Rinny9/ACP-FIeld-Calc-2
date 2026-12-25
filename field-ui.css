@@ -893,16 +893,35 @@ body:not(.reference-view) :is(#homeDetailBody,#results) :is(.crit-extra,.directi
 /* Critical care is an immediate Calculator entry, including in search results. */
 .home-directory #homeOpenCritical{margin:10px 0 14px}.home-directory #homeOpenCritical.compact-critical-action{min-height:44px;padding:8px 12px}.home-directory #homeOpenCritical.compact-critical-action small{display:none}
 
-/* Timed IV bag math appears in the same dose card in both Calculator views. */
-.field-interface .timed-bag,.field-interface .timed-bag-note{
-  margin:9px 0 8px;padding:9px 10px;border:1px solid var(--border);
-  border-radius:10px;background:var(--card2,var(--card));color:var(--text);
-  font-size:var(--care-label);line-height:1.4;min-width:0;
+/* Timed infusion rates share the stock-draw area, without a second card. */
+.field-interface .care-dose :is(.rmain,.rline).timed-bag-dose{
+  display:flex;flex-direction:column;align-items:stretch;
 }
-.timed-bag-heading{font-weight:800;color:var(--text);margin-bottom:4px}
-.timed-bag-rate{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 8px;align-items:center;padding:5px 0;border-top:1px solid var(--border)}
-.timed-bag-rate>span:first-child{grid-row:span 2;color:var(--text)}
-.timed-bag-rate>strong{font-size:calc(var(--care-label) + 4px);line-height:1.2;color:var(--text);font-variant-numeric:tabular-nums}
-.timed-bag-rate>span:last-child,.timed-bag p{color:var(--mut)}
-.timed-bag p{margin:5px 0 0;overflow-wrap:anywhere}
-@media(max-width:350px){.timed-bag-rate{grid-template-columns:1fr}.timed-bag-rate>span:first-child{grid-row:auto}}
+.field-interface .timed-bag{margin:6px 0 0;padding:0;min-width:0;font-size:var(--care-label);line-height:1.35}
+.field-interface .timed-bag-note{
+  margin:9px 0 8px;padding:9px 10px;border:1px solid var(--border);
+  border-radius:10px;background:var(--card);color:var(--text);font-size:var(--care-label);line-height:1.4;
+}
+.timed-bag-values{display:grid;gap:8px;align-items:start;border-top:1px solid var(--border);padding-top:9px;min-width:0}
+.timed-bag-values.has-draw{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.field-interface .care-dose .timed-bag-values :is(.rml,.rlM){
+  margin:0;padding:0;border:0;min-width:0;overflow-wrap:anywhere;
+}
+.timed-bag-rate{min-width:0;color:var(--teal);overflow-wrap:anywhere}
+.timed-bag-values.has-draw .timed-bag-rate{border-left:1px solid var(--border);padding-left:9px}
+.timed-bag-label{display:block;font-weight:650;color:var(--teal);margin-bottom:4px}
+.timed-bag-rate>strong{display:block;font-size:calc(var(--care-value) - 3px);line-height:1.2;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.timed-bag-unit{font-size:.82em;white-space:nowrap}
+.timed-bag-assumption{display:flex;flex-wrap:wrap;gap:3px 12px;margin:9px 0 0;color:var(--mut)}
+.timed-bag-assumption b{color:var(--text)}
+.timed-bag-safety,.timed-bag-details p{color:var(--mut);margin:5px 0 0;overflow-wrap:anywhere}
+.timed-bag-details{border-top:1px solid var(--border);margin-top:9px;padding-top:4px}
+body:not(.reference-view) #pane-calc .timed-bag-details,
+#critical.crit-compact .timed-bag-details{display:none}
+@container (max-width:240px){
+  .timed-bag-values.has-draw{grid-template-columns:1fr}
+  .timed-bag-values.has-draw .timed-bag-rate{border-left:0;padding-left:0}
+}
+.field-interface .care-dose .timed-bag-values.has-draw :is(.rml,.rlM){grid-column:1;grid-row:1}
+.timed-bag-values.has-draw .timed-bag-rate{grid-column:2;grid-row:1}
+@container (max-width:240px){.timed-bag-values.has-draw .timed-bag-rate{grid-column:1;grid-row:2}}
