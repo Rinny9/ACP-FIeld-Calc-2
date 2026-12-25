@@ -537,6 +537,48 @@
     }
     return {r,prompts};
   }
+  // Timed minibag arithmetic only. Do not infer a duration from a dosing
+  // interval, convert an IV push into an infusion, or alter clinical dose rules.
+  // Companion v26.08.27 pp. 11, 23–24, 72; PCS pp. 135, 139, 235–236.
+  function timedBagRateHTML(r){
+    if(!r.treatment||r.needW||r.tone==='warn'||S.validation.length)return '';
+    let minutes,stockVolume,extra='',reference='';
+    if(r.directiveId==='txa'&&r.name==='TXA — traumatic hemorrhage (auxiliary)'&&r.dose==='1,000 mg (1 g)'){
+      minutes=5;stockVolume=1000/CONC.txa.v;
+      extra='5 min minimum · IV bag only, not IM or syringe push.';
+      reference='CD p.11, 72';
+    }else if(r.directiveId==='tachy'&&r.name==='Amiodarone — wide regular VT (patch first)'&&r.dose==='150 mg IV over 10 min'){
+      minutes=10;stockVolume=150/CONC.amiodarone.v;
+      extra='BHP patch first. Verify authorized concentration, compatible diluent and delivery method.';
+      reference='CD p.11 · PCS p.135';
+    }else if(r.directiveId==='hyperk'&&r.name==='Calcium gluconate 10% — hyperkalemia'&&r.dose==='1 g (10 mL) over 2–3 min'){
+      minutes=3;stockVolume=10;
+      extra='3-min bag example within the 2–3 min directive. Confirm line patency and compatibility.';
+      reference='CD p.11 · PCS p.139';
+    }else if(r.directiveId==='analgesia'&&/^Ketamine (— analgesia|\(1–17 y\) — PATCH first)$/.test(r.name)&&r.lines?.some(v=>v.l==='IV (0.25 mg/kg)')){
+      if(!(S.pt?.ageYears>=12))return '<div class="timed-bag-note">IV medication bags: rate control required under 12 years. Manual drop-rate reference withheld.</div>';
+      minutes=3;extra='3-min IV bag example (2–3 min). Use actual final volume; separate syringe dilution and IN administration are not bag infusions. Follow patch and dose-verification requirements.';
+      reference='CD p.11, 23–24';
+    }else return '';
+    // The printed bag capacity is not necessarily its actual contents. The
+    // nominal added-drug estimate intentionally does not assume overfill,
+    // displacement or that any particular preparation has been authorized.
+    const factor=10;
+    const rate=(volume)=> {
+      const perMin=volume*factor/minutes, perSec=perMin/60;
+      return '<strong class="num">'+(Number.isInteger(perSec)?'':'≈ ')+perSec.toFixed(2).replace(/\.?0+$/,'')+' gtt/sec</strong><span>'+Number(perMin.toFixed(2))+' gtt/min'+(perSec>2?' · hard to count':'')+'</span>';
+    };
+    const added=Number.isFinite(stockVolume)&&stockVolume>0&&stockVolume<=50;
+    const volume=added?50+stockVolume:50;
+    const volumeText=Number(volume.toFixed(2));
+    const nominal=added?`<div class="timed-bag-rate"><span>50 mL bag + ${esc(String(Number(stockVolume.toFixed(2))))} mL stock<br>Nominal ${esc(String(volumeText))} mL total</span>${rate(volume)}</div>`:'';
+    return `<section class="timed-bag" aria-label="Timed IV bag drip-rate reference">
+      <div class="timed-bag-heading">IV bag · ${minutes} min · 10 gtt/mL</div>
+      ${nominal}<div class="timed-bag-rate"><span>${added?'If exactly ':''}50 mL final volume</span>${rate(50)}</div>
+      <p>${esc(extra)}</p>
+      <p>Approximate arithmetic only. Confirm actual final volume (including added drug and bag overfill), tubing and elapsed time; use Tools → IV Drip Rate if volume or time differs. ${srcLink(reference)}</p>
+    </section>`;
+  }
   const baseRow=rowHTML;
   rowHTML=function(r){
     const lidocaineAlternative=r.name==='Lidocaine (if not amiodarone)';
@@ -581,6 +623,12 @@
       const element=template.content.querySelector('.row');
       if(arrestVascular)element.querySelector('.rname').firstChild.textContent=r.name+' '+ARREST_VASCULAR_ROUTE+' ';
       careLayout(element,displayCard);
+      const timedBag=timedBagRateHTML(r);
+      if(timedBag){
+        // Keep the reference beside the dose even with Show Details closed.
+        const anchor=r.directiveId==='analgesia'?element.querySelector('.rline'):element.querySelector('.rmain');
+        anchor?.insertAdjacentHTML('afterend',timedBag);
+      }
       highlightMedicationLabels(element,'.rname,.rlL,.rdose,.rlD,.rlM,.rml,.rsv>small,.rsv>.num,.care-rule>strong');
       for(const {slot,index,stock,html} of prompts){
         const target=slot==='line'?element.querySelectorAll('.rline')[index]:
