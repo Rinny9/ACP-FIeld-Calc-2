@@ -13,10 +13,17 @@ const server=http.createServer((req,res)=>{const f=new URL(req.url,'http://local
   const card=p.locator(sel+' .timed-bag');assert.ok(await card.isVisible());assert.ok((await card.textContent()).includes(rate));
   const overflow=await card.evaluate(el=>[el,...el.querySelectorAll('*')].some(n=>n.clientWidth>0&&n.scrollWidth>n.clientWidth+2));assert.equal(overflow,false,'No clipped or horizontal scrolling text');
   assert.ok(await card.evaluate(el=>!el.closest('details')));
+  assert.equal(await card.locator('.timed-bag-details').isVisible(),false);
+  assert.ok(await card.locator('.timed-bag-assumption').isVisible());assert.ok(await card.locator('.timed-bag-safety').isVisible());
+  const toggle=sel==='#crit-treatment'?'#critDetails':'#homeDetails';
+  await click(toggle);assert.ok(await card.locator('.timed-bag-details').isVisible());assert.ok(await card.locator('.timed-bag-rate').isVisible());
+  await click(toggle);assert.equal(await card.locator('.timed-bag-details').isVisible(),false);assert.ok(await card.locator('.timed-bag-rate').isVisible());
  };
  await p.goto(url);if(size.width===320)await p.evaluate(()=>applyLargeText(true));
  await p.fill('#ageIn','35');await p.fill('#wtIn','80');await click('#patientDone');
  await lookup('txa','txa');await check('#homeDirectiveDetail','2 gtt/sec');
+ const txa=p.locator('#homeDirectiveDetail .timed-bag');assert.ok(await txa.locator('.timed-bag-values .rml').isVisible());assert.ok(!(await txa.textContent()).includes('1.67 gtt/sec'));
+ const pos=await txa.locator('.timed-bag-values').evaluate(el=>{let a=el.querySelector('.rml').getBoundingClientRect(),b=el.querySelector('.timed-bag-rate').getBoundingClientRect();return {a:a.top,b:b.top,ax:a.left,bx:b.left};});if(size.width===390){assert.ok(Math.abs(pos.a-pos.b)<5);assert.ok(pos.bx>pos.ax);}
  await lookup('amiodarone','tachy');await check('#homeDirectiveDetail','0.88 gtt/sec');await click('[data-home-care-path]');await check('#crit-treatment','0.88 gtt/sec');
  await lookup('calcium gluconate','hyperk');await check('#homeDirectiveDetail','3.33 gtt/sec');await click('[data-home-care-path]');await check('#crit-treatment','3.33 gtt/sec');
  await lookup('ketamine','analgesia');await check('#homeDirectiveDetail','2.78 gtt/sec');

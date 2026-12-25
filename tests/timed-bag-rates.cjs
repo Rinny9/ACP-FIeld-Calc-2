@@ -3,7 +3,7 @@ const {JSDOM,VirtualConsole}=require('jsdom');
 (async()=>{
  const root=path.resolve(__dirname,'..');
  const previous=execFileSync('git',['show','5c79744738f06d2ffa1f8a2aaf54c7672db2ca10:index.html'],{cwd:root,encoding:'utf8'});
- assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.2','2026.12.25.1'),previous,'Only build identifiers changed in calculation engine');
+ assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.3','2026.12.25.1'),previous,'Only build identifiers changed in calculation engine');
  const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=await JSDOM.fromFile(path.join(root,'index.html'),{
   runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,
@@ -18,12 +18,14 @@ const {JSDOM,VirtualConsole}=require('jsdom');
  const lookup=async(q,id)=>{click('#fieldNav [data-pane=calc]');input('#homeSearch',q);click('#homeDirectiveList [data-home-directive='+id+']');await delay();};
  const checks=(selector,expected)=>{const card=d.querySelector(selector+' .timed-bag');assert.ok(card,selector);for(const text of expected)assert.ok(card.textContent.includes(text),text+' in '+card.textContent);assert.ok(card.closest('.care-dose'));assert.ok(!card.closest('details'));};
  input('#ageIn','35');input('#wtIn','80');click('#patientDone');await delay();
- await lookup('txa','txa');checks('#homeDirectiveDetail',['5 min','10 gtt/mL','60 mL total','2 gtt/sec','120 gtt/min','50 mL final volume','1.67 gtt/sec','100 gtt/min','5 min minimum']);
- await lookup('amiodarone','tachy');checks('#homeDirectiveDetail',['10 min','53 mL total','0.88 gtt/sec','53 gtt/min','0.83 gtt/sec','BHP patch first']);
+ await lookup('txa','txa');checks('#homeDirectiveDetail',['5 min','10 gtt/mL','60 mL total','2 gtt/sec','120 gtt/min','5 min minimum']);
+ const txa=d.querySelector('#homeDirectiveDetail .timed-bag');assert.ok(txa.querySelector('.timed-bag-values .rml'));assert.ok(txa.querySelector('.timed-bag-values .timed-bag-rate'));assert.ok(!txa.textContent.includes('1.67 gtt/sec'));assert.ok(!txa.textContent.includes('If exactly'));
+ assert.ok(txa.querySelector('.timed-bag-details').textContent.includes('Tools → IV Drip Rate'));
+ await lookup('amiodarone','tachy');checks('#homeDirectiveDetail',['10 min','53 mL total','0.88 gtt/sec','53 gtt/min','BHP patch first']);
  click('[data-home-care-path]');await delay();checks('#crit-treatment',['53 mL total','0.88 gtt/sec','BHP patch first']);assert.equal(d.querySelector('#critDetails').getAttribute('aria-expanded'),'false');
- await lookup('calcium gluconate','hyperk');checks('#homeDirectiveDetail',['3 min','60 mL total','3.33 gtt/sec','200 gtt/min','2.78 gtt/sec','2–3 min']);
+ await lookup('calcium gluconate','hyperk');checks('#homeDirectiveDetail',['3 min','60 mL total','3.33 gtt/sec','200 gtt/min','2–3 min']);
  click('[data-home-care-path]');await delay();checks('#crit-treatment',['3.33 gtt/sec','200 gtt/min']);
- await lookup('ketamine','analgesia');checks('#homeDirectiveDetail',['3 min','50 mL final volume','2.78 gtt/sec','IN administration']);assert.equal(d.querySelector('#homeDirectiveDetail .timed-bag').previousElementSibling.querySelector('.rlL').textContent.includes('IV'),true);
+ await lookup('ketamine','analgesia');checks('#homeDirectiveDetail',['3 min','50 mL final volume','2.78 gtt/sec','IN administration']);assert.equal(d.querySelector('#homeDirectiveDetail .timed-bag').closest('.rline').querySelector('.rlL').textContent.includes('IV'),true);
  await lookup('dopamine','brady');assert.equal(d.querySelector('#homeDirectiveDetail .timed-bag'),null);
  await lookup('amiodarone','arrest');assert.equal(d.querySelector('#homeDirectiveDetail .timed-bag'),null);
  // Pediatric manual rate control and below-threshold drug eligibility.
