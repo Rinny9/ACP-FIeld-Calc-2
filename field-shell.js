@@ -630,10 +630,10 @@
     const offset=header.getBoundingClientRect().height+$('ptbar').getBoundingClientRect().height+12;
     window.scrollTo({top:Math.max(0,target.getBoundingClientRect().top+window.scrollY-offset),behavior:'instant'});
   });};
-  const nav=$('fieldNav');nav.querySelector('[data-pane="peds"]')?.remove();nav.querySelector('[data-pane="calc"]').after(nav.querySelector('[data-pane="critical"]'));
+  const nav=$('fieldNav');nav.querySelector('[data-pane="peds"]')?.remove();nav.querySelector('[data-pane="critical"]')?.remove();
   const refButton=nav.querySelector('[data-pane="dir"]');refButton.childNodes.forEach(n=>{if(n.nodeType===Node.TEXT_NODE)n.textContent='Reference';});
   for(const b of nav.querySelectorAll('button')){b.type='button';b.onclick=()=>b.dataset.pane==='calc'&&UI.goHome?UI.goHome():switchPane(b.dataset.pane);}
-  $('critClose').innerHTML=icons.arrow+'Calculator';$('critClose').onclick=()=>UI.goHome?UI.goHome():switchPane('calc');$('critClose').setAttribute('aria-label','Exit Critical and return to the Calculator home');
+  $('critClose').innerHTML=icons.arrow+'Calculator';$('critClose').onclick=()=>UI.returnFromCritical?UI.returnFromCritical():UI.goHome?UI.goHome():switchPane('calc');$('critClose').setAttribute('aria-label','Back to Calculator');
   // A tap outside the menu dismisses it without activating a covered control.
   $('critShade').addEventListener('click',()=>closeCriticalPicker());
   // Return the persistent service profile to its host before rebuilding the cards.
@@ -677,9 +677,9 @@
   function sync(){
     placePatientControls();
     document.body.dataset.fieldPane=activePane;
-    for(const b of nav.querySelectorAll('[data-pane]')){const on=b.dataset.pane===(activePane==='peds'?'dir':activePane);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
+    for(const b of nav.querySelectorAll('[data-pane]')){const on=b.dataset.pane===(activePane==='peds'?'dir':activePane==='critical'?'calc':activePane);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');}
     for(const b of document.querySelectorAll('[data-reference-pane]'))b.setAttribute('aria-pressed',String(b.dataset.referencePane===activePane));
-    nav.inert=false;nav.setAttribute('aria-label',activePane==='critical'?'App navigation — Critical active':'App navigation');
+    nav.inert=false;nav.setAttribute('aria-label',activePane==='critical'?'App navigation — Calculator care pathway':'App navigation');
   }
   if('ResizeObserver'in window)new ResizeObserver(()=>document.documentElement.style.setProperty('--field-header-height',header.getBoundingClientRect().height+'px')).observe(header,{box:'border-box'});
   if(readFieldProfile().daylight==null)applyDaylight(true);
