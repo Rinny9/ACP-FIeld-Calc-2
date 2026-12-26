@@ -75,7 +75,7 @@ async function check(engine){
     await seizure(page.locator('#crit-treatment .care-row'),true);
     await page.evaluate(()=>FIELD_UI.openDirective('bronch'));
     const dex=page.locator('#homeDirectiveDetail .care-row').filter({hasText:'Dexamethasone'});
-    assert.equal(await dex.locator('.care-route').innerText(),'PO/IM/IV');
+    assert.equal(await dex.locator('.rname .med-route').innerText(),'PO/IM/IV');
     assert.equal(await dex.locator('.critical-formula b').innerText(),'0.5 mg/kg');
     assert.equal(await dex.locator('.critical-formula').count(),1);
     await page.evaluate(()=>FIELD_UI.openDirective('opioid'));
