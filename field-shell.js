@@ -58,9 +58,43 @@
     patientControls.hidden=!open;
     for(const button of document.querySelectorAll('#fieldEditPatient,#critPt .crit-edit'))button.setAttribute('aria-expanded',String(open));
   }
+  // After an input loses focus, mobile browsers can retain the scroll
+  // offset used to keep it above the keyboard. Collapsing the entry panel
+  // then puts the directive search underneath the two sticky bars.
+  // Only correct that geometry on the Calculator browse screen; do not
+  // interfere with intentional scrolling in a directive or a tool.
+  let stopBrowseRecovery=()=>{};
+  function dismissEntry(){
+    if(patientControls.hidden||S.validation.length)return;
+    setEntry(false);
+    const search=$('homeSearch');
+    const browsing=()=>activePane==='calc'&&patientControls.hidden&&search?.getClientRects().length;
+    if(!browsing())return;
+    stopBrowseRecovery();
+    const recover=()=>{
+      if(!browsing()){stopBrowseRecovery();return;}
+      const top=Math.max(header.getBoundingClientRect().bottom,$('ptbar').getBoundingClientRect().bottom);
+      if(search.getBoundingClientRect().top<top-1)window.scrollTo({top:0,behavior:'instant'});
+    };
+    // Recheck after the layout and during keyboard dismissal. Stop as soon
+    // as the user interacts again, so later scrolling is never overridden.
+    const viewport=window.visualViewport;
+    const frame=requestAnimationFrame(recover);
+    const timeout=setTimeout(()=>stopBrowseRecovery(),800);
+    stopBrowseRecovery=()=>{
+      cancelAnimationFrame(frame);clearTimeout(timeout);
+      viewport?.removeEventListener('resize',recover);
+      window.removeEventListener('resize',recover);
+      for(const type of ['pointerdown','wheel','keydown'])document.removeEventListener(type,stopBrowseRecovery,true);
+      stopBrowseRecovery=()=>{};
+    };
+    viewport?.addEventListener('resize',recover);
+    window.addEventListener('resize',recover);
+    for(const type of ['pointerdown','wheel','keydown'])document.addEventListener(type,stopBrowseRecovery,true);
+  }
   function finishEntry(){
     if(S.validation.length)return;
-    setEntry(false);
+    dismissEntry();
     const critical=activePane==='critical';
     (critical?$('critical'):window).scrollTo(0,0);
     (critical?$('critPt').querySelector('.crit-edit'):$('fieldEditPatient')).focus({preventScroll:true});
@@ -76,18 +110,21 @@
   document.addEventListener('pointerup',()=>{tapping=false;},true);
   document.addEventListener('click',e=>{
     if(!patientControls.hidden&&!S.validation.length&&!patientControls.contains(e.target)&&
-       !e.target.closest('#fieldEditPatient,.crit-edit,#newPtTop,#critNewPatient'))setEntry(false);
+       !e.target.closest('#fieldEditPatient,.crit-edit,#newPtTop,#critNewPatient'))dismissEntry();
   },true);
+  let pendingEntryBlur=false;
   patientControls.addEventListener('focusout',()=>{
     if(tapping)return;
+    pendingEntryBlur=true;
     requestAnimationFrame(()=>{
-      if(!tapping&&!patientControls.contains(document.activeElement)&&!S.validation.length)setEntry(false);
+      pendingEntryBlur=false;
+      if(!tapping&&!patientControls.contains(document.activeElement))dismissEntry();
     });
   });
   // Swiping past the entry panel also leaves it. Preserve the visible content
   // on browsers without scroll anchoring, without interrupting input focus.
   function checkEntryScroll(){
-    if(patientControls.hidden||S.validation.length||patientControls.contains(document.activeElement))return;
+    if(patientControls.hidden||pendingEntryBlur||S.validation.length||patientControls.contains(document.activeElement))return;
     const critical=activePane==='critical',edge=critical?document.querySelector('.crit-sticky'):header;
     if(patientControls.getBoundingClientRect().bottom>edge.getBoundingClientRect().bottom)return;
     const anchor=critical?$('critContent'):document.querySelector('main');
@@ -312,6 +349,12 @@
       const cut=r.name.indexOf(' — ');
       const title=document.createElement('span');
       title.append(r.name.slice(0,cut));
+      // PCS p.135: all three adult Tachy medications use IV. Put the
+      // already-authorized route beside the drug name, as in the pain cards.
+      // Pediatric patch references already carry their own route in the name.
+      if(['Adenosine — SVT (narrow, regular, ≥150)','Amiodarone — wide regular VT (patch first)','Lidocaine — wide regular VT (patch first)'].includes(r.name)){
+        const route=document.createElement('span');route.className='med-route';route.textContent='IV';title.append(' ',route);
+      }
       const context=document.createElement('span');context.className='care-purpose';
       context.textContent=r.name.slice(cut);title.append(context);
       name.firstChild.replaceWith(title);
