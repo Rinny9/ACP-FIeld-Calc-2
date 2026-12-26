@@ -67,7 +67,7 @@
     container.innerHTML=`<div id="homeDirectoryBrowse">
       <div class="home-heading"><div><div class="field-page-kicker" id="homeBrowseKicker">FIELD WORKSPACE</div><h1 id="homeBrowseTitle" tabindex="-1">What do you need?</h1><p id="homeBrowseDescription">Search or browse by category.</p></div></div>
       <div class="home-search"><label for="homeSearch">Find a medical directive or medication</label><input id="homeSearch" type="search" inputmode="search" autocomplete="off" placeholder="Find a medical directive or medication" style="font-size:16px"><button class="home-action" type="button" id="homeClearSearch" hidden>Clear search</button></div>
-        <button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Open Critical care<small>Treatment &amp; airway references</small></span>${problemIcon('arrest')}</button>
+        <button type="button" class="home-critical-action" id="homeOpenCritical" data-home-critical><span>Critical Care<small>Consolidated directives for time-sensitive, high acuity calls</small></span>${problemIcon('arrest')}</button>
       <details id="homePatientSummary" hidden>
         <summary>
           <span class="patient-summary-heading">${problemIcon('cardiac')}<span>Patient Summary</span><small></small>${problemIcon('next')}</span>

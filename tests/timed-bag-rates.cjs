@@ -4,7 +4,7 @@ const {JSDOM,VirtualConsole}=require('jsdom');
  const root=path.resolve(__dirname,'..');
  const previous=execFileSync('git',['show','5c79744738f06d2ffa1f8a2aaf54c7672db2ca10:index.html'],{cwd:root,encoding:'utf8'});
  const withoutChart=s=>s.replace(/\/\/ PCS p\.120 includes 2 for reference only\.[\s\S]*?(?=\/\/ ============ TOOLS ============)/,'');
- assert.equal(withoutChart(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.8','2026.12.25.1')),withoutChart(previous),'Only build identifiers and dopamine chart display changed');
+ assert.equal(withoutChart(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.9','2026.12.25.1')),withoutChart(previous),'Only build identifiers and dopamine chart display changed');
  const errors=[];const vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
  const dom=await JSDOM.fromFile(path.join(root,'index.html'),{
   runScripts:'dangerously',resources:'usable',pretendToBeVisual:true,virtualConsole:vc,
