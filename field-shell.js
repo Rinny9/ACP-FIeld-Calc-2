@@ -624,6 +624,11 @@
       {l:'IV · preferred if no transport delay',d:r.dose,m:r.ml},
       {l:'IM · alternative',d:r.dose,m:r.ml}
     ]};
+    // PCS p.135 specifies IV for the entire adult adenosine sequence.
+    // Apply the same existing route presentation to the first dose as
+    // the second; leave the shared dose/draw/eligibility model unchanged.
+    if(r.name==='Adenosine — SVT (narrow, regular, ≥150)'&&r.dose==='6 mg'&&r.d2==='12 mg IV')
+      displayRow={...displayRow,dose:'6 mg IV'};
     // Extract the already-present PCS volume into the same visual draw slot
     // as amiodarone/TXA; the clinical engine and timing remain intact.
     if(calciumDraw)displayRow={...r,dose:'1 g over 2–3 min',ml:drawMl(10)};
