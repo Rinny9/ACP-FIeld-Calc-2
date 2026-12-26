@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),previous='86bfacd94a888ee8bfb9579b6ab98e3fc534c661';
 const prior=f=>execFileSync('git',['show',previous+':'+f],{cwd:root,encoding:'utf8'});
-assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.10','2026.12.25.9'),prior('index.html'),'Clinical model and existing calculations exactly unchanged');
+assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.11','2026.12.25.9'),prior('index.html'),'Clinical model and existing calculations exactly unchanged');
 for(const f of ['dilution.js','field-home.js'])assert.equal(fs.readFileSync(path.join(root,f),'utf8'),prior(f));
 const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
 (async()=>{
@@ -32,6 +32,8 @@ const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localho
  assert.equal(await top.locator('details [data-source=PCS][data-page="118"]').count(),1);
  assert.equal(await top.locator('details [data-source=CD][data-page="43"]').count(),1);
  await p.click('#critDetails');await tog.click();assert.equal(await check.evaluate(e=>e.open),false);assert.match(await tog.innerText(),/1\/6 complete/);
+ // The browser delivers native details toggle asynchronously; wait for state before navigation.
+ await p.waitForFunction(()=>cardDetailsOpen['rosc-checklist']===false);
  // Native disclosure stays open when re-rendering check state, and state survives other paths.
  await p.evaluate(()=>selectCriticalPath('arrest'));assert.equal(await top.count(),0);assert.equal(await check.count(),0);
  await p.evaluate(()=>selectCriticalPath('rosc'));assert.equal(await check.evaluate(e=>e.open),false);assert.match(await tog.innerText(),/1\/6 complete/);
