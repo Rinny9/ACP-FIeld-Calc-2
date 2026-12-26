@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),previous='392cce93513ca52f74d07dd920aeba3b551b4e3c';
 const prior=f=>execFileSync('git',['show',previous+':'+f],{cwd:root,encoding:'utf8'});
-assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.11','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
+assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.12','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
 assert.equal(fs.readFileSync(path.join(root,'dilution.js'),'utf8'),prior('dilution.js'));
-assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.25.11','2026.12.25.7'),prior('sw.js'));
+assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.25.12','2026.12.25.7'),prior('sw.js'));
 const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';

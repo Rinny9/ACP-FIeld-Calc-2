@@ -307,6 +307,66 @@
     if(r.directiveId==='arrest'&&p.ageYears>=12&&/^(EPINEPHrine (IV|ETT)|Amiodarone )/.test(r.name))return '≥12 years';
     return '';
   }
+  // Presentation-only route normalization. A card-wide label may replace
+  // a dose suffix only when the same route applies to every displayed dose.
+  // Never infer a route from a condition, IV-access note, or draw volume.
+  const routeToken='(?:IV|IO|IM|IN|PO|SC|SL|BUC|CVAD|NEB|MDI|ETT|buccal)';
+  const routeGroup=routeToken+'(?:/'+routeToken+')*';
+  const routeInDose=new RegExp('(\\b(?:mg|mcg|g|units?)(?:/kg)?) ('+routeGroup+')(?=$| (?:over|chewed)\\b)');
+  const routeInTitle=new RegExp(' ('+routeGroup+')(?=$| )');
+  // Routes not carried in the dose/name are transcribed from the indicated
+  // ALS PCS 5.4 treatment tables, not inferred from medication practice.
+  const sharedCardRoutes={
+    'Adenosine — SVT (narrow, regular, ≥150)':'IV', // p.135, both doses
+    'Amiodarone — wide regular VT (patch first)':'IV', // p.135
+    'Lidocaine — wide regular VT (patch first)':'IV', // p.135
+    'Nitroglycerin — ACPE':'SL', // p.125, all SBP bands
+    'DOPamine infusion (800 mcg/mL)':'IV', // pp.119,128,131
+    'Dextrose D10W':'IV', // p.148
+    'Dextrose D50W (if not D10)':'IV', // p.148
+    'Calcium gluconate 10% — hyperkalemia':'IV/IO/CVAD', // p.139
+    'NaCl bolus — PEA / hypovolemia':'IV/IO/CVAD', // p.106
+    'NS bolus — hypotension':'IV/IO/CVAD', // p.118
+    'Cardiogenic shock (STEMI+) — fluid':'IV/IO/CVAD', // p.127
+    'Fluid bolus — if indicated':'IV/IO/CVAD', // pp.142–143
+    'Bolus — hypotension':'IV/IO/CVAD', // p.143
+    'Maintenance':'IV/IO/CVAD' // p.142
+  };
+  // Missing-weight placeholders use the same route as the existing populated
+  // card. These are not new routes; no patient-specific dose is exposed.
+  const weightRequiredRoutes={
+    'Dexamethasone — bronchoconstriction':'PO/IM/IV',
+    'DiphenhydrAMINE':'IV/IM',
+    'Hydrocortisone — adrenal crisis':'IM/IV/IO/CVAD',
+    'Ondansetron':'PO', // existing service tablets only
+    'DimenhyDRINATE':'IV/IM',
+    'Midazolam — combative':'IV/IM/IN'
+  };
+  function cardRoute(r){
+    // Keep route-dependent prescriptions in their respective route lines
+    // (ketamine, naloxone, midazolam, TXA, procedural sedation, salbutamol).
+    const title=r.name.split(' — ')[0].split(' (')[0];
+    const titled=title.match(routeInTitle)?.[1];
+    if(titled)return {route:titled,add:false};
+    if(r.tone==='warn'||(!r.needW&&!r.lines?.length&&!/\d\s*(?:mg|mcg|g|units?|mL)\b/.test(r.dose||'')))return null;
+    const arrest=r.directiveId==='arrest'&&['Amiodarone (VF/pVT)','Lidocaine (if not amiodarone)'].includes(r.name);
+    const shared=arrest?ARREST_VASCULAR_ROUTE:sharedCardRoutes[r.name]||(r.needW?weightRequiredRoutes[r.name]:null);
+    const amounts=[r.dose,r.d2].filter(Boolean);
+    const routes=amounts.map(d=>d.match(routeInDose)?.[2]);
+    // An explicit route on only one of two doses is insufficient evidence
+    // unless the directive table independently establishes a shared route.
+    const route=shared||(!r.lines?.length&&routes.length&&routes[0]&&routes.every(x=>x===routes[0])?routes[0]:null);
+    if(!route||routes.some(x=>x&&x!==route))return null;
+    return {route,add:true};
+  }
+  function cleanCardDose(row,info){
+    if(!info)return;
+    for(const node of row.querySelectorAll('.rmain>.rdose,.rseq .rsv>.num:not(.rsml)')){
+      const text=node.textContent,match=text.match(routeInDose);
+      if(match?.[2]!==info.route)continue;
+      node.innerHTML=doseTextHTML(text.replace(routeInDose,'$1'));
+    }
+  }
   function careLayout(row,r){
     row.classList.add('care-row');
     if(r.jumpId)row.id=r.jumpId;
@@ -315,14 +375,9 @@
     // Longer ranges, formulations and precision warnings get full-width lines.
     const compact=(dose,draw)=>/^\d{1,3}(?:\.\d{1,2})? (?:g|mcg|mg)(?: IV| IM| PO)?$/.test(dose)&&/^\d{1,3}(?:\.\d{1,2})? mL$/.test(draw);
     const main=row.querySelector('.rmain');
-    // Multi-route amounts that arrive in one dose string are already one
-    // regimen. Move the complete route suffix intact into a static heading.
-    const grouped=main&&String(r.dose).match(/^(.*\b(?:mg|mcg|units?)) ((?:IV|IO|IM|IN|PO|SC|SL|BUC|CVAD)(?:\/(?:IV|IO|IM|IN|PO|SC|SL|BUC|CVAD))+)$/);
-    if(grouped){
-      main.insertAdjacentHTML('beforebegin',`<div class="care-route" role="heading" aria-level="4">${esc(grouped[2])}</div>`);
-      main.querySelector('.rdose').innerHTML=doseTextHTML(grouped[1]);
-    }
-    if(compact(grouped?grouped[1]:r.dose,r.ml))main?.classList.add('care-pair');
+    const routeInfo=cardRoute(r);
+    cleanCardDose(row,routeInfo);
+    if(compact(main?.querySelector('.rdose')?.textContent||r.dose,r.ml))main?.classList.add('care-pair');
     for(const [i,line] of row.querySelectorAll('.rline').entries()){
       const v=r.lines[i];
       routeDoseReference(line.querySelector('.rlL'),v,r);
@@ -345,18 +400,20 @@
     dose.className='care-dose';guide.className='care-guide';
     const header=document.createElement('div');header.className='care-drug';
     const name=row.querySelector('.rname'),stock=row.querySelector('.field-stock');
-    if(r.name.includes(' — ')&&name.firstChild?.nodeType===Node.TEXT_NODE){
-      const cut=r.name.indexOf(' — ');
+    if(name.firstChild?.nodeType===Node.TEXT_NODE&&(r.name.includes(' — ')||routeInfo?.add)){
+      // Keep the label beside the medication, before the indication/context.
+      const cut=r.name.indexOf(' — '),heading=cut<0?r.name:r.name.slice(0,cut);
       const title=document.createElement('span');
-      title.append(r.name.slice(0,cut));
-      // PCS p.135: all three adult Tachy medications use IV. Put the
-      // already-authorized route beside the drug name, as in the pain cards.
-      // Pediatric patch references already carry their own route in the name.
-      if(['Adenosine — SVT (narrow, regular, ≥150)','Amiodarone — wide regular VT (patch first)','Lidocaine — wide regular VT (patch first)'].includes(r.name)){
-        const route=document.createElement('span');route.className='med-route';route.textContent='IV';title.append(' ',route);
+      const contextStart=routeInfo?.add?heading.indexOf(' ('):-1;
+      title.append(contextStart<0?heading:heading.slice(0,contextStart));
+      if(routeInfo?.add){
+        const route=document.createElement('span');route.className='med-route';route.textContent=routeInfo.route;title.append(' ',route);
       }
-      const context=document.createElement('span');context.className='care-purpose';
-      context.textContent=r.name.slice(cut);title.append(context);
+      if(contextStart>=0)title.append(heading.slice(contextStart));
+      if(cut>=0){
+        const context=document.createElement('span');context.className='care-purpose';
+        context.textContent=r.name.slice(cut);title.append(context);
+      }
       name.firstChild.replaceWith(title);
     }
     header.append(name);
@@ -667,11 +724,6 @@
       {l:'IV · preferred if no transport delay',d:r.dose,m:r.ml},
       {l:'IM · alternative',d:r.dose,m:r.ml}
     ]};
-    // PCS p.135 specifies IV for the entire adult adenosine sequence.
-    // Apply the same existing route presentation to the first dose as
-    // the second; leave the shared dose/draw/eligibility model unchanged.
-    if(r.name==='Adenosine — SVT (narrow, regular, ≥150)'&&r.dose==='6 mg'&&r.d2==='12 mg IV')
-      displayRow={...displayRow,dose:'6 mg IV'};
     // Extract the already-present PCS volume into the same visual draw slot
     // as amiodarone/TXA; the clinical engine and timing remain intact.
     if(calciumDraw)displayRow={...r,dose:'1 g over 2–3 min',ml:drawMl(10)};
@@ -712,7 +764,6 @@
     }
     if(r.treatment){
       const element=template.content.querySelector('.row');
-      if(arrestVascular)element.querySelector('.rname').firstChild.textContent=r.name+' '+ARREST_VASCULAR_ROUTE+' ';
       careLayout(element,displayCard);
       if(txaRoutes){
         const routeGroup=element.querySelector('.rlines');

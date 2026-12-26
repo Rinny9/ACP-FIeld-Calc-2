@@ -176,9 +176,9 @@ async function run(engine){
       await choose(age,weight);
       const pediatric=age<12;
       assert.deepEqual(await page.locator('#defibCard .dose-reference').allTextContents(),age<8?['2 J/kg','4 J/kg']:[]);
-      assert.deepEqual(await named('Amiodarone (VF/pVT)').locator('.dose-reference').allTextContents(),
+      assert.deepEqual(await named(/Amiodarone.*\(VF\/pVT\)/).locator('.dose-reference').allTextContents(),
         pediatric?['5 mg/kg · max 300 mg','5 mg/kg · max 150 mg']:[]);
-      const lido=named('Lidocaine (if not amiodarone)');
+      const lido=named(/Lidocaine.*\(if not amiodarone\)/);
       assert.deepEqual(await lido.locator('.rsv .dose-reference').allTextContents(),pediatric?['1 mg/kg','1 mg/kg']:['1.5 mg/kg','0.75 mg/kg']);
       assert.deepEqual(await lido.locator('.field-ett-route .dose-reference').allTextContents(),pediatric?['2 mg/kg','2 mg/kg']:['3 mg/kg','1.5 mg/kg']);
       assert.equal(await named('NaCl bolus').locator('.critical-formula b').innerText(),'20 mL/kg');
@@ -331,7 +331,7 @@ async function run(engine){
       else if(weight<25)assert.equal(await dim.count(),0);
       else{
         assert.equal(await dim.locator('.rdose').innerText(),weight<50?'25 mg':'25 mg or 50 mg');
-        assert.equal(await dim.locator('.care-route').innerText(),'IV/IM');
+        assert.equal(await dim.locator('.rname .med-route').innerText(),'IV/IM');
       }
     }
     const refs=await page.evaluate(()=>{
