@@ -551,22 +551,43 @@
       </label>
     </details>`;
   }
+  // Explain the arithmetic behind the existing supported label, not an
+  // independently verified preparation recipe. Keep the clinical registry
+  // empty unless written local approval and device specifications exist.
+  function ketamineLabelMath(label){
+    const stockMl=label.total/label.stock,diluentMl=label.finalMl-stockMl;
+    return `<div class="ketamine-label-math">
+      <div class="ketamine-prep-title">Preparation check · IV only</div>
+      <p>Worked dilution math. Use only if your local method and BHP confirm this preparation and compatible diluent (0.9% NS if approved).</p>
+      <div class="ketamine-prep-grid">
+        <div><small>50 mg/mL stock</small><b>${calculatedMlText(stockMl)} mL</b><small>${label.total} mg ketamine</small></div>
+        <span aria-hidden="true">+</span>
+        <div><small>Approved diluent</small><b>${calculatedMlText(diluentMl)} mL</b><small>to final volume</small></div>
+      </div>
+      <div class="ketamine-prep-result"><span>Preparation syringe · ${label.finalMl} mL total</span><b>${label.final} mg/mL</b><small>${label.total} mg total drug · label and cross-check</small></div>
+      <p class="ketamine-prep-warning"><strong>Do not administer the entire preparation syringe.</strong> It contains ${label.total} mg, not the ordered dose.</p>
+      <p>Use a separate, accurately graduated administration syringe with your approved sterile transfer method. Verify syringe capacity, markings and label. No unapproved rounding.</p>
+    </div>`;
+  }
   function dilutedDoseHTML(ctx,result){
     const label=SmartDilution.ketamineLabel(ctx);
     if(!label||(result.level==='required'&&!result.plan)||
        (result.plan&&(result.plan.final!==label.final||result.plan.total!==label.total||
          result.plan.preparedMl!==label.finalMl)))return '';
+    const estimated=S.pt?.weightSrc!=='entered';
     return `<details class="diluted-dose" data-dose="${ctx.dose}" data-weight="${ctx.weight}" data-age="${ctx.age}">
-      <summary>Diluted dose · ${label.final} mg/mL only</summary>
-      ${result.plan && result.spec ? preparationLine(ctx.medication,result) : ''}
+      <summary>IV dilution · ${label.final} mg/mL only</summary>
+      ${result.plan && result.spec ? preparationLine(ctx.medication,result) : ketamineLabelMath(label)}
       <div class="diluted-label">
         <strong>Use only if the diluted label matches</strong>
         <div><b>${label.final} mg/mL</b> · ${label.total} mg in ${label.finalMl} mL total</div>
+        ${estimated?'<p class="ketamine-estimate-note">Estimated weight in use. Confirm the weight basis with BHP before calculating the dose.</p>':''}
       </div>
       <label><input type="checkbox" class="confirm-dilution" autocomplete="off">
-        <span>I verified the weight-based IV dose and the ${label.final} mg/mL label with my partner and the BHP.</span>
+        <span>BHP authorized this IV dose. I verified the weight-based dose and the ${label.final} mg/mL label with my partner and the BHP.</span>
       </label>
       <output class="dilution-final" aria-live="polite" aria-atomic="true"></output>
+      <p class="ketamine-prep-note">IV analgesia over 2–3 min per Companion; follow BHP/local administration and monitoring instructions, including line dead space and wastage. ${srcLink('PCS p.165–166 · CD p.23, 97')}</p>
     </details>`;
   }
   function resetDilution(panel){
@@ -587,6 +608,11 @@
     const value=document.createElement('b');
     value.textContent=dose+' mg · '+calculatedMlText(conversion.ml)+' mL';
     output.append(value);
+    const guidance=document.createElement('small');guidance.className='ketamine-admin-syringe';
+    guidance.textContent=conversion.ml>1
+      ?'1 mL syringe is too small. Use an approved larger syringe with markings suitable for this volume.'
+      :'Use a separate approved administration syringe. A 1 mL syringe is suitable only if its markings can measure the ordered volume.';
+    output.append(guidance);
     // Critical has its own scroll container. Keep the entire result above
     // the bottom tabs, including the device safe area.
     const overlap=output.getBoundingClientRect().bottom-$('fieldNav').getBoundingClientRect().top+12;

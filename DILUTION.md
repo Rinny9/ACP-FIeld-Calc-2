@@ -1,10 +1,10 @@
 # Smart Dilution Assistant
 
-The production registry contains **zero verified preparation methods**. The proposed ketamine recipe remains a synthetic test fixture. Checking the patient-specific confirmation never changes registry approval.
+The production registry contains **zero verified preparation methods**. The exact ketamine recipe remains unverified in the clinical registry. The label check includes a conditional arithmetic example based on the user-reported local method; it is not a verified preparation prescription. Checking the patient-specific confirmation never changes registry approval.
 
 ## Diluted dose
 
-Build 2026.12.18.2 replaces the manual entry fields with a single final-label check. It is restricted to eligible pediatric IV ketamine analgesia cards with 50 mg/mL stock. The only supported diluted label is 50 mg in 10 mL total (5 mg/mL). Dilution is required for this conversion. The app does not establish a general requirement to dilute or recommend a preparation method.
+Build 2026.12.18.2 replaces the manual entry fields with a single final-label check. It is restricted to eligible pediatric IV ketamine analgesia cards with 50 mg/mL stock. The only supported diluted label is 50 mg in 10 mL total (5 mg/mL). Dilution is required for this conversion. The app does not establish a general requirement to dilute or approve a preparation method. The August 2026 ALS PCS 5.4 Companion (pp. 23, 97) supports slow IV analgesia and notes dilution may help in pediatrics, but does not specify this exact recipe.
 
 Only confirm when the BHP authorized the displayed weight-based IV dose for this patient and both the partner and BHP verified the dose and actual diluted label. A confirmation reveals the original dose divided by the final concentration, separate from the stock draw. The confirmation is local to this card and clears on unchecking, closing, leaving the page or recalculating. No patient or confirmation data is stored by this feature.
 
@@ -12,7 +12,7 @@ IV and IN analgesia cards are checked independently. Intranasal ketamine is excl
 
 ## Pediatric IV preparation checks
 
-The expanded ketamine panel places the diluted label directly above the partner and BHP confirmation. A one-line mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
+The expanded ketamine panel separates the preparation-label arithmetic (1 mL of 50 mg/mL stock plus 9 mL compatible locally authorized diluent = 10 mL containing 50 mg at 5 mg/mL) from the patient-specific volume. It distinguishes preparation and administration syringes, warns against administering the whole preparation, and places the diluted label directly above the partner and BHP confirmation. The example requires case-specific local method confirmation; it does not establish compatibility, syringe graduations, transfer technique, or local approval. A one-line mixing instruction requires a matching verified registry entry and a measurable plan matching the full supported label, including total drug and volume. The ketamine example is exercised only with a simulated approval in the isolated browser suite.
 
 Pediatric fentaNYL analgesia has a combined IV/IN card with an “up to” dose. When the calculated stock draw for that limit is below the small-volume thresholds, the IV dilution check asks for the actual dose and diluted label. It cannot authorize a method, supply a recipe or reveal a diluted administration volume. It clears when closed or recalculated. Lower ordered doses can yield smaller volumes than the displayed limit. Always check the ordered dose separately.
 

@@ -712,6 +712,21 @@ body.field-interface.daylight{--bg:#f3f7f7;--surface:#fff;--card:#fff;--raise:#e
 .dilution-final{border-radius:10px;padding:10px;background:var(--teal-dim)}
 .dilution-final b{display:block;font-size:calc(var(--care-value) + 2px);line-height:1.25;font-weight:800;color:var(--teal)}
 
+/* Pediatric IV ketamine: distinguish preparation from patient-specific draw. */
+.ketamine-label-math{margin:10px 0 12px;min-width:0;text-align:left}
+.ketamine-prep-title{font-size:var(--care-copy);font-weight:800;color:var(--text)}
+.ketamine-label-math p,.ketamine-prep-note,.ketamine-estimate-note{font-size:var(--care-label);line-height:1.45}
+.ketamine-prep-grid{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;margin-top:9px}
+.ketamine-prep-grid>div{min-width:0;background:var(--raise);border:1px solid var(--border);border-radius:8px;padding:9px 7px}
+.ketamine-prep-grid small,.ketamine-prep-result small{display:block;font-size:var(--care-label);line-height:1.35;color:var(--mut)}
+.ketamine-prep-grid b,.ketamine-prep-result b{display:block;font-size:calc(var(--care-value) - 4px);line-height:1.25;color:var(--teal);font-weight:800}
+.ketamine-prep-result{margin-top:7px;background:var(--teal-dim);border:1px solid var(--teal);border-radius:8px;padding:9px}
+.ketamine-prep-result>span{font-size:var(--care-label);font-weight:700;line-height:1.35}
+.dilution .ketamine-prep-warning{border-left:3px solid var(--amber);padding-left:9px;color:var(--amber)}
+.dilution .ketamine-estimate-note{color:var(--amber)}
+.ketamine-admin-syringe{display:block;margin-top:6px;color:var(--text);font-size:var(--care-label);line-height:1.45}
+
+
 /* Each drug on a shared card has its own stock, draw and repeat limits. */
 .care-dose .route-stock{
   border-radius:7px;border:1px solid var(--border);padding:3px 7px;background:var(--raise);
