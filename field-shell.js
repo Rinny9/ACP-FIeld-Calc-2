@@ -751,6 +751,45 @@
   $('critClose').innerHTML=icons.arrow+'Calculator';$('critClose').onclick=()=>UI.returnFromCritical?UI.returnFromCritical():UI.goHome?UI.goHome():switchPane('calc');$('critClose').setAttribute('aria-label','Back to Calculator');
   // A tap outside the menu dismisses it without activating a covered control.
   $('critShade').addEventListener('click',()=>closeCriticalPicker());
+  // Keep the workflow aid optional and preserve the existing per-encounter
+  // checklist state, reset, button semantics and disclosure memory.
+  const baseRoscChecklist=critRoscChecklist;
+  critRoscChecklist=function(){
+    const done=ROSC_CHECKLIST.filter(item=>roscChecklistState[item.id]).length;
+    return `<details id="roscChecklistDisclosure" class="rosc-check-disclosure" data-detail-key="rosc-checklist"${cardDetailsOpen['rosc-checklist']?' open':''}>
+      <summary id="roscChecklistToggle"><span>ROSC checklist</span><small>${done}/${ROSC_CHECKLIST.length} complete</small></summary>
+      ${baseRoscChecklist()}
+    </details>`;
+  };
+  function refineRoscOverview(overview){
+    if(!overview)return;
+    overview.classList.add('rosc-overview');
+    const targets=overview.querySelector('.crit-targets');
+    if(!targets)return;
+    // The original ROSC targets and DOPamine age gate stay intact.
+    // Assisted rate is the same existing age-aware airway reference, not
+    // a ventilation order for a spontaneously breathing patient.
+    const p=S.pt,invalid=!!S.validation.length;
+    const vent=invalid?'Verify patient':critVentRate(p);
+    const dopamine=targets.lastElementChild;
+    dopamine.querySelector('small').textContent='DOPamine SBP';
+    if(invalid)dopamine.querySelector('b').textContent='Verify patient';
+    else if(p?.ageYears>=8)dopamine.querySelector('b').textContent='≥90–<110 mmHg';
+    const tile=document.createElement('div');tile.className='crit-target';
+    tile.innerHTML=`<small>Advanced airway vent</small><b class="num">${esc(vent)}</b>`;
+    targets.insertBefore(tile,dopamine);
+    const title=document.createElement('h3');title.className='rosc-overview-title';title.textContent='ROSC priorities';overview.prepend(title);
+    const notes=document.createElement('div');notes.className='rosc-priority-rows';
+    // PCS 5.4 pp.117–119; Aug 2026 Companion pp.43,61. Keep requirements
+    // visible even with the optional checklist and Show Details closed.
+    notes.innerHTML=`<p><b>Ventilation:</b> Reconfirm airway; titrate with waveform capnography if available. Avoid hyperventilation.</p>
+      <p><b>Before NaCl:</b> 2 hypotensive BPs (≥1 manual), clear chest; exclude fluid overload.</p>
+      <p><b>Perfusion:</b> If NaCl given, reassess response before DOPamine, if eligible.</p>
+      <p><b>12-lead ECG:</b> Consider ECG acquisition/interpretation and transport in parallel.</p>`;
+    targets.after(notes);
+    const details=overview.querySelector('details');
+    if(details)details.insertAdjacentHTML('beforeend',srcLink('PCS p.117–119 · CD p.43, 61'));
+  }
   // Return the persistent service profile to its host before rebuilding the cards.
   const profile=$('critProfile');
   const baseCritical=renderCritGrid;
@@ -758,6 +797,15 @@
     if(profile.parentElement!==$('critContent').parentElement)$('critContent').before(profile);
     baseCritical();
     const path=critPath(),root=$('critContent'),treatment=$('crit-treatment');
+    // These two non-medication reminders are already present in the ROSC
+    // overview. Keep their original cards under Show Details only; all
+    // medication/eligibility cards and reference content remain intact.
+    if(path?.id==='rosc'&&treatment){
+      for(const row of treatment.querySelectorAll('.care-row')){
+        const label=row.querySelector('.rname')?.textContent.trim()||'';
+        if(label.startsWith('Targets — oxygenation & ventilation')||label.startsWith('12-lead ECG'))row.classList.add('rosc-duplicate-summary');
+      }
+    }
     const preview=$('airwayPreview'),overview=root.querySelector('.crit-overview');
     if(preview&&!path){
       // Before a pathway is chosen the preview still opens the same equipment list.
@@ -782,10 +830,11 @@
       drugs.before(drugStart);
     }else{
       // Keep verification with the first dose, ahead of optional references.
-      const firstDose=treatment?.querySelector('.care-dose');
+      const firstDose=treatment?.querySelector('.care-row:not(.rosc-duplicate-summary) .care-dose')||treatment?.querySelector('.care-dose');
       if(firstDose)firstDose.insertBefore(profile,firstDose.querySelector('.card-details'));
     }
-    // Keep actionable targets and the ROSC checklist available without opening details.
+    if(path?.id==='rosc')refineRoscOverview(overview);
+    // Keep actionable targets and the optional ROSC checklist available.
     if(overview&&treatment&&!['rosc','arrest'].includes(path.id))treatment.after(overview);
     sync();
   };
