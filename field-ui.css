@@ -956,3 +956,6 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
 .field-interface #toolHome .tool{min-height:96px;padding:12px}
 .field-interface #toolHome .field-infusion-tool{border-color:var(--teal);background:var(--blue-dim)}
 .field-interface #toolHome .field-infusion-tool .tn{color:var(--teal)}
+
+/* Restore the former active Critical tab colors on the Calculator entry. */
+#homeDirectoryBrowse>.home-critical-action{background:#ff777d;border-color:#ff777d;color:#102331}

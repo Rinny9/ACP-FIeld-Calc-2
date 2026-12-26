@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'),path=require('
 const root=path.resolve(__dirname,'..');
 const original=execFileSync('git',['show','b460e3545680cecc5d08b5aa9425e71e8e0335ee:index.html'],{cwd:root,encoding:'utf8'});
 const current=fs.readFileSync(path.join(root,'index.html'),'utf8');
-const norm=s=>s.replaceAll('2026.12.25.8','2026.12.24.5').replace("if(window.FIELD_UI?.returnFromCritical)FIELD_UI.returnFromCritical();else ",'');
+const norm=s=>s.replaceAll('2026.12.25.9','2026.12.24.5').replace("if(window.FIELD_UI?.returnFromCritical)FIELD_UI.returnFromCritical();else ",'');
 const withoutChart=s=>s.replace(/\/\/ PCS p\.120 includes 2 for reference only\.[\s\S]*?(?=\/\/ ============ TOOLS ============)/,'');
 assert.equal(withoutChart(norm(current)),withoutChart(original),'Only build IDs, Escape navigation and dopamine chart display change in index');
 assert.equal(fs.readFileSync(path.join(root,'dilution.js'),'utf8'),execFileSync('git',['show','HEAD:dilution.js'],{cwd:root,encoding:'utf8'}));
