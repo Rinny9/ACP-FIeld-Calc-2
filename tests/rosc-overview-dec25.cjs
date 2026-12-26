@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),previous='86bfacd94a888ee8bfb9579b6ab98e3fc534c661';
 const prior=f=>execFileSync('git',['show',previous+':'+f],{cwd:root,encoding:'utf8'});
-assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.12','2026.12.25.9'),prior('index.html'),'Clinical model and existing calculations exactly unchanged');
+assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.13','2026.12.25.9'),prior('index.html'),'Clinical model and existing calculations exactly unchanged');
 for(const f of ['dilution.js','field-home.js'])assert.equal(fs.readFileSync(path.join(root,f),'utf8'),prior(f));
 const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
 (async()=>{
