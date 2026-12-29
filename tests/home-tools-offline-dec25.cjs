@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),previous='392cce93513ca52f74d07dd920aeba3b551b4e3c';
 const prior=f=>execFileSync('git',['show',previous+':'+f],{cwd:root,encoding:'utf8'});
-assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.25.13','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
+assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.29.1','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
 assert.equal(fs.readFileSync(path.join(root,'dilution.js'),'utf8'),prior('dilution.js'));
-assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.25.13','2026.12.25.7'),prior('sw.js'));
+assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.29.1','2026.12.25.7'),prior('sw.js'));
 const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
@@ -22,7 +22,12 @@ const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localho
    assert.ok((await rect('#homeSearch')).y<(await rect('#homeOpenCritical')).y,'search before Critical');
    assert.ok((await rect('#homeOpenCritical')).y<(await rect('#homePatientSummary')).y,'Critical before vitals');
    assert.equal(await p.locator('#homeOpenCritical small').innerText(),'Consolidated directives for time-sensitive, high acuity calls');
-   assert.equal(await p.locator('#homeOpenCritical >span').evaluate(e=>e.firstChild.textContent),'Critical Care');
+   assert.equal(await p.locator('#homeOpenCritical >span:first-child').evaluate(e=>e.firstChild.textContent),'Critical Care');
+   const icons=p.locator('#homeOpenCritical .home-critical-icons svg');
+   assert.equal(await icons.count(),2,'Keep bolt and add the directive chevron');
+   assert.equal(await icons.last().locator('path').getAttribute('d'),await p.locator('.home-problem-icon svg:last-child path').first().getAttribute('d'),'Same chevron as directive tiles');
+   assert.equal(await icons.last().getAttribute('aria-hidden'),'true');
+   assert.ok(await icons.last().evaluate(e=>{const a=e.getBoundingClientRect(),b=e.closest('button').getBoundingClientRect();return a.width>=17&&a.x>=b.x&&a.right<=b.right&&a.y>=b.y&&a.bottom<=b.bottom}),'Chevron visibly fits inside button');
    assert.deepEqual(await p.locator('#homeOpenCritical').evaluate(e=>[getComputedStyle(e).backgroundColor,getComputedStyle(e).color]),['rgb(255, 119, 125)','rgb(16, 35, 49)']);
    assert.ok(await p.locator('#homeOpenCritical').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1),'Full Critical Care label fits');
 
@@ -32,7 +37,7 @@ const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localho
     const box=await rect(sel);assert.ok(box.x>=-1&&box.x+box.width<=width+1,sel+' fits '+width);
    }
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,'No horizontal scroll');
-   if(width===390&&!large&&day&&process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/home-preview.png'});
+   if(width===390&&!large&&process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+(day?'/home-preview.png':'/home-preview-dark.png')});
    await p.click('#fieldNav [data-pane=tools]');await p.waitForTimeout(80);
    assert.deepEqual(await p.locator('#toolHome .toolgrid .tool').evaluateAll(es=>es.map(e=>e.dataset.toolId||e.id)),['drip','dopa','pediatricChartsTool','apgar','gcs','tbsa','pushdose']);
    assert.match(await p.locator('[data-tool-id=drip]').innerText(),/gtt\/sec/);
@@ -45,7 +50,7 @@ const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localho
   await p.click('#homePatientSummary summary');assert.ok(await p.locator('.patient-summary-body').isVisible());
   await p.click('#homePatientSummary summary');assert.ok(!(await p.locator('.patient-summary-body').isVisible()));
   await p.fill('#homeSearch','ketamine');await p.click('#homeDirectiveList [data-home-directive=analgesia]');assert.ok(await p.locator('.home-match').isVisible());await p.click('[data-home-back]');assert.equal(await p.inputValue('#homeSearch'),'ketamine');
-  await p.click('#homeOpenCritical');assert.equal(await p.evaluate(()=>activePane),'critical');await p.click('#critClose');
+  await p.click('#homeOpenCritical .home-critical-icons svg:last-child');assert.equal(await p.evaluate(()=>activePane),'critical');await p.click('#critClose');
   await p.click('#fieldNav [data-pane=tools]');await p.click('[data-tool-id=drip]');assert.ok(!(await p.locator('.field-tools-title').isVisible()));
   await p.fill('#dvol','60');await p.fill('#dmin','5');await p.selectOption('#dset','10');assert.equal(await p.locator('#dripOut').innerText(),'2');
   await p.click('#allToolsBack');assert.ok(await p.locator('.field-tools-title').isVisible());
