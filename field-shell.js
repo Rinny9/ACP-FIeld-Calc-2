@@ -851,6 +851,95 @@
     const tabs=document.createElement('div');tabs.className='field-reference-header';tabs.innerHTML=`<div class="field-page-kicker">REFERENCE LIBRARY</div><h1>Find the source.</h1><div id="${tabId}" class="field-reference-tabs" role="group" aria-label="Reference collection"><button type="button" data-reference-pane="dir">Directives</button><button type="button" data-reference-pane="peds">Pediatric charts</button></div>`;$(paneId).prepend(tabs);tabs.querySelectorAll('[data-reference-pane]').forEach(b=>b.onclick=()=>switchPane(b.dataset.referencePane));
   }
   const pedsToolsNav=document.createElement('div');pedsToolsNav.id='pedsToolsNav';pedsToolsNav.className='field-tool-nav';pedsToolsNav.hidden=true;pedsToolsNav.innerHTML='<button type="button" id="pedsToolsBack" class="backbtn"><span aria-hidden="true">‹</span> Back to Tools</button>';$('pane-peds').prepend(pedsToolsNav);
+  // BHP-ordered dose-to-volume arithmetic. No drug/dose defaults, clinical
+  // recommendations, weight-derived orders, stock lookup or dilution recipe.
+  const volumeTool={id:'dosevolume',i:'💉',n:'Drug Volume (BHP)',d:'Ordered dose → mL'};
+  TOOLS.push(volumeTool);
+  const volumeUnits={mg:'mg',mcg:'mcg',units:'units'};
+  const volumeScale=1000000n;
+  function volumeDecimal(raw){
+    // Strict fixed-point decimal parsing prevents exponent notation, accidental
+    // signs, overflow and binary floating-point artefacts in small volumes.
+    if(!/^(?:\d{1,6}(?:\.\d{1,6})?|\.\d{1,6})$/.test(raw))return null;
+    const [whole,frac='']=raw.split('.');
+    const value=BigInt(whole||'0')*volumeScale+BigInt(frac.padEnd(6,'0'));
+    return value>0n?value:null;
+  }
+  function volumeText(scaled){
+    const whole=scaled/volumeScale,frac=String(scaled%volumeScale).padStart(6,'0').replace(/0+$/,'');
+    return String(whole)+(frac?'.'+frac:'');
+  }
+  const baseToolPanel=toolPanel;
+  toolPanel=function(id){
+    if(id!=='dosevolume')return baseToolPanel(id);
+    return `<div class="field-tool-nav" role="group" aria-label="Tool navigation"><button type="button" id="allToolsBack" class="backbtn" onclick="closeTool()"><span aria-hidden="true">‹</span> All tools</button><button id="toolReset" type="button" onclick="resetCurrentTool()">Reset tool</button></div>
+      <section class="toolpanel dose-volume-panel" aria-labelledby="doseVolumeTitle">
+        <h3 id="doseVolumeTitle">Drug Volume (BHP)</h3>
+        <div class="tsrc">Convert an approved total dose to mL.</div>
+        <div class="field"><label for="volumeUnit">Dose and label unit (must match)</label><select id="volumeUnit"><option value="">Select unit</option><option value="mcg">mcg (micrograms)</option><option value="mg">mg (milligrams)</option><option value="units">units</option></select></div>
+        <div class="field"><label for="volumeOrder" id="volumeOrderLabel">BHP-ordered total dose</label><input id="volumeOrder" type="text" inputmode="decimal" autocomplete="off" placeholder="Total amount, not per kg" disabled></div>
+        <div class="dose-volume-label">Actual vial / prepared syringe label</div>
+        <div class="fieldrow dose-volume-fields">
+          <div class="field"><label for="volumeAmount" id="volumeAmountLabel">Drug amount</label><input id="volumeAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount" disabled></div>
+          <div class="field"><label for="volumeSupply">Volume (mL)</label><input id="volumeSupply" type="text" inputmode="decimal" autocomplete="off" placeholder="mL" disabled></div>
+        </div>
+        <div class="result dose-volume-result" aria-live="polite" aria-atomic="true"><div class="lbl" id="volumeResultLabel">Calculated draw volume</div><div class="big num" id="volumeOut">—</div><div class="lbl" id="volumeEquation">Enter the order and label above.</div></div>
+        <div id="volumeWarning" class="warnbanner" role="status" hidden></div>
+        <p class="p dose-volume-note">Confirm the BHP order, matching units, actual concentration and syringe markings with your partner. Do not round a small volume or dilute without an approved method. Arithmetic only, not authorization to administer.</p>
+        <details class="dose-volume-details"><summary>Calculation details</summary><p>Ordered total amount × labeled volume ÷ labeled drug amount. Use the actual final label if the medication has already been diluted. No automatic unit conversion, weight-based dosing or rounding to a syringe graduation. Input resets when you leave this tool, change units or update the patient.</p></details>
+      </section>`;
+  };
+  function updateDoseVolume(){
+    const unit=volumeUnits[$('volumeUnit').value],inputs=['volumeOrder','volumeAmount','volumeSupply'].map($);
+    const values=inputs.map(e=>volumeDecimal(e.value));
+    const out=$('volumeOut'),eq=$('volumeEquation'),warning=$('volumeWarning'),label=$('volumeResultLabel');
+    out.textContent='—';eq.textContent='Enter the order and label above.';warning.hidden=true;warning.textContent='';label.textContent='Calculated draw volume';label.classList.remove('caution');
+    if(!unit)return;
+    if(inputs.some((e,i)=>e.value!==''&&values[i]===null)){
+      eq.textContent='Enter positive decimals (up to six decimal places).';
+      return;
+    }
+    if(values.some(v=>v===null))return;
+    const [dose,amount,supply]=values;
+    // Exact rational volume; only the display is approximate for repeating
+    // decimals. Never turn a tiny positive result into zero.
+    const numerator=dose*supply;
+    const scaled=numerator/amount,rem=numerator%amount;
+    const tiny=scaled===0n,approx=rem!==0n;
+    out.textContent=tiny?'<0.000001 mL':(approx?'≈ ':'')+volumeText(scaled+(rem*2n>=amount?1n:0n))+' mL';
+    eq.textContent=`${volumeText(dose)} ${unit} × ${volumeText(supply)} mL ÷ ${volumeText(amount)} ${unit}`;
+    const notices=[];
+    if(scaled<100000n)notices.push('Very small volume: verify that your syringe can measure it accurately; if not, confirm an approved preparation with the BHP.');
+    if(approx)notices.push('Displayed precision is limited; do not use the approximation as a rounded administration volume.');
+    if(dose>amount)notices.push('Ordered amount exceeds the entered labeled amount. Recheck the order and available supply.');
+    if(notices.length){
+      label.textContent=dose>amount?'Recheck order and label':scaled<100000n?'Very small volume · verify syringe':'Approximate volume · verify precision';
+      label.classList.add('caution');warning.textContent=notices.join(' ');warning.hidden=false;
+    }
+  }
+  const baseRenderActiveTool=renderActiveTool;
+  renderActiveTool=function(id){
+    baseRenderActiveTool(id);
+    if(id!=='dosevolume')return;
+    const unit=$('volumeUnit'),inputs=['volumeOrder','volumeAmount','volumeSupply'].map($);
+    unit.addEventListener('change',()=>{
+      const label=volumeUnits[unit.value];
+      // Changing units always requires new amounts, never reinterpret old ones.
+      for(const input of inputs){input.value='';input.disabled=!label;}
+      $('volumeOrderLabel').textContent='BHP-ordered total dose'+(label?' ('+label+')':'');
+      $('volumeAmountLabel').textContent='Drug amount'+(label?' ('+label+')':'');
+      updateDoseVolume();
+    });
+    for(const input of inputs)input.addEventListener('input',updateDoseVolume);
+  };
+  const baseInvalidatePatientTool=invalidatePatientTool;
+  invalidatePatientTool=function(){
+    if(S.tool==='dosevolume'){
+      S.tool=null;$('toolHome').classList.remove('hide');
+      renderToolHome('Patient updated — previous drug volume inputs cleared.');
+    }
+    baseInvalidatePatientTool();
+  };
   let toolHomeScroll=0;
   const baseToolHome=renderToolHome;renderToolHome=function(...args){baseToolHome(...args);const shortcut=document.createElement('button');shortcut.type='button';shortcut.id='pediatricChartsTool';shortcut.className='tool';shortcut.innerHTML='<div class="ti" aria-hidden="true">📖</div><div class="tn">Pediatric charts</div><div class="td">Weight bands · PDC v5.4 reference</div>';shortcut.onclick=()=>{toolHomeScroll=window.scrollY;pedsToolsNav.hidden=false;switchPane('peds');requestAnimationFrame(()=>{if(activePane!=='peds'||pedsToolsNav.hidden)return;window.scrollTo(0,0);if(!$('pane-peds').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('pedsToolsBack').focus({preventScroll:true});});};const grid=$('toolHome').querySelector('.toolgrid');
     const title=document.createElement('h1');title.className='field-tools-title';title.textContent='Tools';$('toolHome').prepend(title);
@@ -858,12 +947,12 @@
     drip.querySelector('.td').textContent='gtt/sec · gtt/min · mL/hr';
     dopa.querySelector('.td').textContent='800 mcg/mL · mL/hr & gtt/sec';
     drip.classList.add('field-infusion-tool');dopa.classList.add('field-infusion-tool');
-    grid.prepend(drip,dopa,shortcut);
+    grid.prepend(drip,dopa,grid.querySelector('[data-tool-id="dosevolume"]'),shortcut);
   };
   $('pedsToolsBack').onclick=()=>{pedsToolsNav.hidden=true;switchPane('tools');requestAnimationFrame(()=>{if(activePane!=='tools')return;window.scrollTo(0,toolHomeScroll);$('pediatricChartsTool')?.focus({preventScroll:true});});};
   const baseOpenTool=openTool;openTool=function(id,fromChip){if(!S.tool&&activePane==='tools')toolHomeScroll=window.scrollY;baseOpenTool(id,fromChip);requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool!==id)return;const bar=$('toolView').querySelector('.field-tool-nav');if(bar){const offset=header.getBoundingClientRect().height+$('ptbar').getBoundingClientRect().height;window.scrollTo({top:Math.max(0,bar.getBoundingClientRect().top+window.scrollY-offset),behavior:'instant'});if(!$('toolView').contains(document.activeElement)&&!document.activeElement?.closest('#fieldPatientControls'))$('allToolsBack')?.focus({preventScroll:true});}});};
   const baseCloseTool=closeTool;closeTool=function(){const id=S.tool;baseCloseTool();requestAnimationFrame(()=>{if(activePane!=='tools'||S.tool)return;window.scrollTo(0,toolHomeScroll);($('toolHome').querySelector(`[data-tool-id="${id}"]`)||$('pediatricChartsTool'))?.focus({preventScroll:true});});};
-  const baseSwitch=switchPane;switchPane=function(id){if(id!==activePane&&!S.validation.length)setEntry(false);if(activePane==='peds'&&id!=='peds')pedsToolsNav.hidden=true;baseSwitch(id);sync();};
+  const baseSwitch=switchPane;switchPane=function(id){if(activePane==='tools'&&id!=='tools'&&S.tool==='dosevolume')baseCloseTool();if(id!==activePane&&!S.validation.length)setEntry(false);if(activePane==='peds'&&id!=='peds')pedsToolsNav.hidden=true;baseSwitch(id);sync();};
   renderToolHome();
   scrollToCalculations=function(){requestAnimationFrame(()=>{
     const target=$('results').querySelector('.pathway-notice,.sec:not([data-sec="summary"])')||$('workflow');

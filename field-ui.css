@@ -997,3 +997,23 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
 @media(max-width:360px){.rosc-overview .crit-target b{font-size:calc(14px * var(--clinical-scale))}}
 
 #critical.crit-compact .rosc-duplicate-summary{display:none}
+
+/* BHP dose-to-volume tool: same tools layout, explicit matching units. */
+.field-interface .dose-volume-panel .field{margin-bottom:10px;min-width:0}
+.field-interface .dose-volume-panel label,
+.field-interface .dose-volume-label{font-size:calc(13px * var(--clinical-scale));line-height:1.35;font-weight:700;color:var(--text)}
+.field-interface .dose-volume-panel .field input,
+.field-interface .dose-volume-panel .field select{width:100%;min-width:0}
+.field-interface .dose-volume-panel input:disabled{opacity:.6}
+.field-interface .dose-volume-label{margin:4px 0 8px}
+.field-interface .dose-volume-fields{margin-bottom:0}
+.field-interface .dose-volume-fields .field{flex:1 1 0}
+.field-interface .dose-volume-result{margin-top:2px;padding:12px 8px}
+.field-interface .dose-volume-result .big{color:var(--teal);font-size:calc(clamp(26px,8vw,36px) * var(--clinical-scale));overflow-wrap:anywhere;line-height:1.25}
+.field-interface .dose-volume-result .lbl{font-size:calc(13px * var(--clinical-scale));overflow-wrap:anywhere}
+.field-interface .dose-volume-panel .warnbanner{margin:9px 0 0;line-height:1.45}
+.field-interface .dose-volume-panel .warnbanner[hidden]{display:none}
+.field-interface .dose-volume-note{font-size:calc(12px * var(--clinical-scale));line-height:1.55;margin:10px 0}
+.field-interface .dose-volume-details{color:var(--mut);font-size:calc(12px * var(--clinical-scale));line-height:1.55}
+.field-interface .dose-volume-details summary{min-height:44px;display:list-item;padding:10px 0;cursor:pointer;font-weight:700;color:var(--text)}
+.field-interface .dose-volume-result .lbl.caution{color:var(--amber);font-weight:800}
