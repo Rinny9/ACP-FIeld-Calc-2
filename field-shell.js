@@ -876,24 +876,27 @@
       <section class="toolpanel dose-volume-panel" aria-labelledby="doseVolumeTitle">
         <h3 id="doseVolumeTitle">Drug Volume (BHP)</h3>
         <div class="tsrc">Convert an approved total dose to mL.</div>
-        <div class="field"><label for="volumeUnit">Dose and label unit (must match)</label><select id="volumeUnit"><option value="">Select unit</option><option value="mcg">mcg (micrograms)</option><option value="mg">mg (milligrams)</option><option value="units">units</option></select></div>
+        <div class="fieldrow dose-volume-identity">
+          <div class="field"><label for="volumeMedication">Medication (optional)</label><input id="volumeMedication" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Medication name"></div>
+          <div class="field"><label for="volumeUnit">Unit · match label</label><select id="volumeUnit" aria-label="Dose and label unit (must match)"><option value="">Select</option><option value="mcg">mcg</option><option value="mg">mg</option><option value="units">units</option></select></div>
+        </div>
         <div class="field"><label for="volumeOrder" id="volumeOrderLabel">BHP-ordered total dose</label><input id="volumeOrder" type="text" inputmode="decimal" autocomplete="off" placeholder="Total amount, not per kg" disabled></div>
         <div class="dose-volume-label">Actual vial / prepared syringe label</div>
         <div class="fieldrow dose-volume-fields">
           <div class="field"><label for="volumeAmount" id="volumeAmountLabel">Drug amount</label><input id="volumeAmount" type="text" inputmode="decimal" autocomplete="off" placeholder="Amount" disabled></div>
           <div class="field"><label for="volumeSupply">Volume (mL)</label><input id="volumeSupply" type="text" inputmode="decimal" autocomplete="off" placeholder="mL" disabled></div>
         </div>
-        <div class="result dose-volume-result" aria-live="polite" aria-atomic="true"><div class="lbl" id="volumeResultLabel">Calculated draw volume</div><div class="big num" id="volumeOut">—</div><div class="lbl" id="volumeEquation">Enter the order and label above.</div></div>
+        <div class="result dose-volume-result" aria-live="polite" aria-atomic="true"><div class="dose-volume-medication" id="volumeMedicationResult" hidden></div><div class="lbl" id="volumeResultLabel">Calculated draw volume</div><div class="big num" id="volumeOut">—</div><div class="lbl" id="volumeEquation">Enter the order and label above.</div></div>
         <div id="volumeWarning" class="warnbanner" role="status" hidden></div>
-        <p class="p dose-volume-note">Confirm the BHP order, matching units, actual concentration and syringe markings with your partner. Do not round a small volume or dilute without an approved method. Arithmetic only, not authorization to administer.</p>
-        <details class="dose-volume-details"><summary>Calculation details</summary><p>Ordered total amount × labeled volume ÷ labeled drug amount. Use the actual final label if the medication has already been diluted. No automatic unit conversion, weight-based dosing or rounding to a syringe graduation. Input resets when you leave this tool, change units or update the patient.</p></details>
+        <p class="p dose-volume-note">Confirm the medication, BHP order, matching units, actual concentration and syringe markings with your partner. Do not round a small volume or dilute without an approved method. Arithmetic only, not authorization to administer.</p>
+        <details class="dose-volume-details"><summary>Calculation details</summary><p>Ordered total amount × labeled volume ÷ labeled drug amount. Use the actual final label if the medication has already been diluted. No automatic unit conversion, weight-based dosing or rounding to a syringe graduation. Changing the medication name or unit clears entered amounts. Leaving this tool or updating the patient clears all inputs. The name is a label only, not a drug or concentration lookup.</p></details>
       </section>`;
   };
   function updateDoseVolume(){
     const unit=volumeUnits[$('volumeUnit').value],inputs=['volumeOrder','volumeAmount','volumeSupply'].map($);
     const values=inputs.map(e=>volumeDecimal(e.value));
-    const out=$('volumeOut'),eq=$('volumeEquation'),warning=$('volumeWarning'),label=$('volumeResultLabel');
-    out.textContent='—';eq.textContent='Enter the order and label above.';warning.hidden=true;warning.textContent='';label.textContent='Calculated draw volume';label.classList.remove('caution');
+    const out=$('volumeOut'),eq=$('volumeEquation'),warning=$('volumeWarning'),label=$('volumeResultLabel'),med=$('volumeMedicationResult');
+    out.textContent='—';eq.textContent='Enter the order and label above.';warning.hidden=true;warning.textContent='';label.textContent='Calculated draw volume';label.classList.remove('caution');med.hidden=true;med.textContent='';
     if(!unit)return;
     if(inputs.some((e,i)=>e.value!==''&&values[i]===null)){
       eq.textContent='Enter positive decimals (up to six decimal places).';
@@ -901,6 +904,8 @@
     }
     if(values.some(v=>v===null))return;
     const [dose,amount,supply]=values;
+    const name=$('volumeMedication').value.trim();
+    if(name){med.textContent=name;med.hidden=false;}
     // Exact rational volume; only the display is approximate for repeating
     // decimals. Never turn a tiny positive result into zero.
     const numerator=dose*supply;
@@ -931,6 +936,11 @@
       updateDoseVolume();
     });
     for(const input of inputs)input.addEventListener('input',updateDoseVolume);
+    $('volumeMedication').addEventListener('input',()=>{
+      // Never relabel an existing calculation as a different drug.
+      for(const input of inputs)input.value='';
+      updateDoseVolume();
+    });
   };
   const baseInvalidatePatientTool=invalidatePatientTool;
   invalidatePatientTool=function(){

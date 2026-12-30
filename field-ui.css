@@ -1017,3 +1017,8 @@ body:not(.reference-view) #pane-calc .timed-bag-details,
 .field-interface .dose-volume-details{color:var(--mut);font-size:calc(12px * var(--clinical-scale));line-height:1.55}
 .field-interface .dose-volume-details summary{min-height:44px;display:list-item;padding:10px 0;cursor:pointer;font-weight:700;color:var(--text)}
 .field-interface .dose-volume-result .lbl.caution{color:var(--amber);font-weight:800}
+.field-interface .dose-volume-identity{margin-bottom:0;align-items:flex-end}
+.field-interface .dose-volume-identity .field:first-child{flex:1 1 0}
+.field-interface .dose-volume-identity .field:last-child{flex:0 0 41%}
+.field-interface .dose-volume-medication{color:var(--text);font-weight:800;font-size:calc(16px * var(--clinical-scale));line-height:1.25;overflow-wrap:anywhere;margin-bottom:4px}
+.field-interface .dose-volume-medication[hidden]{display:none}
