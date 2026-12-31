@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),previous='392cce93513ca52f74d07dd920aeba3b551b4e3c';
 const prior=f=>execFileSync('git',['show',previous+':'+f],{cwd:root,encoding:'utf8'});
-assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.29.1','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
+assert.equal(fs.readFileSync(path.join(root,'index.html'),'utf8').replaceAll('2026.12.30.1','2026.12.25.7'),prior('index.html'),'Clinical engine, all values and directives exactly unchanged apart from build');
 assert.equal(fs.readFileSync(path.join(root,'dilution.js'),'utf8'),prior('dilution.js'));
-assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.29.1','2026.12.25.7'),prior('sw.js'));
+assert.equal(fs.readFileSync(path.join(root,'sw.js'),'utf8').replaceAll('2026.12.30.1','2026.12.25.7'),prior('sw.js'));
 const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';if(!['index.html','sw.js','field-shell.js','field-home.js','field-ui.css','dilution.js','icon.svg','manifest.webmanifest'].includes(f)){res.writeHead(404).end();return;}res.setHeader('Content-Type',f.endsWith('.js')?'application/javascript':f.endsWith('.css')?'text/css':f.endsWith('.html')?'text/html':'application/octet-stream');res.end(fs.readFileSync(path.join(root,f)));});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const url='http://127.0.0.1:'+server.address().port+'/';
@@ -39,7 +39,7 @@ const server=http.createServer((req,res)=>{let f=new URL(req.url,'http://localho
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,'No horizontal scroll');
    if(width===390&&!large&&process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+(day?'/home-preview.png':'/home-preview-dark.png')});
    await p.click('#fieldNav [data-pane=tools]');await p.waitForTimeout(80);
-   assert.deepEqual(await p.locator('#toolHome .toolgrid .tool').evaluateAll(es=>es.map(e=>e.dataset.toolId||e.id)),['drip','dopa','pediatricChartsTool','apgar','gcs','tbsa','pushdose']);
+   assert.deepEqual(await p.locator('#toolHome .toolgrid .tool').evaluateAll(es=>es.map(e=>e.dataset.toolId||e.id)),['drip','dopa','dosevolume','pediatricChartsTool','apgar','gcs','tbsa','pushdose']);
    assert.match(await p.locator('[data-tool-id=drip]').innerText(),/gtt\/sec/);
    assert.equal(await p.locator('.field-tools-title').innerText(),'Tools');
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
